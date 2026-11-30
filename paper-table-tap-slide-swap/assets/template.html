@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>紙の表（タップ・スライド入れ替え）</title>
+<style>
+  body { font-family: sans-serif; margin: 8px; padding-bottom: 64px; background: #fff; color: #111; overflow-x: hidden; }
+  #tbl { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  #outImg { -webkit-touch-callout: default; }
+  h1 { font-size: 16px; margin: 4px 0 6px; }
+  .note { font-size: 12px; color: #444; margin-bottom: 8px; line-height: 1.6; }
+  .bar { margin: 8px 0; display: flex; gap: 8px; flex-wrap: wrap; }
+  button { font-size: 14px; padding: 8px 14px; border: 2px solid #333; border-radius: 8px; background: #f5f5f5; }
+  button:active { background: #ddd; }
+  .wrap { overflow: auto; max-height: 78vh; flex: 1; }
+  table { border-collapse: collapse; min-width: 1050px; width: 100%; }
+  td { border: 2px solid #333; padding: 10px 4px; text-align: center; font-size: 14px; font-weight: bold; white-space: nowrap; vertical-align: middle; background: #fff; }
+  td.pink { background: #f9dce6; }
+  td.blue { background: #8ec9e8; }
+  td.orange { background: #f7cf9f; }
+  td.purple { background: #e3dcf5; }
+  td.cyan { background: #a8e6e0; }
+  td.green { background: #c9e7c0; }
+  td.un { background: #ffffff; color: #d32f2f; }
+  td.yellow { background: #ffe14d; }
+  td.sw { cursor: pointer; touch-action: none; }
+  #scrollBar { position: relative; height: 44px; margin-top: 6px; background: #e8e8e8; border: 1px solid #bbb; border-radius: 22px; touch-action: none; }
+  #scrollBarV { position: relative; width: 30px; background: #e8e8e8; border: 1px solid #bbb; border-radius: 15px; touch-action: none; flex: none; }
+  #scrollThumbV { position: absolute; left: 2px; top: 2px; width: 24px; min-height: 52px; background: #5b7fa6; color: #fff; border-radius: 12px; font-size: 10px; font-weight: bold; display: flex; align-items: center; justify-content: center; }
+  #scrollThumb { position: absolute; top: 3px; left: 2px; height: 36px; min-width: 64px; background: #5b7fa6; color: #fff; border-radius: 18px; text-align: center; line-height: 36px; font-size: 15px; font-weight: bold; touch-action: none; }
+  td.sel { outline: 4px solid #d32f2f; outline-offset: -4px; background: #fff8e1; }
+  .s { display: inline-block; background: #d32f2f; color: #fff; font-size: 11px; font-weight: bold; border-radius: 8px; padding: 0 6px; margin-right: 4px; vertical-align: middle; }
+  #msg { font-size: 13px; color: #1565c0; min-height: 1.4em; margin-top: 6px; }
+</style>
+</head>
+<body>
+<h1>タップ・スライドで入れ替えできる表</h1>
+<div class="note">
+  <strong>マスをタップ</strong>して選び（赤枠になる）、もう一方の<strong>マスをタップ</strong>すると入れ替わる。空欄のマスに移すこともできる。<br>
+  <strong>横や縦にスライド</strong>すると、隣り合う2マスをまとめて選べる。もう片方も同じ向きのスライドで2マス選ぶと、2マス同士で入れ替わる（タップの1マスや、横と縦の組み合わせでは交換できない）。<br>
+  マスを選んだ時に出るボタンで、<strong>削除</strong>（中身を消して空欄にする）と<strong>編集</strong>（自分で文字を書き加える）もできる。<br>
+  セットで動く2マス組（例：「会議」と「資料作り」）も、紙の通り別々のマスのまま。まとめて動かしたい時はスライドで2マス選んでな。<br>
+  ※表を動かしたい時は、下のバー（横）と右のバー（縦）をドラッグしてな。
+</div>
+<div class="bar">
+  <button id="undoBtn">↩ 1つ戻す</button>
+  <button id="resetBtn">最初の状態に戻す</button>
+  <button id="imgBtn">📷 画像にして送る</button>
+</div>
+<div id="msg"></div>
+<div id="actPanel" style="display:none; margin-top:8px; padding:8px; border:2px solid #d32f2f; border-radius:8px; background:#fff8e1;">
+  <div id="actInfo" style="font-size:13px; margin-bottom:6px;"></div>
+  <button id="delBtn" style="font-size:14px; padding:8px 14px; border:2px solid #333; border-radius:8px; background:#fdecea;">🗑 削除する</button>
+  <button id="editBtn" style="font-size:14px; padding:8px 14px; border:2px solid #333; border-radius:8px; background:#e8f0fe;">✏️ 編集する</button>
+  <button id="actCancelBtn" style="font-size:14px; padding:8px 14px; border:2px solid #333; border-radius:8px; background:#f5f5f5;">やめる</button>
+</div>
+<div id="editPanel" style="display:none; margin-top:8px; padding:8px; border:2px solid #1565c0; border-radius:8px; background:#eef4fd;">
+  <div style="font-size:13px; margin-bottom:6px;">文字を入れてな（空にして決定すると削除と同じ）</div>
+  <input id="editInput" type="text" style="font-size:16px; padding:8px; width:95%; border:1px solid #999; border-radius:6px;">
+  <div style="margin:8px 0;">
+    <span style="font-size:13px;">色：</span>
+    <button class="chip" data-cls="" style="background:#ffffff; border:2px solid #333; border-radius:6px; padding:6px 10px;">白</button>
+    <button class="chip" data-cls="purple" style="background:#e3dcf5; border:2px solid #333; border-radius:6px; padding:6px 10px;">紫</button>
+    <button class="chip" data-cls="cyan" style="background:#a8e6e0; border:2px solid #333; border-radius:6px; padding:6px 10px;">水色</button>
+    <button class="chip" data-cls="pink" style="background:#f9dce6; border:2px solid #333; border-radius:6px; padding:6px 10px;">ピンク</button>
+    <button class="chip" data-cls="orange" style="background:#f7cf9f; border:2px solid #333; border-radius:6px; padding:6px 10px;">オレンジ</button>
+    <button class="chip" data-cls="green" style="background:#c9e7c0; border:2px solid #333; border-radius:6px; padding:6px 10px;">緑</button>
+    <button class="chip" data-cls="yellow" style="background:#ffe14d; border:2px solid #333; border-radius:6px; padding:6px 10px;">黄色</button>
+  </div>
+  <button id="editOkBtn" style="font-size:14px; padding:8px 16px; border:2px solid #333; border-radius:8px; background:#e8f5e9;">決定</button>
+  <button id="editCancelBtn" style="font-size:14px; padding:8px 14px; border:2px solid #333; border-radius:8px; background:#f5f5f5;">キャンセル</button>
+</div>
+<div style="display:flex; gap:6px;">
+<div class="wrap" id="wrap"><table id="tbl"></table></div>
+<div id="scrollBarV"><div id="scrollThumbV">▲▼</div></div>
+</div>
+<div id="scrollBar"><div id="scrollThumb">◀ ▶</div></div>
+<div id="outArea" style="display:none; margin-top:10px;">
+  <div style="font-size:13px; color:#444; margin-bottom:6px;">下の「直接送る（共有）」ボタンが出てる時は、それを押すと共有シートからLINEに直接送れる。出てない環境では、この画像を長押しして「写真に追加」で保存してから、LINEの写真ボタンで選んで送ってな。</div>
+  <div style="margin-bottom:8px;"><button id="shareBtn" style="display:none; font-size:14px; padding:8px 14px; border:2px solid #333; border-radius:8px; background:#e8f5e9;">📤 直接送る（共有）</button></div>
+  <img id="outImg" style="max-width:100%; border:1px solid #999;" alt="表の画像">
+</div>
+
+<script>
+const FIX = (t) => ({fix: true, text: t, cls: ""});
+const SW  = (sym, t, cls, span) => ({sym: sym, text: t, cls: cls, span: span || 1});
+const BL  = () => ({blank: true, text: "", cls: "", span: 1});
+
+const INITIAL = [
+  // ↓↓↓ データ部：ここだけを写真の内容に差し替える（書き方は SKILL.md 参照） ↓↓↓
+  [FIX("田中"), FIX("月"),
+   SW("a","早番","cyan"), SW("b","早番","cyan"), SW("c","休み","un"),
+   SW("d","遅番","purple"), SW("e","会議","pink"), SW("f","資料作り","pink")],
+  [FIX("佐藤"), FIX("火"),
+   SW("g","遅番","purple"), SW("h","早番","cyan"), SW("i","早番","cyan"),
+   SW("j","休み","un"), SW("k","遅番","purple"), BL()],
+  [FIX("鈴木"), FIX("水"),
+   SW("l","休み","un"), SW("m","遅番","purple"), SW("n","早番","cyan"),
+   SW("o","早番","cyan"), SW("p","休み",""), SW("q","遅番","purple")],
+  [FIX("高橋"), FIX("木"),
+   SW("r","早番","cyan"), SW("s","休み",""), SW("t","遅番","purple"),
+   SW("u","遅番","purple"), SW("v","早番","cyan"), SW("w","早番","cyan")],
+  // ↑↑↑ データ部はここまで ↑↑↑
+];
+
+// 空欄のマスにも番号を振って、タップ・編集できるようにする
+(function(){
+  let n = 0;
+  for (const row of INITIAL) for (const c of row){
+    if (c.blank){ c.sym = "bk" + (n++); c.text = ""; c.cls = ""; delete c.blank; }
+  }
+})();
+
+let state = JSON.parse(JSON.stringify(INITIAL));
+let history = [];
+let selSym = null;
+let blockSel = null;
+let preview = null;
+let suppressClick = false;
+let pendingCls = "";
+const tbl = document.getElementById("tbl");
+const msg = document.getElementById("msg");
+const actPanel = document.getElementById("actPanel");
+const actInfo = document.getElementById("actInfo");
+const editPanel = document.getElementById("editPanel");
+const editInput = document.getElementById("editInput");
+
+function showActPanel(){
+  if (!selSym){ actPanel.style.display = "none"; return; }
+  const c = cellBySym(selSym);
+  actInfo.textContent = c.text ? ("「" + c.text + "」を選択中。別のマスをタップすると入れ替え、このボタンでも操作できる") : "空欄のマスを選択中。別のマスをタップすると中身を移せる。「編集する」で文字を書き加えられる";
+  actPanel.style.display = "block";
+}
+function hidePanels(){
+  actPanel.style.display = "none";
+  editPanel.style.display = "none";
+}
+
+function cellBySym(sym){
+  for (const row of state) for (const c of row) if (c.sym === sym) return c;
+  return null;
+}
+function render(){
+  tbl.innerHTML = "";
+  for (const row of state){
+    const tr = document.createElement("tr");
+    for (const c of row){
+      const td = document.createElement("td");
+      if (c.span && c.span > 1) td.colSpan = c.span;
+      if (c.cls) td.className = c.cls;
+      if (c.sym){
+        td.classList.add("sw");
+        td.dataset.sym = c.sym;
+        td.textContent = c.text;
+        if (isSel(c.sym)) td.classList.add("sel");
+      } else {
+        td.textContent = c.text;
+      }
+      tr.appendChild(td);
+    }
+    tbl.appendChild(tr);
+  }
+  if (typeof syncThumb === "function") syncThumb();
+  if (typeof syncThumbV === "function") syncThumbV();
+}
+
+// 選択の赤枠だけを付け替える（表を作り直さない）
+function paintSel(){
+  const tds = tbl.querySelectorAll("td.sw");
+  tds.forEach((td) => { td.classList.toggle("sel", !!isSel(td.dataset.sym)); });
+}
+function doSwap(s1, s2){
+  const a = cellBySym(s1), b = cellBySym(s2);
+  history.push(JSON.stringify(state));
+  const at = a.text, bt = b.text;
+  const t = a.text, cl = a.cls;
+  a.text = b.text; a.cls = b.cls;
+  b.text = t; b.cls = cl;
+  msg.textContent = (at || bt) ? ("「" + at + "」と「" + bt + "」を入れ替えた") : "空欄どうしやから変化なし";
+  selSym = null;
+  blockSel = null;
+  hidePanels();
+  render();
+}
+function handleTap(sym){
+  if (blockSel){
+    if (blockSel.cells.includes(sym)){
+      blockSel = null;
+      msg.textContent = "選択を解除した";
+      render();
+    } else {
+      msg.textContent = "2マス選んでるから、相手も同じ向きのスライドで2マス選んでな（やめる時は選んだマスをタップ）";
+    }
+    return;
+  }
+  if (selSym === null){
+    selSym = sym;
+    const t = cellBySym(sym).text;
+    msg.textContent = t ? ("「" + t + "」を選んだ。入れ替え先をタップしてな") : "空欄を選んだ。移したいマスか、「編集する」で書き加えてな";
+    if (navigator.vibrate) navigator.vibrate(20);
+    showActPanel();
+    render();
+  } else if (selSym === sym){
+    selSym = null;
+    msg.textContent = "選択を解除した";
+    hidePanels();
+    render();
+  } else {
+    doSwap(selSym, sym);
+  }
+}
+tbl.addEventListener("click", (e) => {
+  if (suppressClick){ suppressClick = false; return; }
+  const td = e.target.closest("td");
+  if (!td || !td.dataset.sym) return;
+  handleTap(td.dataset.sym);
+});
+document.getElementById("actCancelBtn").addEventListener("click", () => {
+  selSym = null;
+  msg.textContent = "選択を解除した";
+  hidePanels();
+  render();
+});
+document.getElementById("delBtn").addEventListener("click", () => {
+  if (!selSym) return;
+  const c = cellBySym(selSym);
+  if (!c.text){ msg.textContent = "もう空欄やで"; return; }
+  history.push(JSON.stringify(state));
+  const old = c.text;
+  c.text = ""; c.cls = "";
+  selSym = null;
+  hidePanels();
+  msg.textContent = "「" + old + "」を削除した";
+  render();
+});
+document.getElementById("editBtn").addEventListener("click", () => {
+  if (!selSym) return;
+  const c = cellBySym(selSym);
+  editInput.value = c.text;
+  pendingCls = c.cls || "";
+  markChips();
+  editPanel.style.display = "block";
+  editInput.focus();
+});
+function markChips(){
+  document.querySelectorAll(".chip").forEach((ch) => {
+    ch.style.outline = (ch.dataset.cls === pendingCls) ? "3px solid #d32f2f" : "none";
+  });
+}
+document.querySelectorAll(".chip").forEach((ch) => {
+  ch.addEventListener("click", () => { pendingCls = ch.dataset.cls; markChips(); });
+});
+document.getElementById("editOkBtn").addEventListener("click", () => {
+  if (!selSym) return;
+  const c = cellBySym(selSym);
+  history.push(JSON.stringify(state));
+  c.text = editInput.value.trim();
+  c.cls = c.text ? pendingCls : "";
+  selSym = null;
+  hidePanels();
+  msg.textContent = c.text ? ("「" + c.text + "」を入れた") : "空欄にした";
+  render();
+});
+document.getElementById("editCancelBtn").addEventListener("click", () => {
+  editPanel.style.display = "none";
+});
+
+// ===== スライドで2マス選ぶ =====
+let gStart = null;
+let gBlock = null;
+function posBySym(sym){
+  for (let r = 0; r < state.length; r++)
+    for (let i = 0; i < state[r].length; i++)
+      if (state[r][i].sym === sym) return {r: r, i: i};
+  return null;
+}
+function pairOf(symA, symB){
+  const pa = posBySym(symA), pb = posBySym(symB);
+  if (!pa || !pb || pa.r !== pb.r) return null;
+  if (Math.abs(pa.i - pb.i) !== 1) return null;
+  const ca = state[pa.r][pa.i], cb = state[pb.r][pb.i];
+  if ((ca.span || 1) !== 1 || (cb.span || 1) !== 1) return null;
+  return pa.i < pb.i ? [symA, symB] : [symB, symA];
+}
+function pairOfV(symA, symB){
+  const pa = posBySym(symA), pb = posBySym(symB);
+  if (!pa || !pb || pa.i !== pb.i) return null;
+  if (Math.abs(pa.r - pb.r) !== 1) return null;
+  const ca = state[pa.r][pa.i], cb = state[pb.r][pb.i];
+  if ((ca.span || 1) !== 1 || (cb.span || 1) !== 1) return null;
+  return pa.r < pb.r ? [symA, symB] : [symB, symA];
+}
+function isSel(sym){
+  return sym === selSym || (blockSel && blockSel.cells.includes(sym)) || (preview && preview.cells.includes(sym));
+}
+function doBlockSwap(b1, b2){
+  history.push(JSON.stringify(state));
+  for (let k = 0; k < 2; k++){
+    const a = cellBySym(b1.cells[k]), b = cellBySym(b2.cells[k]);
+    const t = a.text, cl = a.cls;
+    a.text = b.text; a.cls = b.cls;
+    b.text = t; b.cls = cl;
+  }
+  blockSel = null; selSym = null;
+  hidePanels();
+  msg.textContent = "2マス同士を入れ替えた";
+  render();
+}
+function handleBlockGesture(block){
+  if (blockSel){
+    if (blockSel.cells[0] === block.cells[0] && blockSel.cells[1] === block.cells[1]){
+      blockSel = null;
+      msg.textContent = "選択を解除した";
+      render();
+      return;
+    }
+    if (blockSel.dir !== block.dir){
+      msg.textContent = (blockSel.dir === "h" ? "横" : "縦") + "の2マスを選んでるから、相手も" + (blockSel.dir === "h" ? "横" : "縦") + "で選んでな（横と縦では入れ替えできへん）";
+      return;
+    }
+    doBlockSwap(blockSel, block);
+  } else if (selSym){
+    msg.textContent = "1マス選んでるから、相手もタップで1マス選んでな（2マスで入れ替えたい時は、選んだマスをもう1回タップして解除してからスライドしてな）";
+  } else {
+    blockSel = block;
+    paintSel();
+    if (navigator.vibrate) navigator.vibrate(20);
+    msg.textContent = (block.dir === "v" ? "縦の2マスを選んだ。もう片方も縦にスライドで選んでな" : "2マス選んだ。もう片方もスライドで2マス選んでな");
+    render();
+  }
+}
+function cellSymFromPoint(x, y){
+  const el = document.elementFromPoint(x, y);
+  const td = el && el.closest ? el.closest("td") : null;
+  return (td && td.dataset && td.dataset.sym) ? td.dataset.sym : null;
+}
+let gStartTime = 0;
+let gMoved = false;
+function gestureStart(sym, x, y){ gStart = {sym: sym, x: x, y: y}; gBlock = null; gStartTime = Date.now(); gMoved = false; }
+function gestureMove(x, y, ev){
+  if (!gStart) return;
+  if (Math.abs(x - gStart.x) > 10 || Math.abs(y - gStart.y) > 10) gMoved = true;
+  const dx = x - gStart.x, dy = y - gStart.y;
+  if (!gBlock && Math.abs(dx) < 24 && Math.abs(dy) < 24){
+    if ((Math.abs(dx) > 6 || Math.abs(dy) > 6) && ev && ev.cancelable) ev.preventDefault();
+    return;
+  }
+  const sym = cellSymFromPoint(x, y);
+  if (sym && sym !== gStart.sym){
+    let pair = pairOf(gStart.sym, sym), dir = "h";
+    if (!pair){ pair = pairOfV(gStart.sym, sym); dir = "v"; }
+    if (pair && (!preview || preview.dir !== dir || preview.cells[0] !== pair[0] || preview.cells[1] !== pair[1])){
+      gBlock = {cells: pair, dir: dir};
+      preview = gBlock;
+      paintSel();
+    }
+  }
+  if (gBlock && ev && ev.cancelable) ev.preventDefault();
+}
+function gestureEnd(){
+  if (gBlock){
+    suppressClick = true;
+    const b = gBlock;
+    gBlock = null; preview = null; gStart = null;
+    handleBlockGesture(b);
+    render();
+  } else {
+    gStart = null;
+  }
+}
+tbl.addEventListener("touchstart", (e) => {
+  const t = e.changedTouches[0];
+  const sym = cellSymFromPoint(t.clientX, t.clientY);
+  if (sym) gestureStart(sym, t.clientX, t.clientY);
+}, {passive: true});
+tbl.addEventListener("touchmove", (e) => {
+  const t = e.changedTouches[0];
+  gestureMove(t.clientX, t.clientY, e);
+}, {passive: false});
+let lastTouchAt = 0;
+tbl.addEventListener("touchend", (e) => {
+  lastTouchAt = Date.now();
+  if (e.cancelable) e.preventDefault();
+  if (gBlock){
+    gestureEnd();
+  } else if (gStart){
+    const sym = gStart.sym;
+    const wasTap = !gMoved && (Date.now() - gStartTime < 500);
+    gStart = null;
+    if (wasTap) handleTap(sym);
+  }
+}, {passive: false});
+tbl.addEventListener("touchcancel", () => { gStart = null; gBlock = null; preview = null; paintSel(); });
+tbl.addEventListener("mousedown", (e) => {
+  if (Date.now() - lastTouchAt < 700) return;
+  const sym = cellSymFromPoint(e.clientX, e.clientY);
+  if (sym) gestureStart(sym, e.clientX, e.clientY);
+});
+tbl.addEventListener("mousemove", (e) => { if (gStart) gestureMove(e.clientX, e.clientY, e); });
+document.addEventListener("mouseup", () => { if (gStart) gestureEnd(); });
+
+
+
+
+// ===== 表の下のスライドバー =====
+const wrapEl = document.getElementById("wrap");
+const sBar = document.getElementById("scrollBar");
+const sThumb = document.getElementById("scrollThumb");
+function syncThumb(){
+  const max = wrapEl.scrollWidth - wrapEl.clientWidth;
+  if (max <= 0){ sBar.style.display = "none"; return; }
+  sBar.style.display = "block";
+  const trackW = sBar.clientWidth - 4;
+  const tw = Math.max(52, trackW * (wrapEl.clientWidth / wrapEl.scrollWidth));
+  const left = (wrapEl.scrollLeft / max) * (trackW - tw);
+  sThumb.style.width = tw + "px";
+  sThumb.style.transform = "translateX(" + left + "px)";
+}
+wrapEl.addEventListener("scroll", () => { syncThumb(); syncThumbV(); });
+window.addEventListener("resize", syncThumb);
+let sbDrag = null;
+sBar.addEventListener("pointerdown", (e) => {
+  sbDrag = {x: e.clientX, sl: wrapEl.scrollLeft};
+  sBar.setPointerCapture(e.pointerId);
+  e.preventDefault();
+});
+sBar.addEventListener("pointermove", (e) => {
+  if (!sbDrag) return;
+  const max = wrapEl.scrollWidth - wrapEl.clientWidth;
+  const trackW = sBar.clientWidth - 4;
+  const tw = sThumb.offsetWidth;
+  const denom = Math.max(1, trackW - tw);
+  wrapEl.scrollLeft = sbDrag.sl + (e.clientX - sbDrag.x) * (max / denom);
+});
+sBar.addEventListener("pointerup", () => { sbDrag = null; });
+sBar.addEventListener("pointercancel", () => { sbDrag = null; });
+sBar.addEventListener("touchstart", (e) => { e.preventDefault(); }, {passive: false});
+sBar.addEventListener("touchmove", (e) => { e.preventDefault(); }, {passive: false});
+
+// ===== 縦のスライドバー =====
+const sBarV = document.getElementById("scrollBarV");
+const sThumbV = document.getElementById("scrollThumbV");
+function syncThumbV(){
+  const max = wrapEl.scrollHeight - wrapEl.clientHeight;
+  if (max <= 0){ sBarV.style.display = "none"; return; }
+  sBarV.style.display = "block";
+  const trackH = sBarV.clientHeight - 4;
+  const th = Math.max(52, trackH * (wrapEl.clientHeight / wrapEl.scrollHeight));
+  const top = (wrapEl.scrollTop / max) * (trackH - th);
+  sThumbV.style.height = th + "px";
+  sThumbV.style.transform = "translateY(" + top + "px)";
+}
+let sbDragV = null;
+sBarV.addEventListener("pointerdown", (e) => {
+  sbDragV = {y: e.clientY, st: wrapEl.scrollTop};
+  sBarV.setPointerCapture(e.pointerId);
+  e.preventDefault();
+});
+sBarV.addEventListener("pointermove", (e) => {
+  if (!sbDragV) return;
+  const max = wrapEl.scrollHeight - wrapEl.clientHeight;
+  const trackH = sBarV.clientHeight - 4;
+  const th = sThumbV.offsetHeight;
+  const denom = Math.max(1, trackH - th);
+  wrapEl.scrollTop = sbDragV.st + (e.clientY - sbDragV.y) * (max / denom);
+});
+sBarV.addEventListener("pointerup", () => { sbDragV = null; });
+sBarV.addEventListener("pointercancel", () => { sbDragV = null; });
+sBarV.addEventListener("touchstart", (e) => { e.preventDefault(); }, {passive: false});
+sBarV.addEventListener("touchmove", (e) => { e.preventDefault(); }, {passive: false});
+
+
+
+document.getElementById("imgBtn").addEventListener("click", async () => {
+  selSym = null;
+  blockSel = null;
+  hidePanels();
+  render();
+  const scale = 2;
+  const tRect = tbl.getBoundingClientRect();
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(tRect.width * scale);
+  canvas.height = Math.round(tRect.height * scale);
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const tds = tbl.querySelectorAll("td");
+  tds.forEach((td) => {
+    const r = td.getBoundingClientRect();
+    const x = (r.left - tRect.left) * scale;
+    const y = (r.top - tRect.top) * scale;
+    const w = r.width * scale;
+    const h = r.height * scale;
+    let bg = getComputedStyle(td).backgroundColor;
+    if (!bg || bg === "rgba(0, 0, 0, 0)" || bg === "transparent") bg = "#ffffff";
+    ctx.fillStyle = bg;
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = "#222222";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(x, y, w, h);
+    const text = td.textContent.trim();
+    if (text){
+      let fs = 14 * scale;
+      ctx.fillStyle = getComputedStyle(td).color;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const setFont = () => { ctx.font = "bold " + fs + "px sans-serif"; };
+      setFont();
+      while (ctx.measureText(text).width > w - 10 && fs > 10){ fs -= 2; setFont(); }
+      ctx.fillText(text, x + w / 2, y + h / 2 + 1);
+    }
+  });
+  canvas.toBlob(async (blob) => {
+    const url = URL.createObjectURL(blob);
+    const img = document.getElementById("outImg");
+    img.src = url;
+    document.getElementById("outArea").style.display = "block";
+    msg.textContent = "画像を作った。下の画像を長押しで保存するか、そのまま共有してな";
+    const file = new File([blob], "table.png", {type: "image/png"});
+    window._lastShareFile = file;
+    const shareBtn = document.getElementById("shareBtn");
+    if (navigator.canShare && navigator.canShare({files: [file]})){
+      shareBtn.style.display = "inline-block";
+      try { await navigator.share({files: [file]}); } catch (e) { /* キャンセル時は画像表示のまま */ }
+    } else {
+      shareBtn.style.display = "none";
+    }
+    document.getElementById("outArea").scrollIntoView({behavior: "smooth"});
+  }, "image/png");
+});
+document.getElementById("shareBtn").addEventListener("click", async () => {
+  if (window._lastShareFile && navigator.share){
+    try { await navigator.share({files: [window._lastShareFile]}); } catch (e) { /* キャンセル時は何もしない */ }
+  }
+});
+document.getElementById("resetBtn").addEventListener("click", () => {
+  history.push(JSON.stringify(state));
+  state = JSON.parse(JSON.stringify(INITIAL));
+  selSym = null;
+  blockSel = null;
+  hidePanels();
+  msg.textContent = "最初の状態（今日の表）に戻した";
+  render();
+});
+render();
+</script>
+</body>
+</html>
