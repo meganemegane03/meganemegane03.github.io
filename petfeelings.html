@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fff4dc">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Pet Feelings">
+<title>Pet Feelings</title>
+<style>
+:root{--bg:#fff7e8;--card:#fff;--ink:#3b3028;--accent:#e8895b;--accent2:#6c9b78;--line:#eadbc5}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at 10% 5%,#fff 0 8%,transparent 9%),var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;min-height:100vh}
+body:before{content:"🐾  🐾  🐾";position:fixed;top:8px;left:10px;right:10px;text-align:center;opacity:.18;letter-spacing:18px;font-size:22px;pointer-events:none}
+main{width:min(680px,100%);margin:auto;padding:28px 16px 38px}
+header{text-align:center;margin:16px 0 20px}
+h1{font-size:34px;margin:0 0 5px;letter-spacing:.04em}
+.subtitle{font-size:14px;opacity:.72}
+.card{background:rgba(255,255,255,.92);border:2px solid var(--line);border-radius:28px;padding:20px;box-shadow:0 8px 24px rgba(80,55,30,.08);margin-bottom:16px}
+.hero{text-align:center}
+.preview-wrap{display:none;position:relative;margin:0 auto 18px;max-width:560px}
+.preview{display:block;width:100%;max-height:52vh;object-fit:contain;border-radius:22px;background:#f4ead8}
+.badge{position:absolute;right:10px;top:10px;background:#fff;padding:6px 10px;border-radius:999px;font-size:12px;box-shadow:0 2px 8px #0001}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button,.file-label{border:0;border-radius:18px;padding:15px 12px;font-size:16px;font-weight:800;cursor:pointer;text-align:center;transition:transform .08s}
+button:active,.file-label:active{transform:scale(.97)}
+.primary{background:var(--accent);color:#fff}
+.secondary{background:#f1e4cf;color:var(--ink)}
+input[type=file]{display:none}
+.note{font-size:12px;line-height:1.7;text-align:center;opacity:.7;margin-top:13px}
+.result{display:none}
+.speech{position:relative;background:#fffdf8;border:3px solid var(--ink);border-radius:24px;padding:20px 18px;margin:8px 0 20px;font-size:19px;font-weight:700;line-height:1.65;text-align:left;white-space:pre-line}
+.speech:after{content:"";position:absolute;left:38px;bottom:-15px;width:24px;height:24px;background:#fffdf8;border-right:3px solid var(--ink);border-bottom:3px solid var(--ink);transform:rotate(45deg)}
+.result-title{font-size:24px;text-align:center;font-weight:900;margin:5px 0 12px}
+.stats{display:grid;gap:10px}
+.stat{display:flex;align-items:center;justify-content:space-between;background:#fff7e8;border-radius:15px;padding:11px 13px;font-size:14px}
+.stat b{font-size:15px}
+.meter{font-size:18px;letter-spacing:1px}
+.small{font-size:11px;opacity:.62}
+.bottom-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.disclaimer{text-align:center;font-size:12px;opacity:.65;line-height:1.7;margin:15px 0 0}
+.loading{display:none;text-align:center;padding:20px;font-weight:800}
+footer{text-align:center;font-size:11px;opacity:.55;margin-top:20px}
+.credit{font-size:11px;letter-spacing:.32em;opacity:.55;font-weight:700;margin-bottom:6px}
+.savebtn{width:100%;margin-top:12px}
+#saveCard{display:none;text-align:center}
+#saveCard img{max-width:100%;border-radius:18px;box-shadow:0 4px 16px rgba(80,55,30,.15)}
+.rare-card{border:3px solid #d4a017 !important;background:linear-gradient(160deg,#fffbe8,#fff3c4) !important}
+.rare-banner{display:none;text-align:center;font-weight:900;font-size:18px;color:#a87b00;margin-bottom:8px;letter-spacing:.08em}
+.result.rare .rare-banner{display:block}
+.result.rare .speech{border-color:#d4a017;background:#fffef5}
+.result.rare .speech:after{background:#fffef5;border-color:#d4a017}
+@media(max-width:430px){h1{font-size:30px}.card{padding:16px;border-radius:24px}.speech{font-size:18px}button,.file-label{font-size:15px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="credit">MEGANE NO OSSAN PRODUCE</div>
+<h1>🐾 Pet Feelings</h1>
+<div class="subtitle">What's my pet thinking?</div>
+</header>
+
+<section class="card hero" id="inputCard">
+<div class="preview-wrap" id="previewWrap">
+<img id="preview" class="preview" alt="Your pet's photo">
+</div>
+<div id="startText">
+<p style="font-size:18px;font-weight:800;margin:5px 0 18px">Show me a photo of your pet!</p>
+</div>
+<div class="actions">
+<label class="file-label primary" for="cameraInput">📸 Take a photo</label>
+<label class="file-label secondary" for="photoInput">🖼️ Choose a photo</label>
+<input id="cameraInput" type="file" accept="image/*" capture="environment">
+<input id="photoInput" type="file" accept="image/*">
+</div>
+<div class="note">Your photo is never sent anywhere.<br>This app doesn't really read your pet's mind.</div>
+<button class="secondary savebtn" id="saveTopBtn" style="display:none">📷 Save top image (title + photo)</button>
+</section>
+
+<div class="loading" id="loading">Imagining what this pet is thinking... 🤔</div>
+
+<section class="card result" id="resultCard">
+<div class="rare-banner">✨ RARE RESULT ✨</div>
+<div class="result-title">Your pet is thinking...</div>
+<div class="speech" id="speech"></div>
+<div class="stats" id="stats"></div>
+<div class="disclaimer">※This is just the app's imagination.<br>If it feels accurate, it's probably a coincidence.</div>
+<div class="bottom-actions">
+<button class="primary" id="againBtn">🔄 Ask again!</button>
+<button class="secondary" id="photoBtn">📸 Try another photo</button>
+</div>
+<button class="secondary savebtn" id="saveBottomBtn">📷 Save bottom image (result card)</button>
+</section>
+
+<section class="card" id="saveCard">
+<p style="font-weight:800;margin:0 0 12px">Your image is ready!<br>Long-press it and choose "Save to Photos" 📷</p>
+<img id="saveImg" alt="Shareable result image">
+<button class="secondary savebtn" id="saveCloseBtn">Close</button>
+</section>
+
+<footer>Pet Feelings — making up translations again today —</footer>
+</main>
+
+<script>
+const lines = {"Food & Treats": ["Hey. Isn't it dinner time?\nCheck the clock.\nIt's definitely dinner time.", "I heard the treat bag rustle.\nPretending you didn't hear it won't work.", "Is dinner ready yet?\nI'm not mad.\nI'm just... waiting. Intensely.", "What's in that bag?\nTreats?\n...Okay, I'm coming over.", "I'll say it once.\nI want a treat.\n...Shall I say it again?", "You could make today's dinner a little fancier.\nIt's a special occasion.\nDon't ask which one.", "I already ate?\nThat was then.\nThis is now.", "You opened the fridge.\nI know that sound.\nSomething good lives in there.", "Just one treat?\nBy 'one' you mean one bag, right?", "Some days I leave food in my bowl.\nBut treats? Never.\nI'm a professional.", "All done eating.\nHow many minutes until the next meal?\nToo many, right?", "That thing in your hand — is it food?\n...It's not?\nThen I'm not interested.", "I will stare until you give me a treat.\nI will also reduce my blinking.\nPrepare yourself.", "I get energetic when dinner is close.\nTotal coincidence.\nReally.", "Listen.\nApparently my stomach still has room.\nTragic, I know.", "You said 'wait' before dinner?\nI'll wait.\nBut make it quick.", "I sensed a treat nearby.\nScience can't explain it.\nBut I know.", "Turn that bag toward me.\nJust the smell is fine.\n...No. The real thing, please.", "Going light today?\nMy request is 'extra'.\nShall we negotiate?", "What's for dessert?\nPets have culture too, you know.", "See how shiny my bowl is?\nI didn't wash it.\nI ate every last bite.", "I thought I heard the dinner sound.\nGoing to check.\nIt's my job.", "You hid the treats, didn't you?\nI don't know where.\nBut I'm fully motivated to find out.", "'You'll get chubby'?\nThat's tomorrow-me's problem.", "Just one bite.\n...You can split that bite into several bites, if you like.", "You're measuring my food?\nNo need to be so precise.", "You see where I'm looking?\nYes. The kitchen.\nTake the hint.", "You were talking about food.\nI hear it even in my sleep.\nIt's a gift.", "Some days there are no treats?\nUnacceptable.\nI demand improvements.", "After eating, I want more.\nI believe it's called 'appetite'.\nHandy word.", "My bowl made a sound.\nIt was empty.\nBut I had hope.", "You opened the treat cupboard.\nNot my imagination.\nCertainty.", "Today's dinner smells different.\nFancier?\nCan I get excited?", "I eat fast?\nThat's proof it's delicious.\nAny complaints?", "I know the word 'seconds'.\nThe time to use it has come."], "Walks": ["Hey.\nIt's nice out.\nWalk time?", "I saw the leash.\nI'm ready.\nYou're the only one who isn't.", "Walkies?\nI don't trust 'in five minutes'.", "I'm at the front door.\nThe rest is up to you.", "Where are we going today?\nLeft or right, I don't care.\nLet's do both.", "It's walk time.\nYou have plans?\nMore important than this?", "You put your shoes on.\nThat means walk.\nDecision made.", "I need to check the smells outside.\nAll of them.\nEvery single one.", "I stop during walks for a reason.\nIt's usually a smell.", "Hold on.\nThat smell over there.\nI need to investigate.", "Walks are great.\nWalking, sniffing, then napping at home.\nPerfect.", "Make it a long one today.\nYesterday was short.\nWe need to balance the books.", "'Time to go home'?\nNot yet.\nThe real walk starts now.", "I suddenly run during walks?\nAll part of the plan.\nProbably.", "I'm full of energy outside?\nAt home I was just charging.", "No walk today?\nBut my heart is already prepared.", "You're holding the leash.\nWhere exactly were you planning to go with it?", "Taking photos of me on the walk?\nLet's walk first.", "That corner smells interesting.\nIt did yesterday too.\nIt does today too.", "Going home?\nFine.\nBut one more lap first.", "Walk in the rain?\nI'm fine either way.\nYou decide.", "I avoid puddles on walks.\nI don't like getting my paws dirty.", "Did you greet that dog?\nI'm observing first.\nI'm the cautious type.", "After a walk, water first.\nOrder matters.", "Great route today.\nThe smells were a bumper crop."], "Complaints": ["Hey.\nYou've been looking at that phone longer than at me.", "Too many photos.\nI only have the one face, you know.", "You called?\nI heard you.\nI'm just not coming right now.", "You keep saying 'look at me'.\nI've been looking at you this whole time.", "The vacuum is too loud.\nWhat is that thing, every single time?", "That's my spot.\nSitting there first doesn't mean you win.", "Don't touch me while I'm sleeping.\nI'll wake up.\nObviously.", "You say my name too much.\nOnce a day is plenty.", "That outfit has my fur on it.\n...Okay, that part is my fault.", "More photos?\nYou took one just now.\nIt's basically the same picture.", "When I'm quiet,\nI'm usually thinking about something.", "You say 'no',\nbut I don't actually know what's 'no'.", "A warning before picking me up, please.\nMy heart needs to prepare.", "I had my eye on that seat.\nYou didn't know?\nNow you do.", "Don't shout suddenly.\nIt's startling.", "Don't photograph my sleeping face.\n...If it came out cute, I'll allow it.", "Stop petting me so much.\n...Actually, that spot — keep going.", "You said 'come here' and I came.\nWhere's my reward?", "What are you eating where I can't see?\nHiding it won't work. I can smell it.", "You came home late today.\nI was a little lonely.", "'Thanks for holding down the fort'?\nObviously.\nBut where's my souvenir?", "Don't tell me not to join the phone call.\nI just wanted to participate.", "You're on the computer again.\nLooking at me is better than that screen.", "Can I fit in that box?\n...I can't?\nI had my hopes up.", "This bed is small.\nIt's not that I take up space.\nYou just drift to the edge.", "You closed the door.\nOpen it.\nNo, close it.\n...Open it.", "You said my name wrong.\nI heard that.", "Did you just say 'so quiet today'?\nDon't jinx it.", "Don't blame everything on me.\nThat thing fell by accident.", "When you left, you looked lonely.\n...Okay, I was a little lonely too.", "No nail clipping today.\nMy heart isn't ready.", "I can't hear the word 'bath'.\nMy ears get conveniently hard of hearing.", "You can't hide the word 'vet' from me.\nI can tell by the vibes.", "You smell like somewhere else.\nThat's the smell of betrayal.", "My photo is your wallpaper?\n...Fine. Allowed."], "Cuddly": ["Hey.\nStay close for a bit.", "Today's a cuddle day, right?\nAny day works, honestly.", "Pet me.\nNot there.\nA little to the right.", "I'll sit here.\nThe spot next to you is free, right?", "I'm getting sleepy.\nI feel safe when you're near.", "Hold me for a bit.\n...Just a bit, okay?", "I don't hate hearing my name.\nSay it again.", "I like it here.\nBecause it's near you.", "Let's sleep together tonight.\nI choose the spot.", "You don't have to do anything.\nJust be there.", "Your hand stopped.\nYou may resume.", "I came to you on my own.\nYou may notice.", "I was a little lonely.\n...I'm fine now.", "You came over?\nGood.\nNow I can relax.", "If I call, will you come?\n...I'd be happy if you did.", "I feel like being spoiled today.\nNo reason.", "Can I sleep here?\nI'm already asleep, but still.", "Lend me your hand.\nJust checking the smell.\nProbably.", "I quite like you, you know.\nKeep it secret.", "Let's stay together a little longer.\nDon't watch the clock.", "Your lap is free.\nI'll use it, no need to ask.", "Today is a stick-close day.\nDon't move away.", "You remembered my favorite spot?\nRight there.\nCorrect.", "Your smell calms me down.\nNot in a weird way.", "Some days just being near is enough.\nToday is that day."], "Random Thoughts": ["The wall looks different today.\n...It's the same as yesterday, though.", "Hey.\nIn my dream, I was walking on two legs.", "Did you hear that sound?\nI heard it.\nNo idea what it was.", "I suddenly want to run.\nReason?\nThere isn't one.", "I'm about to stare at nothing.\nDon't mind me.", "I can tell.\nSomething will happen today.\nProbably a nap.", "We met in a dream earlier.\nYou were on your phone in the dream too.", "There's something in that corner.\nThere isn't.\nBut there is.", "Sometimes I go suddenly quiet.\nThat's secret time.", "I'm thinking something amazing right now.\n...I forgot.", "If I could talk?\nIt wouldn't be that different from this.", "Today I'm in a floor mood.\nYesterday was a sofa mood.", "You just looked at me?\nI was looking at you too.", "That box looks bigger than yesterday.\nProbably my imagination.", "My tail has a mind of its own.\nSometimes it moves before I do.", "Staring at nothing?\n...Something might be there.", "I look smart right now, don't I?\nI'm thinking about nothing.", "Humans are strange.\nYou can open doors by yourselves.", "Today I thought about the universe.\nFor about three seconds.", "The rules of this house?\nI haven't figured them out yet.", "I was in the middle of a great dream.\nI want to see the rest.\nGoing back to sleep.", "That shadow is shaped differently from yesterday.\nProbably nothing. Still curious.", "There's a sound only my ears can hear.\nIt's a secret.", "Today I want to look down from somewhere high.\nNo reason.", "My sense of time?\nI measure it in meals."], "Snark": ["Wait, seriously?", "You're doing that NOW?\nYour timing is wild.", "A photo?! Same angle again?!", "No treats?! Give me back my hopes!", "Not a walk?! You just put shoes on?!", "That's MY spot! Why are YOU sitting there?!", "You called me, I came, and there's nothing?!", "'I'll be right back' takes forever!", "That bag isn't mine?! So misleading!", "You're petting me?! ...Okay, that spot is correct.", "Why the vacuum NOW?! Give me back my peace!", "You call me right as I'm falling asleep?!", "My food got smaller! And you call it 'health management'?!", "Don't laugh while looking at me! What's so funny?!", "You said my name again! I answered just now!", "Picking me up with no warning?! Announce it first!", "What was that sound?! I was startled!", "How many times will you say 'cute'?! ...You may continue.", "Don't only photograph me sleeping! Take some awake ones!", "That's MY toy! Why are YOU playing with it?!", "I thought we were going out, and we're not?!", "You said ONE treat! Nobody mentioned the whole bag, but still!", "Why did you put it THERE?! I can't reach it!", "You ignore me when I call! But when I ignore you, you get mad!", "That's a new box! Show me first!", "Just because I'm watching doesn't mean show me everything!", "You're going to sleep already?! I'm not asleep yet!", "'Just a minute' is so long! Human minutes are scary!", "Don't laugh when I'm doing nothing! It's embarrassing!", "So you WERE giving me a treat! Say so from the start!", "I was home alone for ages! A souvenir will settle this!", "You're throwing that cardboard box away?! It's my favorite!", "You called my name just to call it?!", "You're holding a treat AND looking at your phone?! Focus!", "I just rolled over! I wasn't waking up!"], "Bossy": ["Today's schedule?\nDepends on my mood.", "I'll be using that spot.\nKeep it clear.", "Dinner at the proper time.\nMy schedule takes priority.", "You have permission to pet me.\nBe grateful.", "I decide the walking route.\nNo objections.", "A photo?\nI'll specify the angle.", "You kept me waiting.\nBold of you.", "Bring the treats.\nThen we'll talk.", "I'll sleep here today.\nThe spot is already claimed.", "What's your job, you ask?\nTaking care of me.", "I'm awake.\nThe day has begun.", "I'm asleep.\nBe quiet.", "Give me that seat.\nIt suits me better.", "Serve my dinner with care.\nPresentation matters.", "I came because you called.\nYou may be thankful.", "Today, specially, you may touch me.\nTime limit applies.", "Look at my face.\nThis is today's correct answer.", "You're home?\nGood.\nMy security job gets easier.", "How to improve my mood?\nSimple.\nTreats.", "Well then, let's have a good day.\nI'm going to sleep.", "You ate a snack without my permission.\nApplications required from now on.", "I protect the peace of this house.\nFrom the window.", "I permit you to come home.\nCome back quickly.", "Plan everything around me.\nThat's the correct approach.", "I'm extra cute today.\nNo verification needed."], "Sleepy": ["Sleepy.\nThat's all.\nGoing to sleep now.", "Talking now?\nCan it wait until tomorrow?", "Five more minutes of sleep.\n...Five minutes is a long time.", "Don't wake me.\nI'm awake, but I'm also asleep.", "Sleepy me is very wise.\nI can make the decision to do nothing.", "I slept a lot today.\nBut I can still sleep more.\nTalent.", "Keep that sound down.\nIt's disturbing my sleep.", "Looking for a sleeping spot.\nNot here.\nNot there either.", "Going to sleep now.\nAny business?\nNo? Good.", "Sleepy.\nWake me only for dinner.", "If I close my eyes, assume I'm asleep.\nIt's usually right.", "Naps are work.\nDo not disturb.", "I just rolled over.\nNot awake.", "Is that blanket free?\n...Then I'll use it.", "I can't beat sleepiness.\nI don't intend to try.", "Did I sleep earlier?\nI did.\nBut I'm still sleepy.", "Early to bed today.\nProbably asleep in no time.", "You called my name?\nI heard. My reply comes tomorrow.", "What I need right now is treats... no, sleep.", "Good night.\nStill daytime?\nDon't care. Sleeping.", "I have a bedtime ritual.\nDisturb it and we start over.", "Did my yawn spread to you?\nYou may blame me.", "I talked in my sleep?\nThe contents are classified.", "Today, sleeping is my job.\nOvertime included.", "My eyes are only half open.\nEnergy-saving mode."], "Play": ["Throw that ball.\nWhether I fetch it depends on my mood.", "It's playtime.\nBy my clock, it's already playtime.", "Wiggle that string.\n...Faster!\nI'm about to get serious!", "New toy?\nLet me do the smell check first.\nIt's a ritual.", "I love chasing.\nCatching isn't the point.\nThe chase is the fun part.", "I fall asleep mid-play?\nThat's a break.\nA strategy meeting.", "I brought the ball.\nYou may throw it.\nNo need to be shy.", "I want to play with that box.\nThe contents can wait.", "Playing with me is fun, right?\nCome on, let's play more.", "You hid the toy?\nI can smell it.\nFinding it is part of the game.", "Did you see that move?\nFast, right?\nI surprised myself.", "I'm tired from playing.\nBut I'll play one more round.", "I love the squeaky one.\nSqueak it more.\n...Too loud? Not my problem.", "Let's run together.\nI'll go first. Keep up.", "Honestly, you moving is more fun than the toy.\nGo on, move more.", "Today's prey is this string.\nDon't let it escape.", "You're bad at playing.\nI'll teach you.", "Playing while lying down is the best.\nEnergy-saving play.", "Don't pull that towel.\n...I'll pull back, though.", "After play, treats.\nThe order is fixed."], "Seasons": ["It's spring.\nThe birds outside are loud.\nI'm curious.", "Smell that? Blossom season.\nI'm more of a snacks person, though.", "It's getting warm.\nNap quality season is here.", "Hot.\nI found the cool spot on the floor first.", "Summer is tough.\nYou know what wearing a fur coat feels like?", "The air-conditioned room is justice.\nI'm not moving from here.", "I smelled watermelon.\nWhere's my share?\n...There isn't one?", "It's fall.\nWho decided fall means appetite?\nBrilliant idea.", "The sound of dry leaves intrigues me.\nI want to check each one.", "It's cooling down.\nPerfect walking weather.", "Cold.\nInside the blankets is the answer.\nI don't want to get out.", "Winter is curl-up season.\nIt's not a shape change. It's strategy.", "Is there a heated table?\nKeep my seat free.", "It's the holidays.\nI can smell the feast.\nShare.", "Happy New Year.\nFirst, my gift — in treats, please.", "Your big cleanup is loud.\nIs my fur really the villain here?", "Christmas?\nMy present should be edible, please.", "Rainy days are boring.\nAn indoor play day, then.", "Ever seen snow?\nWhite, cold stuff.\nI prefer watching from the window.", "Stormy day? Stay quiet.\nI'll sleep through it."]};
+const rareLines = ["✨A special message, just for today.\nMeeting you made me happy.\n...Keep it secret.", "✨A miraculous line.\nThank you, always.\nAnd thanks for the food.", "✨A rare, honest feeling.\nThis home is my favorite place in the world.", "✨Don't I look radiant today?\nIt's a special day.", "✨Don't be shocked.\nI think of you as family.\n...Well, obviously.", "✨I made a wish on a star.\nThe wish: more treats.\nMake it come true."];
+const flat = Object.entries(lines).flatMap(([category, arr]) => arr.map(text => ({category,text})));
+let currentUrl = null;
+let currentSeed = 1;
+let currentResult = null;
+
+const cameraInput = document.getElementById('cameraInput');
+const photoInput = document.getElementById('photoInput');
+const preview = document.getElementById('preview');
+const previewWrap = document.getElementById('previewWrap');
+const inputCard = document.getElementById('inputCard');
+const resultCard = document.getElementById('resultCard');
+const loading = document.getElementById('loading');
+const speech = document.getElementById('speech');
+const stats = document.getElementById('stats');
+let audioCtx = null;
+function tapSound(){
+  try{
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if(audioCtx.state === "suspended") audioCtx.resume();
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(520, now);
+    osc.frequency.exponentialRampToValueAtTime(760, now + 0.07);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.12, now + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.10);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.11);
+  }catch(e){}
+}
+document.querySelectorAll("button,.file-label").forEach(el=>{
+  el.addEventListener("click", tapSound);
+});
+
+
+function mulberry32(a){
+  return function(){
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function hashImage(img){
+  try{
+    const c = document.createElement('canvas');
+    c.width = 32; c.height = 32;
+    const x = c.getContext('2d');
+    x.drawImage(img, 0, 0, 32, 32);
+    const d = x.getImageData(0, 0, 32, 32).data;
+    let h = 2166136261 >>> 0;
+    for(let i = 0; i < d.length; i += 7){
+      h ^= d[i];
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }catch(e){ return 123456789; }
+}
+function stars(n){
+  return "★".repeat(n)+"☆".repeat(5-n);
+}
+function makeStatsData(rng, rare){
+  if(rare){
+    return [
+      ["Honesty", stars(5)],
+      ["Grumpiness with you", Math.floor(rng()*11) + "%"],
+      ["Treat obsession", (95 + Math.floor(rng()*6)) + "%"],
+      ["Current mood", (95 + Math.floor(rng()*6)) + "%"],
+      ["AI confidence", (90 + Math.floor(rng()*10)) + "%"]
+    ];
+  }
+  const pct = () => Math.floor(rng()*101) + "%";
+  return [
+    ["Honesty", stars(Math.floor(rng()*5)+1)],
+    ["Grumpiness with you", pct()],
+    ["Treat obsession", pct()],
+    ["Current mood", pct()],
+    ["AI confidence", Math.floor(rng()*31) + "%"]
+  ];
+}
+function renderStats(data){
+  return data.map(([label,value])=>{
+    const v = label === "Honesty" ? `<span class="meter">${value}</span>` : `<b>${value}</b>`;
+    return `<div class="stat"><span>${label}</span><span>${v}</span></div>`;
+  }).join("");
+}
+
+function showResult(){
+  const rng = mulberry32(currentSeed);
+  const rare = rng() < 0.05;
+  let text;
+  if(rare){
+    text = rareLines[Math.floor(rng()*rareLines.length)];
+  } else {
+    text = flat[Math.floor(rng()*flat.length)].text;
+  }
+  const data = makeStatsData(rng, rare);
+  currentResult = { text, stats: data, rare };
+  speech.textContent = text;
+  stats.innerHTML = renderStats(data);
+  resultCard.classList.toggle("rare", rare);
+  resultCard.style.display = "block";
+  resultCard.scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+function handleFile(file){
+  if(!file) return;
+  if(!file.type.startsWith("image/")) return;
+  if(currentUrl) URL.revokeObjectURL(currentUrl);
+  currentUrl = URL.createObjectURL(file);
+  preview.onload = () => { currentSeed = hashImage(preview); };
+  preview.src = currentUrl;
+  previewWrap.style.display = "block";
+  document.getElementById("saveTopBtn").style.display = "block";
+  document.getElementById("startText").style.display = "none";
+  resultCard.style.display = "none";
+  loading.style.display = "block";
+  setTimeout(()=>{
+    loading.style.display = "none";
+    showResult();
+  },450);
+}
+
+cameraInput.addEventListener("change", e=>handleFile(e.target.files[0]));
+photoInput.addEventListener("change", e=>handleFile(e.target.files[0]));
+document.getElementById("againBtn").addEventListener("click", ()=>{
+  loading.style.display="block";
+  resultCard.style.display="none";
+  setTimeout(()=>{
+    loading.style.display="none";
+    showResult();
+  },300);
+});
+document.getElementById("photoBtn").addEventListener("click", ()=>{
+  resultCard.style.display="none";
+  inputCard.scrollIntoView({behavior:"smooth",block:"start"});
+  photoInput.click();
+});
+
+// ===== Image saving =====
+const saveCard = document.getElementById('saveCard');
+const saveImg = document.getElementById('saveImg');
+function rr(x, X, Y, W, H, R){
+  x.beginPath();
+  x.moveTo(X+R, Y);
+  x.arcTo(X+W, Y, X+W, Y+H, R);
+  x.arcTo(X+W, Y+H, X, Y+H, R);
+  x.arcTo(X, Y+H, X, Y, R);
+  x.arcTo(X, Y, X+W, Y, R);
+  x.closePath();
+}
+function wrapText(x, text, maxW){
+  const out = [];
+  text.split("\n").forEach(para => {
+    const words = para.split(/\s+/).filter(w => w.length);
+    if(!words.length){ out.push(""); return; }
+    let line = "";
+    for(const w of words){
+      const test = line ? line + " " + w : w;
+      if(x.measureText(test).width > maxW && line){ out.push(line); line = w; }
+      else line = test;
+    }
+    out.push(line);
+  });
+  return out;
+}
+function showSaveImage(canvas){
+  saveImg.src = canvas.toDataURL("image/png");
+  saveCard.style.display = "block";
+  saveCard.scrollIntoView({behavior:"smooth", block:"start"});
+}
+const FONT = '"Segoe UI",Roboto,Helvetica,Arial,sans-serif';
+function drawTop(){
+  const W = 1080, PAD = 56;
+  const img = preview;
+  const iw = img.naturalWidth || 800, ih = img.naturalHeight || 600;
+  const photoW = W - PAD*2 - 48;
+  const photoH = Math.min(1150, Math.round(photoW * ih / iw));
+  const headH = 235, cardPad = 24;
+  const H = PAD + headH + photoH + cardPad + PAD;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  x.fillStyle = "#fff7e8"; x.fillRect(0, 0, W, H);
+  x.fillStyle = "#ffffff"; rr(x, PAD, PAD, W-PAD*2, H-PAD*2, 44); x.fill();
+  x.textAlign = "center"; x.fillStyle = "#3b3028";
+  x.font = "700 30px " + FONT;
+  x.globalAlpha = 0.55;
+  x.fillText("M E G A N E   N O   O S S A N   P R O D U C E", W/2, PAD + 62);
+  x.globalAlpha = 1;
+  x.font = "900 74px " + FONT;
+  x.fillText("🐾 Pet Feelings", W/2, PAD + 148);
+  x.font = "400 34px " + FONT;
+  x.globalAlpha = 0.72;
+  x.fillText("What's my pet thinking?", W/2, PAD + 205);
+  x.globalAlpha = 1;
+  const px = PAD + cardPad, py = PAD + headH;
+  x.save(); rr(x, px, py, photoW, photoH, 30); x.clip();
+  const s = Math.max(photoW/iw, photoH/ih);
+  x.drawImage(img, px + (photoW - iw*s)/2, py + (photoH - ih*s)/2, iw*s, ih*s);
+  x.restore();
+  showSaveImage(c);
+}
+function drawBottom(){
+  if(!currentResult) return;
+  const W = 1080, PAD = 56, IN = 64;
+  const r = currentResult;
+  const c0 = document.createElement('canvas');
+  const xm = c0.getContext('2d');
+  xm.font = "700 44px " + FONT;
+  const speechLines = wrapText(xm, r.text, W - PAD*2 - IN*2 - 56);
+  const speechH = speechLines.length * 74 + 64;
+  const bannerH = r.rare ? 74 : 0;
+  const H = PAD + bannerH + 96 + speechH + 40 + r.stats.length * 104 + 30 + 110 + PAD;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  x.fillStyle = "#fff7e8"; x.fillRect(0, 0, W, H);
+  if(r.rare){
+    const g = x.createLinearGradient(0, 0, W, H);
+    g.addColorStop(0, "#fffbe8"); g.addColorStop(1, "#fff0b8");
+    x.fillStyle = g; rr(x, PAD, PAD, W-PAD*2, H-PAD*2, 44); x.fill();
+    x.lineWidth = 6; x.strokeStyle = "#d4a017"; rr(x, PAD, PAD, W-PAD*2, H-PAD*2, 44); x.stroke();
+  } else {
+    x.fillStyle = "#ffffff"; rr(x, PAD, PAD, W-PAD*2, H-PAD*2, 44); x.fill();
+  }
+  let y = PAD;
+  x.textAlign = "center"; x.fillStyle = "#3b3028";
+  if(r.rare){
+    x.font = "900 46px " + FONT; x.fillStyle = "#a87b00";
+    x.fillText("✨ RARE RESULT ✨", W/2, y + 58);
+    y += bannerH; x.fillStyle = "#3b3028";
+  }
+  x.font = "900 58px " + FONT;
+  x.fillText("Your pet is thinking...", W/2, y + 76);
+  y += 116;
+  const bx = PAD + IN, bw = W - PAD*2 - IN*2;
+  x.fillStyle = r.rare ? "#fffef5" : "#fffdf8";
+  rr(x, bx, y, bw, speechH, 36); x.fill();
+  x.lineWidth = 6; x.strokeStyle = r.rare ? "#d4a017" : "#3b3028";
+  rr(x, bx, y, bw, speechH, 36); x.stroke();
+  x.beginPath();
+  const tx = bx + 90, ty = y + speechH;
+  x.moveTo(tx, ty - 4); x.lineTo(tx + 34, ty + 34); x.lineTo(tx + 68, ty - 4);
+  x.closePath(); x.fillStyle = r.rare ? "#fffef5" : "#fffdf8"; x.fill();
+  x.lineWidth = 6; x.strokeStyle = r.rare ? "#d4a017" : "#3b3028";
+  x.beginPath(); x.moveTo(tx, ty - 2); x.lineTo(tx + 34, ty + 34); x.lineTo(tx + 68, ty - 2); x.stroke();
+  x.fillStyle = "#3b3028"; x.textAlign = "left";
+  x.font = "700 44px " + FONT;
+  speechLines.forEach((ln, i) => x.fillText(ln, bx + 40, y + 78 + i * 74));
+  y += speechH + 56;
+  r.stats.forEach(([label, value]) => {
+    x.fillStyle = "#fff7e8"; rr(x, bx, y, bw, 88, 22); x.fill();
+    x.fillStyle = "#3b3028"; x.textAlign = "left";
+    x.font = "400 38px " + FONT;
+    x.fillText(label, bx + 32, y + 58);
+    x.textAlign = "right";
+    x.font = (label === "Honesty" ? "400 44px " : "800 40px ") + FONT;
+    x.fillText(value, bx + bw - 32, y + 58);
+    y += 104;
+  });
+  y += 26;
+  x.textAlign = "center"; x.globalAlpha = 0.65;
+  x.font = "400 30px " + FONT;
+  x.fillText("※Just this app's imagination.", W/2, y + 36);
+  x.fillText("If it feels accurate, it's probably a coincidence.", W/2, y + 82);
+  x.globalAlpha = 1;
+  showSaveImage(c);
+}
+document.getElementById('saveTopBtn').addEventListener('click', drawTop);
+document.getElementById('saveBottomBtn').addEventListener('click', drawBottom);
+document.getElementById('saveCloseBtn').addEventListener('click', () => { saveCard.style.display = "none"; });
+</script>
+</body>
+</html>
