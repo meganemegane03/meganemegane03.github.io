@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#ff9ecb">
+<title>おせわっち｜お世話育成ゲーム</title>
+<link rel="icon" href="ose-icon-192.png">
+<link rel="apple-touch-icon" href="ose-icon-192.png">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif; background:#ffeef6; color:#4a2b3a; max-width:480px; margin:0 auto; min-height:100vh; display:flex; flex-direction:column; }
+  header { background:linear-gradient(135deg,#ff9ecb,#ffb3d9); color:#fff; padding:10px 14px; display:flex; justify-content:space-between; align-items:center; box-shadow:0 2px 6px rgba(0,0,0,.12); }
+  header .title { font-size:20px; font-weight:900; letter-spacing:.05em; text-shadow:0 1px 2px rgba(0,0,0,.15); }
+  header .info { font-size:12px; font-weight:700; text-align:right; line-height:1.5; }
+  .credit { text-align:center; font-size:10px; letter-spacing:.35em; color:#c98aa6; padding:6px 0 0; }
+  h1.appname { text-align:center; font-size:26px; font-weight:900; color:#e75480; padding:2px 0 6px; }
+  #callBanner { display:none; margin:6px 12px 0; background:#fff3cd; border:2px solid #ffc107; color:#7a5b00; border-radius:12px; padding:7px 10px; font-size:14px; font-weight:800; text-align:center; animation:blink 1.2s infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.55} }
+  #room { position:relative; margin:10px 12px 0; border-radius:20px; height:340px; overflow:hidden; background:linear-gradient(#bfe8ff 0 55%, #ffe3b3 55% 100%); box-shadow:inset 0 0 0 3px #fff, 0 4px 10px rgba(0,0,0,.10); transition:background .6s; }
+  #room.dark { background:linear-gradient(#2b3a67 0 55%, #4a3f5c 55% 100%); }
+  #room .window { position:absolute; top:22px; left:22px; width:92px; height:92px; border-radius:12px; background:#eaf9ff; border:6px solid #fff; box-shadow:0 2px 5px rgba(0,0,0,.12); }
+  #room.dark .window { background:#1c2440; }
+  #room .window::after { content:"☀️"; position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:38px; }
+  #room.dark .window::after { content:"🌙"; }
+  #bubble { position:absolute; top:16px; right:14px; max-width:56%; background:#fff; border-radius:14px; padding:8px 11px; font-size:14px; font-weight:700; line-height:1.45; box-shadow:0 2px 6px rgba(0,0,0,.15); z-index:5; }
+  #bubble::after { content:""; position:absolute; left:18px; bottom:-8px; border:8px solid transparent; border-top-color:#fff; border-bottom:0; }
+  #petWrap { position:absolute; left:50%; bottom:26px; transform:translateX(-50%); width:210px; text-align:center; z-index:3; }
+  #pet { width:100%; filter:drop-shadow(0 6px 6px rgba(0,0,0,.18)); animation:bob 2.4s ease-in-out infinite; cursor:pointer; }
+  @keyframes bob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-7px)} }
+  #pet.happy { animation:jump .45s ease 2; }
+  @keyframes jump { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-26px)} }
+  #zzz { position:absolute; top:-14px; right:2px; font-size:24px; font-weight:900; color:#7a6ff0; display:none; animation:bob 1.6s infinite; }
+  #sickBadge { position:absolute; top:-8px; left:0; font-size:26px; display:none; }
+  #poopRow { position:absolute; bottom:8px; left:0; right:0; text-align:center; font-size:24px; letter-spacing:6px; z-index:2; }
+  #stageLabel { position:absolute; left:12px; bottom:10px; background:rgba(255,255,255,.85); border-radius:999px; padding:3px 10px; font-size:12px; font-weight:800; color:#e75480; z-index:4; }
+  .meters { display:flex; gap:8px; margin:10px 12px 0; }
+  .meter { flex:1; background:#fff; border-radius:12px; padding:6px 9px; box-shadow:0 2px 5px rgba(0,0,0,.07); }
+  .meter .lab { font-size:11px; font-weight:800; color:#a35; display:flex; justify-content:space-between; }
+  .bar { height:10px; background:#f3dbe6; border-radius:99px; overflow:hidden; margin-top:3px; }
+  .bar > div { height:100%; border-radius:99px; transition:width .4s; }
+  #hungerFill { background:linear-gradient(90deg,#ffb347,#ff8c42); }
+  #moodFill { background:linear-gradient(90deg,#ff9ecb,#e75480); }
+  .btnGrid { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:12px; }
+  .btnGrid button { background:#fff; border:2px solid #ffd3e6; border-radius:16px; padding:10px 2px 8px; font-size:12px; font-weight:800; color:#a03a5e; box-shadow:0 3px 0 #ffd3e6; cursor:pointer; font-family:inherit; }
+  .btnGrid button .ic { display:block; font-size:24px; margin-bottom:2px; }
+  .btnGrid button:active { transform:translateY(2px); box-shadow:0 1px 0 #ffd3e6; }
+  .btnGrid button:disabled { opacity:.38; }
+  .btnGrid button.alert { border-color:#ffc107; background:#fff8e1; animation:blink 1.2s infinite; }
+  footer { text-align:center; font-size:11px; color:#c08aa2; padding:4px 16px 20px; line-height:1.6; }
+  /* modal */
+  #overlay { display:none; position:fixed; inset:0; background:rgba(60,20,40,.45); z-index:50; align-items:flex-end; justify-content:center; }
+  #overlay.open { display:flex; }
+  #sheet { background:#fff; width:100%; max-width:480px; border-radius:22px 22px 0 0; padding:18px 18px 26px; max-height:82vh; overflow-y:auto; }
+  #sheet h2 { font-size:18px; color:#e75480; margin-bottom:10px; text-align:center; }
+  #sheet .row { display:flex; gap:10px; margin-top:10px; }
+  #sheet .choice { flex:1; background:#fff5f9; border:2px solid #ffd3e6; border-radius:14px; padding:12px 6px; font-size:15px; font-weight:800; color:#a03a5e; text-align:center; cursor:pointer; font-family:inherit; }
+  #sheet .choice .ic { display:block; font-size:30px; margin-bottom:4px; }
+  #sheet .closeBtn { display:block; width:100%; margin-top:14px; background:#f3dbe6; border:0; border-radius:12px; padding:11px; font-size:14px; font-weight:800; color:#7a4258; cursor:pointer; font-family:inherit; }
+  #sheet .statLine { display:flex; justify-content:space-between; font-size:14px; font-weight:700; padding:6px 2px; border-bottom:1px dashed #f3dbe6; }
+  #sheet input[type=text] { width:100%; font-size:17px; padding:11px; border:2px solid #ffd3e6; border-radius:12px; font-family:inherit; }
+  #sheet .bigBtn { display:block; width:100%; margin-top:12px; background:#e75480; color:#fff; border:0; border-radius:12px; padding:13px; font-size:16px; font-weight:900; cursor:pointer; font-family:inherit; }
+  .zukanGrid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .zukanCell { background:#fff5f9; border-radius:14px; padding:8px; text-align:center; font-size:13px; font-weight:800; color:#a03a5e; }
+  .zukanCell img { width:100%; height:130px; object-fit:contain; }
+  .zukanCell.locked img { filter:grayscale(1) brightness(.45); }
+  #toast { position:fixed; left:50%; bottom:26px; transform:translateX(-50%) translateY(80px); background:#4a2b3a; color:#fff; font-size:14px; font-weight:800; padding:10px 18px; border-radius:999px; opacity:0; transition:.35s; z-index:99; white-space:nowrap; }
+  #toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<header>
+  <div class="title">🥚 おせわっち</div>
+  <div class="info"><span id="hdrName">たまご</span><br><span id="hdrInfo">1代目 ・ 0日目</span></div>
+</header>
+<div class="credit">MEGANE NO OSSAN PRODUCE</div>
+<h1 class="appname">おせわっち</h1>
+
+<div id="callBanner">📢 よんでるで！</div>
+
+<div id="room">
+  <div class="window"></div>
+  <div id="bubble">……</div>
+  <div id="petWrap">
+    <div id="zzz">💤</div>
+    <div id="sickBadge">🤒</div>
+    <img id="pet" src="ose-egg.webp" alt="おせわっち">
+  </div>
+  <div id="poopRow"></div>
+  <div id="stageLabel">たまご</div>
+</div>
+
+<div class="meters">
+  <div class="meter"><div class="lab"><span>🍚 おなか</span><span id="hungerNum">100</span></div><div class="bar"><div id="hungerFill" style="width:100%"></div></div></div>
+  <div class="meter"><div class="lab"><span>💗 ごきげん</span><span id="moodNum">100</span></div><div class="bar"><div id="moodFill" style="width:100%"></div></div></div>
+</div>
+
+<div class="btnGrid">
+  <button id="btnFood"><span class="ic">🍚</span>ごはん</button>
+  <button id="btnLight"><span class="ic">💡</span>でんき</button>
+  <button id="btnPlay"><span class="ic">🎾</span>あそび</button>
+  <button id="btnMedi"><span class="ic">💊</span>くすり</button>
+  <button id="btnToilet"><span class="ic">🚽</span>トイレ</button>
+  <button id="btnDisc"><span class="ic">📏</span>しつけ</button>
+  <button id="btnStatus"><span class="ic">📊</span>ステータス</button>
+  <button id="btnZukan"><span class="ic">📖</span>ずかん</button>
+</div>
+
+<footer>お世話をすると成長ポイントが貯まって進化するで。<br>育て方で、こども・おとなの姿が変わるよ。<br>※このアプリはフィクションのお世話ゲームです。データはこの端末の中だけに保存されます。</footer>
+
+<div id="overlay"><div id="sheet"></div></div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+var KEY = "osewatchi_v1";
+var IMG = {
+  egg: "ose-egg.webp",
+  baby: "ose-baby.webp",
+  child: { normal:"ose-child.webp", genki:"ose-child-genki.webp", oshare:"ose-child-oshare.webp", gutara:"ose-child-gutara.webp" },
+  adult: { normal:"ose-adult.webp", genki:"ose-adult-genki.webp", oshare:"ose-adult-oshare.webp", gutara:"ose-adult-gutara.webp" }
+};
+var STAGE_NAMES = ["たまご","赤ちゃん","こども","おとな"];
+var VARIANT_NAMES = { normal:"ふつう", genki:"元気", oshare:"おしゃれ", gutara:"ぐーたら" };
+
+function freshState(zukan, generation){
+  return {
+    name:"", stage:0, variant:"normal",
+    hunger:80, mood:80, discipline:30, weight:0.3,
+    growth:0, tendPlay:0, tendCare:0, tendNeglect:0,
+    poop:0, sick:false, sleeping:false, napUntil:0,
+    bornAt:Date.now(), stageAt:Date.now(), lastTick:Date.now(),
+    wagamama:false, wagamamaAt:0, hatchTaps:0,
+    generation:generation||1, zukan:zukan||{ normal:false, genki:false, oshare:false, gutara:false },
+    totalCare:0
+  };
+}
+var S;
+try { S = JSON.parse(localStorage.getItem(KEY)) || freshState(); }
+catch(e){ S = freshState(); }
+if (typeof S.zukan !== "object" || !S.zukan) S = freshState();
+
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
+function clamp(v){ return Math.max(0, Math.min(100, v)); }
+function days(){ return Math.floor((Date.now() - S.bornAt) / 86400000); }
+function petImg(){
+  if (S.stage===0) return IMG.egg;
+  if (S.stage===1) return IMG.baby;
+  if (S.stage===2) return IMG.child[S.variant] || IMG.child.normal;
+  return IMG.adult[S.variant] || IMG.adult.normal;
+}
+
+/* ----------セリフ（関西弁）---------- */
+var LINES = {
+  egg: ["……（まだねむい）","コツン、コツン……","はやく会いたいなぁ"],
+  idle: {
+    1: ["ばぶー！（ごきげん）","おなかすいたぁ","あそんであそんで！","だっこ〜"],
+    2: ["ねえねえ、あそぼ！","おなかペコペコやねん","きょうも元気やで！","なあ、見て見て！"],
+    3: ["おはようさん！","今日もよろしくな","おなかすいてきたわ","ええ天気やなぁ"]
+  },
+  hungry: ["おなかすいたぁ…","ごはん、まだ？","ペコペコやねん…"],
+  poop: ["あっ…出てもうた","トイレ…お願い","なんか臭う…？"],
+  sick: ["しんどい…","あたま痛いねん…","くすり、ほしい…"],
+  wagamama: ["ねーねー！かまってー！","あそんでってば！","きいてきいて！"],
+  sleep: ["すやぁ…","おやすみ…","むにゃむにゃ…"]
+};
+function pick(a){ return a[Math.floor(Math.random()*a.length)]; }
+function currentLine(){
+  if (S.stage===0) return pick(LINES.egg);
+  if (S.sleeping || Date.now()<S.napUntil) return pick(LINES.sleep);
+  if (S.sick) return pick(LINES.sick);
+  if (S.wagamama) return pick(LINES.wagamama);
+  if (S.poop>0) return pick(LINES.poop);
+  if (S.hunger<30) return pick(LINES.hungry);
+  return pick(LINES.idle[S.stage] || LINES.idle[3]);
+}
+
+/* ----------時間経過---------- */
+function tick(){
+  var now = Date.now();
+  var hours = (now - S.lastTick) / 3600000;
+  if (hours <= 0) { S.lastTick = now; return; }
+  S.lastTick = now;
+  if (S.stage===0) return;
+  var sleeping = S.sleeping || now < S.napUntil;
+  if (sleeping){
+    S.hunger = clamp(S.hunger - 2*hours);
+    S.mood = clamp(S.mood + 3*hours);
+  } else {
+    S.hunger = clamp(S.hunger - 6*hours);
+    S.mood = clamp(S.mood - 5*hours);
+    if (S.sick){ S.mood = clamp(S.mood - 4*hours); }
+    /* うんち：約2.5時間に1回まで */
+    var poopChance = hours / 2.5;
+    if (Math.random() < poopChance && S.poop < 3) S.poop++;
+    /* わがまま：ランダム発生 */
+    if (!S.wagamama && Math.random() < hours/6) { S.wagamama = true; S.wagamamaAt = now; }
+    if (S.wagamama && now - S.wagamamaAt > 30*60000) S.wagamama = false;
+    /* 病気：うんち放置 or 空腹ゼロが続くと */
+    if (!S.sick && ((S.poop>=2 && Math.random() < hours/3) || (S.hunger<=0 && Math.random() < hours/2))) S.sick = true;
+    /* お昼寝：13〜15時台に時々 */
+    var hr = new Date().getHours();
+    if ((hr===13 || hr===14) && Math.random() < hours/2) S.napUntil = now + 30*60000;
+  }
+  /* ほったらかし傾向 */
+  if (S.hunger<25 || S.mood<25) S.tendNeglect += hours;
+  S.hunger = clamp(S.hunger); S.mood = clamp(S.mood);
+}
+
+/* ----------進化---------- */
+function variantByTendency(){
+  var p=S.tendPlay, c=S.tendCare, n=S.tendNeglect;
+  if (n>=6 && n>=p && n>=c) return "gutara";
+  if (p>c && p>=2) return "genki";
+  if (c>p && c>=2) return "oshare";
+  return "normal";
+}
+function checkEvolution(){
+  if (S.stage===1 && S.growth>=25){
+    S.stage=2; S.variant=variantByTendency(); S.stageAt=Date.now();
+    toast("🎉 こどもに進化したで！"); say("見て見て！大きくなったで！");
+  } else if (S.stage===2 && S.growth>=80){
+    S.stage=3; S.variant=variantByTendency(); S.stageAt=Date.now();
+    toast("🎉 おとなに進化したで！"); say("立派なおとなになったわ！");
+  }
+}
+function addGrowth(n){ S.growth += n; checkEvolution(); }
+
+/* ----------表示---------- */
+var $ = function(id){ return document.getElementById(id); };
+function say(text){ $("bubble").textContent = text; }
+function toast(text){
+  var t=$("toast"); t.textContent=text; t.classList.add("show");
+  setTimeout(function(){ t.classList.remove("show"); }, 2400);
+}
+function render(){
+  var sleeping = S.sleeping || Date.now()<S.napUntil;
+  $("pet").src = petImg();
+  $("room").classList.toggle("dark", sleeping || S.sleeping);
+  $("zzz").style.display = sleeping && S.stage>0 ? "block":"none";
+  $("sickBadge").style.display = S.sick ? "block":"none";
+  $("poopRow").textContent = S.poop>0 ? "💩".repeat(S.poop) : "";
+  var label = STAGE_NAMES[S.stage] + (S.stage>=2 ? "（"+VARIANT_NAMES[S.variant]+"）":"");
+  $("stageLabel").textContent = S.stage===0 ? "たまご" : (S.name||"なまえなし") + " ・ " + label;
+  $("hdrName").textContent = S.stage===0 ? "たまご" : (S.name||"なまえなし");
+  $("hdrInfo").textContent = S.generation + "代目 ・ " + days() + "日目";
+  $("hungerNum").textContent = Math.round(S.hunger);
+  $("moodNum").textContent = Math.round(S.mood);
+  $("hungerFill").style.width = S.hunger + "%";
+  $("moodFill").style.width = S.mood + "%";
+  var calling = S.stage>0 && !sleeping && (S.hunger<25 || S.poop>0 || S.sick || S.wagamama);
+  $("callBanner").style.display = calling ? "block":"none";
+  $("callBanner").textContent = S.sick ? "📢 しんどそうやで！くすりを！" : S.wagamama ? "📢 わがまま言うてるで！しつけの出番？" : S.poop>0 ? "📢 うんち出てるで！トイレお願い" : "📢 おなかすいたみたいやで！";
+  $("btnMedi").classList.toggle("alert", S.sick);
+  $("btnToilet").classList.toggle("alert", S.poop>0);
+  $("btnDisc").classList.toggle("alert", S.wagamama);
+  var dis = S.stage===0 || sleeping;
+  $("btnFood").disabled = dis; $("btnPlay").disabled = dis;
+  $("btnMedi").disabled = S.stage===0; $("btnToilet").disabled = S.stage===0;
+  $("btnDisc").disabled = dis;
+  $("btnLight").disabled = S.stage===0;
+}
+function happy(){ var p=$("pet"); p.classList.remove("happy"); void p.offsetWidth; p.classList.add("happy"); }
+
+/* ----------モーダル---------- */
+function openSheet(html){ $("sheet").innerHTML = html; $("overlay").classList.add("open"); }
+function closeSheet(){ $("overlay").classList.remove("open"); render(); save(); }
+$("overlay").addEventListener("click", function(e){ if (e.target===$("overlay")) closeSheet(); });
+
+/* ----------お世話アクション---------- */
+function care(n){ S.totalCare++; addGrowth(n); }
+
+$("pet").addEventListener("click", function(){
+  if (S.stage===0){
+    S.hatchTaps++;
+    if (S.hatchTaps>=5){ hatchName(); }
+    else { say("コツン…！（あと"+(5-S.hatchTaps)+"回タップで ふ化しそう）"); happy(); }
+    save(); return;
+  }
+  happy(); say(currentLine());
+});
+
+function hatchName(){
+  openSheet("<h2>🥚 ふ化したで！</h2><p style='text-align:center;font-weight:700;margin-bottom:10px;'>赤ちゃんが生まれたわ！<br>名前をつけてあげてな</p><input type='text' id='nameInput' maxlength='8' placeholder='なまえ（8文字まで）'><button class='bigBtn' id='nameOk'>この名前で育てる</button>");
+  $("nameOk").addEventListener("click", function(){
+    var v = $("nameInput").value.trim();
+    S.name = v || "おせわっち";
+    S.stage = 1; S.stageAt = Date.now(); S.weight = 3.0;
+    closeSheet(); happy(); say("「"+S.name+"」やな！よろしく〜"); toast("🎉 "+S.name+" 誕生！");
+  });
+}
+
+$("btnFood").addEventListener("click", function(){
+  openSheet("<h2>🍚 なに食べる？</h2><div class='row'>"
+    + "<button class='choice' id='fMeal'><span class='ic'>🍚</span>ごはん<br><small>おなか+35</small></button>"
+    + "<button class='choice' id='fSnack'><span class='ic'>🍮</span>おやつ<br><small>おなか+10 ごきげん+8</small></button></div>"
+    + "<button class='closeBtn' id='fClose'>やめる</button>");
+  $("fClose").addEventListener("click", closeSheet);
+  $("fMeal").addEventListener("click", function(){
+    if (S.hunger>92){ say("もうおなかいっぱいや…"); closeSheet(); return; }
+    S.hunger=clamp(S.hunger+35); S.weight=Math.round((S.weight+0.2)*10)/10; care(3);
+    closeSheet(); happy(); say("もぐもぐ…おいしい！");
+  });
+  $("fSnack").addEventListener("click", function(){
+    S.hunger=clamp(S.hunger+10); S.mood=clamp(S.mood+8); S.weight=Math.round((S.weight+0.3)*10)/10; care(2);
+    closeSheet(); happy(); say("おやつ大好き！");
+  });
+});
+
+$("btnLight").addEventListener("click", function(){
+  S.sleeping = !S.sleeping;
+  if (S.sleeping){ say("おやすみなさーい…"); toast("💤 寝かせたで"); }
+  else { say("おはよう！よく寝たわ"); happy(); }
+  render(); save();
+});
+
+$("btnPlay").addEventListener("click", function(){
+  openSheet("<h2>✊ じゃんけんしよ！</h2><p style='text-align:center;font-weight:700;'>出す手を選んでな</p><div class='row'>"
+    + "<button class='choice' data-h='0'><span class='ic'>✊</span>グー</button>"
+    + "<button class='choice' data-h='1'><span class='ic'>✌️</span>チョキ</button>"
+    + "<button class='choice' data-h='2'><span class='ic'>🖐️</span>パー</button></div>"
+    + "<button class='closeBtn' id='pClose'>やめる</button>");
+  $("pClose").addEventListener("click", closeSheet);
+  var hands=["✊グー","✌️チョキ","🖐️パー"];
+  var btns = document.querySelectorAll("#sheet .choice");
+  for (var i=0;i<btns.length;i++){
+    btns[i].addEventListener("click", function(){
+      var me = parseInt(this.getAttribute("data-h"),10);
+      var cpu = Math.floor(Math.random()*3);
+      var res = (me - cpu + 3) % 3; /* 0:あいこ 1:負け 2:勝ち */
+      S.mood = clamp(S.mood + (res===2?14:res===0?9:6));
+      S.hunger = clamp(S.hunger - 3);
+      S.weight = Math.max(2.5, Math.round((S.weight-0.1)*10)/10);
+      S.tendPlay++; care(3);
+      closeSheet(); happy();
+      say("わしは"+hands[cpu]+"！"+(res===2?"負けた〜、つよいな！":res===0?"あいこやな！":"わしの勝ちやで！"));
+    });
+  }
+});
+
+$("btnMedi").addEventListener("click", function(){
+  if (S.sick){
+    S.sick=false; S.mood=clamp(S.mood+10); S.tendCare++; care(3);
+    happy(); say("くすり効いた！元気になったで"); toast("💊 治ったで！");
+  } else { say("今は元気やで、くすりはいらんわ"); }
+  render(); save();
+});
+
+$("btnToilet").addEventListener("click", function(){
+  if (S.poop>0){
+    S.poop=0; S.mood=clamp(S.mood+3); S.tendCare++; care(2);
+    happy(); say("すっきり！ありがとう");
+  } else { say("トイレはキレイやで"); }
+  render(); save();
+});
+
+$("btnDisc").addEventListener("click", function(){
+  if (S.wagamama){
+    S.wagamama=false; S.discipline=clamp(S.discipline+10); S.mood=clamp(S.mood-3); S.tendCare++; care(3);
+    say("ごめんなさい…気をつけるわ"); toast("📏 しつけ成功！");
+  } else {
+    S.mood=clamp(S.mood-5); say("えっ、なんもしてへんのに…");
+  }
+  render(); save();
+});
+
+$("btnStatus").addEventListener("click", function(){
+  var html = "<h2>📊 ステータス</h2>"
+    + "<div class='statLine'><span>なまえ</span><span>"+(S.name||"―")+"</span></div>"
+    + "<div class='statLine'><span>段階</span><span>"+STAGE_NAMES[S.stage]+(S.stage>=2?"（"+VARIANT_NAMES[S.variant]+"型）":"")+"</span></div>"
+    + "<div class='statLine'><span>年齢</span><span>"+days()+"日目（"+S.generation+"代目）</span></div>"
+    + "<div class='statLine'><span>体重</span><span>"+S.weight.toFixed(1)+" kg</span></div>"
+    + "<div class='statLine'><span>🍚 おなか</span><span>"+Math.round(S.hunger)+" / 100</span></div>"
+    + "<div class='statLine'><span>💗 ごきげん</span><span>"+Math.round(S.mood)+" / 100</span></div>"
+    + "<div class='statLine'><span>📏 しつけ</span><span>"+Math.round(S.discipline)+" / 100</span></div>"
+    + "<div class='statLine'><span>⭐ 成長ポイント</span><span>"+S.growth+"</span></div>"
+    + "<div class='statLine'><span>調子</span><span>"+(S.sick?"🤒 病気":S.sleeping||Date.now()<S.napUntil?"💤 ねむい":"😊 元気")+"</span></div>";
+  if (S.stage===3 && S.growth>=120){
+    html += "<button class='bigBtn' id='stSudachi'>🌸 巣立ちさせる</button><p style='font-size:12px;text-align:center;margin-top:6px;color:#a35;'>巣立つと ずかんに記録されて、新しい たまご が来るで</p>";
+  }
+  html += "<button class='closeBtn' id='stClose'>とじる</button>";
+  openSheet(html);
+  $("stClose").addEventListener("click", closeSheet);
+  var sb = $("stSudachi");
+  if (sb) sb.addEventListener("click", function(){
+    S.zukan[S.variant] = true;
+    var zk = S.zukan, gen = S.generation+1;
+    var oldName = S.name, oldVar = VARIANT_NAMES[S.variant];
+    S = freshState(zk, gen);
+    closeSheet(); say("……（新しい たまご が届いた）");
+    toast("🌸 "+oldName+"（"+oldVar+"型）が巣立ったで！");
+  });
+});
+
+$("btnZukan").addEventListener("click", function(){
+  var order=["normal","genki","oshare","gutara"];
+  var html="<h2>📖 おとな ずかん</h2><div class='zukanGrid'>";
+  for (var i=0;i<order.length;i++){
+    var v=order[i], got=S.zukan[v];
+    html += "<div class='zukanCell"+(got?"":" locked")+"'><img src='"+IMG.adult[v]+"' alt=''><br>"+(got?VARIANT_NAMES[v]+"型":"？？？")+"</div>";
+  }
+  html += "</div><p style='font-size:12px;text-align:center;margin-top:8px;color:#a35;'>育て方で姿が変わるで。全4種コンプリート目指そ！</p><button class='closeBtn' id='zClose'>とじる</button>";
+  openSheet(html);
+  $("zClose").addEventListener("click", closeSheet);
+});
+
+/* ----------メインループ---------- */
+tick(); render(); say(currentLine()); save();
+setInterval(function(){ tick(); render(); save(); }, 20000);
+setInterval(function(){ if (!document.hidden) say(currentLine()); }, 45000);
+document.addEventListener("visibilitychange", function(){ if (!document.hidden){ tick(); render(); } });
+</script>
+</body>
+</html>
