@@ -445,9 +445,15 @@ $("btnStatus").addEventListener("click", function(){
   if (S.stage===3 && S.growth>=120){
     html += "<button class='bigBtn' id='stSudachi'>🌸 巣立ちさせる</button><p style='font-size:12px;text-align:center;margin-top:6px;color:#a35;'>巣立つと ずかんに記録されて、新しい たまご が来るで</p>";
   }
+  html += "<button class='closeBtn' id='stReset' style='background:#ffe1e1;color:#a03a3a;'>🗑 はじめからやり直す</button>";
   html += "<button class='closeBtn' id='stClose'>とじる</button>";
   openSheet(html);
   $("stClose").addEventListener("click", closeSheet);
+  $("stReset").addEventListener("click", function(){
+    openSheet("<h2>🗑 ほんまに消す？</h2><p style='text-align:center;font-weight:700;'>今の子の記録も、ずかんも、全部消えて<br>新しい たまご から始まるで。<br>元には戻されへんで。</p><div class='row'><button class='choice' id='rsYes' style='background:#ffe1e1;border-color:#f0b4b4;color:#a03a3a;'>消してやり直す</button><button class='choice' id='rsNo'>やめとく</button></div>");
+    $("rsNo").addEventListener("click", closeSheet);
+    $("rsYes").addEventListener("click", function(){ try { localStorage.removeItem(KEY); } catch(e){} location.reload(); });
+  });
   var sb = $("stSudachi");
   if (sb) sb.addEventListener("click", function(){
     S.zukan[S.variant] = true;
