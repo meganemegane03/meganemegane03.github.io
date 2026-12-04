@@ -468,7 +468,7 @@ function openDirection(){
   function guess(g){
     if (busy) return; busy = true;
     var side = Math.random()<0.5 ? "L" : "R";
-    $("dirPet").style.transform = side==="L" ? "translateX(-16px) scaleX(-1) rotate(-5deg)" : "translateX(16px) rotate(5deg)";
+    $("dirPet").style.transform = side==="L" ? "translateX(-28px) rotate(-10deg)" : "translateX(28px) rotate(10deg)";
     $("dirArrow").textContent = side==="L" ? "⬅️" : "➡️";
     var hit = (g===side);
     if (hit) wins++;
