@@ -126,9 +126,10 @@ var IMG = {
   egg: "ose-egg.webp",
   baby: "ose-baby.webp",
   child: { normal:"ose-child.webp", genki:"ose-child-genki.webp", oshare:"ose-child-oshare.webp", gutara:"ose-child-gutara.webp" },
-  adult: { normal:"ose-adult.webp", genki:"ose-adult-genki.webp", oshare:"ose-adult-oshare.webp", gutara:"ose-adult-gutara.webp" }
+  adult: { normal:"ose-adult.webp", genki:"ose-adult-genki.webp", oshare:"ose-adult-oshare.webp", gutara:"ose-adult-gutara.webp" },
+  final: "ose-final.webp"
 };
-var STAGE_NAMES = ["たまご","赤ちゃん","こども","おとな"];
+var STAGE_NAMES = ["たまご","赤ちゃん","こども","おとな","最終形態"];
 var VARIANT_NAMES = { normal:"ふつう", genki:"元気", oshare:"おしゃれ", gutara:"ぐーたら" };
 
 function freshState(zukan, generation){
@@ -139,7 +140,7 @@ function freshState(zukan, generation){
     poop:0, sick:false, sleeping:false, napUntil:0,
     bornAt:Date.now(), stageAt:Date.now(), lastTick:Date.now(),
     wagamama:false, wagamamaAt:0, hatchTaps:0,
-    generation:generation||1, zukan:zukan||{ normal:false, genki:false, oshare:false, gutara:false },
+    generation:generation||1, zukan:zukan||{ normal:false, genki:false, oshare:false, gutara:false, final:false },
     totalCare:0, color:false, fridge:false, diary:[], points:0
   };
 }
@@ -151,6 +152,8 @@ if (S.color===undefined) S.color=false;
 if (S.fridge===undefined) S.fridge=false;
 if (!Array.isArray(S.diary)) S.diary=[];
 if (S.points===undefined) S.points=0;
+if (S.zukan && S.zukan.final===undefined) S.zukan.final=false;
+checkEvolution(); save();
 
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
 function dateStr(){ var d=new Date(); return (d.getMonth()+1)+"/"+d.getDate(); }
@@ -162,6 +165,7 @@ function petImg(){
   if (S.stage===0) return IMG.egg;
   if (S.stage===1) return IMG.baby;
   if (S.stage===2) return IMG.child[S.variant] || IMG.child.normal;
+  if (S.stage===4) return IMG.final;
   return IMG.adult[S.variant] || IMG.adult.normal;
 }
 
@@ -175,6 +179,7 @@ var LINES = {
   },
   hungry: ["おなかすいたぁ…","ごはん、まだ？","ペコペコやねん…"],
   full: ["おなかいっぱい、幸せや","さっきのごはん、美味かったな","満腹で眠なってきたわ"],
+  wedding: ["ドレス、似合うやろ？","嫁に行く準備は万端やで","ブーケ、誰が取るんやろな","幸せにしてもらうで〜","この姿、レアやで"],
   poop: ["あっ…出てもうた","トイレ…お願い","なんか臭う…？"],
   sick: ["しんどい…","あたま痛いねん…","くすり、ほしい…"],
   wagamama: ["ねーねー！かまってー！","あそんでってば！","きいてきいて！"],
@@ -198,6 +203,7 @@ function currentLine(){
   if (mins>=150 && mins<=270 && Math.random()<0.5) return pick(LINES.late);
   if (isFat() && Math.random()<0.35) return pick(LINES.fat);
   if (S.hunger>=85 && Math.random()<0.4) return pick(LINES.full);
+  if (S.stage===4 && Math.random()<0.45) return pick(LINES.wedding);
   return pick(LINES.idle[S.stage] || LINES.idle[3]);
 }
 
@@ -255,6 +261,10 @@ function checkEvolution(){
     S.stage=3; S.variant=variantByTendency(); S.stageAt=Date.now();
     pushDiary("おとなに進化した！立派になったやろ");
     toast("🎉 おとなに進化したで！"); say("立派なおとなになったわ！");
+  } else if (S.stage===3 && S.growth>=240){
+    S.stage=4; S.stageAt=Date.now();
+    pushDiary("最終形態になった！ウェディングドレスやで");
+    toast("✨ 最終形態に進化したで！"); say("見て見て！ウェディングドレスやで！");
   }
 }
 function addGrowth(n){ S.growth += n; checkEvolution(); }
@@ -542,7 +552,7 @@ $("btnStatus").addEventListener("click", function(){
     + "<div class='statLine'><span>⭐ 成長ポイント</span><span>"+S.growth+"</span></div>"
     + "<div class='statLine'><span>🎰 おやつポイント</span><span>"+S.points+" pt</span></div>"
     + "<div class='statLine'><span>調子</span><span>"+(S.sick?"🤒 病気":S.sleeping||Date.now()<S.napUntil?"💤 ねむい":"😊 元気")+"</span></div>";
-  if (S.stage===3 && S.growth>=240){
+  if (S.stage===4){
     html += "<button class='bigBtn' id='stSudachi'>🌸 巣立ちさせる</button><p style='font-size:12px;text-align:center;margin-top:6px;color:#a35;'>巣立つと ずかんに記録されて、新しい たまご が来るで</p>";
   }
   html += "<button class='closeBtn' id='stReset' style='background:#ffe1e1;color:#a03a3a;'>🗑 はじめからやり直す</button>";
@@ -557,6 +567,7 @@ $("btnStatus").addEventListener("click", function(){
   var sb = $("stSudachi");
   if (sb) sb.addEventListener("click", function(){
     S.zukan[S.variant] = true;
+    S.zukan.final = true;
     var zk = S.zukan, gen = S.generation+1;
     var oldName = S.name, oldVar = VARIANT_NAMES[S.variant];
     S = freshState(zk, gen);
@@ -567,13 +578,14 @@ $("btnStatus").addEventListener("click", function(){
 
 $("btnZukan").addEventListener("click", function(){
   var order=["normal","genki","oshare","gutara"];
-  var allGot = order.every(function(v){ return S.zukan[v]; });
+  var allGot = order.every(function(v){ return S.zukan[v]; }) && !!S.zukan.final;
   var html="<h2>📖 おとな ずかん</h2><div class='zukanGrid'>";
   for (var i=0;i<order.length;i++){
     var v=order[i], got=S.zukan[v];
     html += "<div class='zukanCell"+(got?"":" locked")+"'><img src='"+IMG.adult[v]+"' alt=''><br>"+(got?VARIANT_NAMES[v]+"型":"？？？")+"</div>";
   }
-  html += "</div>" + (allGot ? "<p style='text-align:center;font-weight:900;color:#e75480;margin-top:8px;'>🏆 コンプリート！全種制覇やで！</p>" : "") + "<p style='font-size:12px;text-align:center;margin-top:8px;color:#a35;'>育て方で姿が変わるで。全4種コンプリート目指そ！</p><button class='closeBtn' id='zClose'>とじる</button>";
+  html += "<div class='zukanCell"+(S.zukan.final?"":" locked")+"' style='grid-column:span 2;'><img src='"+IMG.final+"' alt=''><br>"+(S.zukan.final?"最終形態":"？？？")+"</div>";
+  html += "</div>" + (allGot ? "<p style='text-align:center;font-weight:900;color:#e75480;margin-top:8px;'>🏆 コンプリート！全種制覇やで！</p>" : "") + "<p style='font-size:12px;text-align:center;margin-top:8px;color:#a35;'>育て方で姿が変わるで。全4種＋最終形態コンプリート目指そ！</p><button class='closeBtn' id='zClose'>とじる</button>";
   openSheet(html);
   $("zClose").addEventListener("click", closeSheet);
 });
