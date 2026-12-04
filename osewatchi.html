@@ -25,6 +25,19 @@
   #room.dark .window { background:#1c2440; }
   #room .window::after { content:"☀️"; position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:38px; }
   #room.dark .window::after { content:"🌙"; }
+  #room.wx-cloud { background:linear-gradient(#b9cfdd 0 55%, #e8d9b8 55% 100%); }
+  #room.wx-rain { background:linear-gradient(#9fb8cc 0 55%, #d9c9a8 55% 100%); }
+  #room.wx-snow { background:linear-gradient(#dfeef7 0 55%, #f4ede0 55% 100%); }
+  #room.wx-thunder { background:linear-gradient(#7e93a8 0 55%, #cbbd9d 55% 100%); }
+  #room.wx-cloud .window::after { content:"☁️"; }
+  #room.wx-rain .window::after { content:"🌧️"; }
+  #room.wx-snow .window::after { content:"❄️"; }
+  #room.wx-thunder .window::after { content:"⛈️"; }
+  #room.wx-fog .window::after { content:"🌫️"; }
+  #seasonBadge { position:absolute; top:14px; right:16px; font-size:26px; z-index:2; }
+  #panda { position:absolute; left:14px; bottom:44px; width:86px; display:none; animation:bob 3.2s ease-in-out infinite; cursor:pointer; z-index:3; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-4px)} 75%{transform:translateX(4px)} }
+  #pet.shake { animation:shake .18s ease-in-out 8; }
   #bubble { position:absolute; top:16px; right:14px; max-width:56%; background:#fff; border-radius:14px; padding:8px 11px; font-size:14px; font-weight:700; line-height:1.45; box-shadow:0 2px 6px rgba(0,0,0,.15); z-index:5; }
   #bubble::after { content:""; position:absolute; left:18px; bottom:-8px; border:8px solid transparent; border-top-color:#fff; border-bottom:0; }
   #petWrap { position:absolute; left:50%; bottom:26px; transform:translateX(-50%); width:210px; text-align:center; z-index:3; }
@@ -87,6 +100,8 @@
 
 <div id="room">
   <div class="window"></div>
+  <div id="seasonBadge"></div>
+  <img id="panda" src="ose-panda.webp" alt="">
   <div id="cupBadge">🍮</div>
   <div id="bubble">……</div>
   <div id="petWrap">
@@ -143,7 +158,9 @@ function freshState(zukan, generation){
     bornAt:Date.now(), stageAt:Date.now(), lastTick:Date.now(),
     wagamama:false, wagamamaAt:0, hatchTaps:0,
     generation:generation||1, zukan:zukan||{ normal:false, genki:false, oshare:false, gutara:false, final:false },
-    totalCare:0, color:false, fridge:false, diary:[], points:0
+    totalCare:0, color:false, fridge:false, diary:[], points:0,
+    wxOn:false, wxLat:null, wxLon:null, wxAt:0, wxKind:"", wxMax:null, wxDay:"", heatDay:"",
+    streak:0, streakLast:"", rebelSeen:false, panda:false, pandaWhy:"", evtFlags:{}
   };
 }
 var S;
@@ -155,12 +172,39 @@ if (S.fridge===undefined) S.fridge=false;
 if (!Array.isArray(S.diary)) S.diary=[];
 if (S.points===undefined) S.points=0;
 if (S.zukan && S.zukan.final===undefined) S.zukan.final=false;
+if (S.wxOn===undefined){ S.wxOn=false; S.wxLat=null; S.wxLon=null; S.wxAt=0; S.wxKind=""; S.wxMax=null; S.wxDay=""; S.heatDay=""; S.streak=0; S.streakLast=""; S.rebelSeen=false; S.panda=false; S.pandaWhy=""; S.evtFlags={}; }
 checkEvolution(); save();
+applyWeather(); checkDateEvents(); fetchWeather();
 
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
 function dateStr(){ var d=new Date(); return (d.getMonth()+1)+"/"+d.getDate(); }
 function pushDiary(t){ S.diary.push({ d:dateStr(), t:t }); if (S.diary.length>30) S.diary.shift(); }
 function isFat(){ return S.stage>=1 && S.weight>=5.5; }
+function dayKey(){ var d=new Date(); return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate(); }
+function seasonKey(){ var m=new Date().getMonth()+1; return (m>=3&&m<=5)?"spring":(m>=6&&m<=8)?"summer":(m>=9&&m<=11)?"autumn":"winter"; }
+function pandaVisible(){ return !!S.panda || (S.wxOn && S.wxKind==="snow" && S.wxDay===dayKey()); }
+function renderPanda(){ var el=$("panda"); if (el) el.style.display = pandaVisible() ? "block" : "none"; }
+function unlockPanda(why){ if (S.panda) return; S.panda=true; S.pandaWhy=why; toast("㊙️ ひみつのお客さん！ミニパンダが来たで！"); pushDiary("ミニパンダが遊びに来た！（"+why+"）"); renderPanda(); }
+function noteCareDay(){ var t=dayKey(); if (S.streakLast===t) return; var y=new Date(); y.setDate(y.getDate()-1); var yk=y.getFullYear()+"-"+(y.getMonth()+1)+"-"+y.getDate(); S.streak = (S.streakLast===yk) ? (S.streak||0)+1 : 1; S.streakLast=t; if (S.streak>=7) unlockPanda("7日間連続お世話"); }
+function wxKindFrom(code){ if (code===0) return "clear"; if (code<=3) return "cloud"; if (code===45||code===48) return "fog"; if ((code>=71&&code<=77)||code===85||code===86) return "snow"; if (code>=95) return "thunder"; if ((code>=51&&code<=67)||(code>=80&&code<=82)) return "rain"; return "cloud"; }
+function applyWeather(){ var r=$("room"); if (!r) return; r.classList.remove("wx-clear","wx-cloud","wx-rain","wx-snow","wx-thunder","wx-fog"); if (S.wxOn && S.wxKind) r.classList.add("wx-"+S.wxKind); renderPanda(); }
+function fireWeatherEvent(){ if (!S.wxOn || !S.wxKind || S.stage===0) return; var t=dayKey(); if (S.wxDay===t) return; S.wxDay=t;
+  if (S.wxKind==="snow"){ S.points+=10; say("雪や！雪が降ってるで！"); pushDiary("雪が降った。ミニパンダの足あとがあった気がする"); toast("❄️ 雪イベント！ +10pt"); }
+  else if (S.wxKind==="thunder"){ say("か、雷や…こわい…"); var pt=$("pet"); pt.classList.add("shake"); setTimeout(function(){ pt.classList.remove("shake"); },1600); pushDiary("雷が鳴って怖かった…"); }
+  else if (S.wxKind==="rain"){ S.mood=clamp(S.mood+5); say("雨やなぁ。今日はおうちで遊ぼ"); pushDiary("雨の日。おうち遊びがはかどった"); }
+  else if (S.wxKind==="clear"){ S.mood=clamp(S.mood+3); say("ええ天気！おでかけ日和やな"); }
+  if (S.wxMax!==null && S.wxMax>=35 && S.heatDay!==t){ S.heatDay=t; say("あつー！アイスが半額らしいで！"); pushDiary("猛暑日。アイス半額デーになった"); toast("🌡️ 猛暑日！今日はアイス半額"); }
+  render(); save(); }
+function fetchWeather(){ if (!S.wxOn || S.wxLat===null || S.wxLat===undefined) return; if (Date.now()-S.wxAt < 3600000 && S.wxKind){ applyWeather(); fireWeatherEvent(); return; }
+  var url="https://api.open-meteo.com/v1/forecast?latitude="+S.wxLat+"&longitude="+S.wxLon+"&current=temperature_2m,weather_code&daily=temperature_2m_max&timezone=auto";
+  fetch(url).then(function(r){ return r.json(); }).then(function(j){ if (!j || !j.current) return; S.wxKind=wxKindFrom(j.current.weather_code); S.wxMax=(j.daily && j.daily.temperature_2m_max) ? Math.round(j.daily.temperature_2m_max[0]) : null; S.wxAt=Date.now(); applyWeather(); fireWeatherEvent(); save(); }).catch(function(){}); }
+function checkDateEvents(){ var sb=$("seasonBadge"); if (!sb) return; var sk=seasonKey(); sb.textContent = sk==="spring"?"🌸":sk==="summer"?"🎐":sk==="autumn"?"🍁":"☃️"; if (S.stage===0) return;
+  var d=new Date(), y=d.getFullYear(), md=(d.getMonth()+1)+"/"+d.getDate();
+  if ((md==="1/1"||md==="1/2"||md==="1/3") && !S.evtFlags[y+"-newyear"]){ S.evtFlags[y+"-newyear"]=1; S.points+=30; sb.textContent="🎍"; toast("🎍 お年玉 +30pt！"); say("あけましておめでとう！お年玉もろたで"); pushDiary("お正月。お年玉をもらった"); }
+  else if ((md==="12/24"||md==="12/25") && !S.evtFlags[y+"-xmas"]){ S.evtFlags[y+"-xmas"]=1; S.points+=20; sb.textContent="🎄"; toast("🎄 プレゼント +20pt！"); say("メリークリスマス！プレゼントやで"); pushDiary("クリスマス。プレゼントをもらった"); }
+  else if (md==="10/31" && !S.evtFlags[y+"-halloween"]){ S.evtFlags[y+"-halloween"]=1; S.points+=10; sb.textContent="🎃"; toast("🎃 おかし +10pt！"); say("トリックオアトリート！"); pushDiary("ハロウィン。おかしをもらった"); }
+  save(); }
+
 function clamp(v){ return Math.max(0, Math.min(100, v)); }
 function days(){ return Math.floor((Date.now() - S.bornAt) / 86400000); }
 function petImg(){
@@ -182,6 +226,7 @@ var LINES = {
   hungry: ["おなかすいたぁ…","ごはん、まだ？","ペコペコやねん…"],
   full: ["おなかいっぱい、幸せや","さっきのごはん、美味かったな","満腹で眠なってきたわ"],
   wedding: ["ドレス、似合うやろ？","嫁に行く準備は万端やで","ブーケ、誰が取るんやろな","幸せにしてもらうで〜","この姿、レアやで"],
+  season: { spring:["桜、きれいやなぁ","ポカポカで眠なるわ"], summer:["夏やなぁ、アイス食べたい","セミうるさいなぁ"], autumn:["涼しなってきたな","食欲の秋やで"], winter:["寒いなぁ、こたつほしい","あったかくしよな"] },
   poop: ["あっ…出てもうた","トイレ…お願い","なんか臭う…？"],
   sick: ["しんどい…","あたま痛いねん…","くすり、ほしい…"],
   wagamama: ["ねーねー！かまってー！","あそんでってば！","きいてきいて！"],
@@ -206,6 +251,7 @@ function currentLine(){
   if (isFat() && Math.random()<0.35) return pick(LINES.fat);
   if (S.hunger>=85 && Math.random()<0.4) return pick(LINES.full);
   if (S.stage===4 && Math.random()<0.45) return pick(LINES.wedding);
+  if (Math.random()<0.22) return pick(LINES.season[seasonKey()]);
   return pick(LINES.idle[S.stage] || LINES.idle[3]);
 }
 
@@ -263,6 +309,7 @@ function checkEvolution(){
     S.stage=3; S.variant=variantByTendency(); S.stageAt=Date.now();
     pushDiary("おとなに進化した！立派になったやろ");
     toast("🎉 おとなに進化したで！"); say("立派なおとなになったわ！");
+    if (S.rebelSeen) unlockPanda("反抗期のりこえ");
   } else if (S.stage===3 && S.growth>=240){
     S.stage=4; S.stageAt=Date.now();
     pushDiary("最終形態になった！ウェディングドレスやで");
@@ -281,6 +328,7 @@ function toast(text){
 function render(){
   var sleeping = S.sleeping || Date.now()<S.napUntil;
   $("pet").src = petImg();
+  renderPanda();
   $("pet").classList.toggle("fat", isFat());
   $("pet").classList.toggle("rare", !!S.color && S.stage>=1);
   $("room").classList.toggle("dark", sleeping || S.sleeping);
@@ -316,7 +364,7 @@ function closeSheet(){ $("overlay").classList.remove("open"); render(); save(); 
 $("overlay").addEventListener("click", function(e){ if (e.target===$("overlay")) closeSheet(); });
 
 /* ----------お世話アクション---------- */
-function care(n){ S.totalCare++; addGrowth(n); }
+function care(n){ S.totalCare++; noteCareDay(); addGrowth(n); }
 function checkFatCross(wb){ if (wb < 5.5 && S.weight >= 5.5){ toast("⚠️ デブになってもうた！"); pushDiary("食べすぎてデブになった…でも幸せ"); } }
 function spawnHearts(){
   var wrap = $("petWrap");
@@ -367,7 +415,7 @@ $("btnFood").addEventListener("click", function(){
     + "<button class='closeBtn' id='fClose'>やめる</button>");
   $("fClose").addEventListener("click", closeSheet);
   $("fMeal").addEventListener("click", function(){
-    if (S.stage===2 && Math.random()<0.25){ closeSheet(); say(pick(LINES.rebel)); render(); save(); return; }
+    if (S.stage===2 && Math.random()<0.25){ closeSheet(); S.rebelSeen = true; say(pick(LINES.rebel)); render(); save(); return; }
     if (S.hunger>92){ say("もうおなかいっぱいや…"); closeSheet(); return; }
     var wb = S.weight;
     S.hunger=clamp(S.hunger+35); S.weight=Math.round((S.weight+0.2)*10)/10; care(3);
@@ -376,7 +424,7 @@ $("btnFood").addEventListener("click", function(){
     render(); save();
   });
   $("fSnack").addEventListener("click", function(){
-    if (S.stage===2 && Math.random()<0.25){ closeSheet(); say(pick(LINES.rebel)); render(); save(); return; }
+    if (S.stage===2 && Math.random()<0.25){ closeSheet(); S.rebelSeen = true; say(pick(LINES.rebel)); render(); save(); return; }
     var wb = S.weight;
     S.hunger=clamp(S.hunger+10); S.mood=clamp(S.mood+8); S.weight=Math.round((S.weight+0.3)*10)/10; care(2);
     closeSheet(); happy(); checkFatCross(wb);
@@ -553,14 +601,24 @@ $("btnStatus").addEventListener("click", function(){
     + "<div class='statLine'><span>📏 しつけ</span><span>"+Math.round(S.discipline)+" / 100</span></div>"
     + "<div class='statLine'><span>⭐ 成長ポイント</span><span>"+S.growth+"</span></div>"
     + "<div class='statLine'><span>🎰 おやつポイント</span><span>"+S.points+" pt</span></div>"
+    + "<div class='statLine'><span>📅 連続お世話</span><span>"+(S.streak||0)+" 日</span></div>"
+    + (S.panda ? "<div class='statLine'><span>🐼 ミニパンダ</span><span>常駐中（"+S.pandaWhy+"）</span></div>" : "")
+    + "<div class='statLine'><span>🌦 天気連動</span><span>"+(S.wxOn ? "ON" : "OFF")+"</span></div>"
     + "<div class='statLine'><span>調子</span><span>"+(S.sick?"🤒 病気":S.sleeping||Date.now()<S.napUntil?"💤 ねむい":"😊 元気")+"</span></div>";
   if (S.stage===4){
     html += "<button class='bigBtn' id='stSudachi'>🌸 巣立ちさせる</button><p style='font-size:12px;text-align:center;margin-top:6px;color:#a35;'>巣立つと ずかんに記録されて、新しい たまご が来るで</p>";
   }
+  html += "<button class='bigBtn' id='stWx'>🌦 天気連動を"+(S.wxOn?"OFF":"ON")+"にする</button>";
   html += "<button class='closeBtn' id='stReset' style='background:#ffe1e1;color:#a03a3a;'>🗑 はじめからやり直す</button>";
   html += "<button class='closeBtn' id='stClose'>とじる</button>";
   openSheet(html);
   $("stClose").addEventListener("click", closeSheet);
+  $("stWx").addEventListener("click", function(){
+    if (S.wxOn){ S.wxOn=false; S.wxKind=""; applyWeather(); save(); closeSheet(); toast("天気連動をOFFにしたで"); return; }
+    if (!navigator.geolocation){ toast("この端末では位置情報が使えへんわ"); return; }
+    toast("位置情報を確認中…");
+    navigator.geolocation.getCurrentPosition(function(pos){ S.wxOn=true; S.wxLat=Math.round(pos.coords.latitude*100)/100; S.wxLon=Math.round(pos.coords.longitude*100)/100; S.wxAt=0; save(); closeSheet(); fetchWeather(); toast("天気連動をONにしたで"); }, function(){ toast("位置情報が取れへんかった…"); }, { timeout:10000 });
+  });
   $("stReset").addEventListener("click", function(){
     openSheet("<h2>🗑 ほんまに消す？</h2><p style='text-align:center;font-weight:700;'>今の子の記録も、ずかんも、全部消えて<br>新しい たまご から始まるで。<br>元には戻されへんで。</p><div class='row'><button class='choice' id='rsYes' style='background:#ffe1e1;border-color:#f0b4b4;color:#a03a3a;'>消してやり直す</button><button class='choice' id='rsNo'>やめとく</button></div>");
     $("rsNo").addEventListener("click", closeSheet);
@@ -572,7 +630,11 @@ $("btnStatus").addEventListener("click", function(){
     S.zukan.final = true;
     var zk = S.zukan, gen = S.generation+1;
     var oldName = S.name, oldVar = VARIANT_NAMES[S.variant];
+    var owner = { wxOn:S.wxOn, wxLat:S.wxLat, wxLon:S.wxLon, wxAt:S.wxAt, wxKind:S.wxKind, wxMax:S.wxMax, wxDay:S.wxDay, heatDay:S.heatDay, streak:S.streak, streakLast:S.streakLast, panda:S.panda, pandaWhy:S.pandaWhy, evtFlags:S.evtFlags };
+    var wasGutara = (S.variant === "gutara");
     S = freshState(zk, gen);
+    for (var k in owner) S[k] = owner[k];
+    if (wasGutara) unlockPanda("ぐーたら型の巣立ち");
     closeSheet(); say("……（新しい たまご が届いた）");
     toast("🌸 "+oldName+"（"+oldVar+"型）が巣立ったで！");
   });
@@ -611,6 +673,8 @@ $("btnDiary").addEventListener("click", function(){
   $("dClose").addEventListener("click", closeSheet);
 });
 
+$("panda").addEventListener("click", function(){ if (!pandaVisible()) return; say(pick(["🐼 ……（こっちを見ている）","🐼 きゅーん","🐼 ……（竹がほしい顔をしてる）","🐼 ぱんだ、ぱんだ！"])); });
+function priceOf(it){ return (it.name==="アイス" && S.heatDay===dayKey()) ? Math.floor(it.price/2) : it.price; }
 var SHOP = [
   { ic:"🍮", name:"プリン", price:10, mood:12, hunger:0, weight:0.1, line:"プリンは正義やな" },
   { ic:"🍓", name:"いちご", price:15, mood:10, hunger:5, weight:0, line:"いちご、あまーい！" },
@@ -624,7 +688,7 @@ $("btnShop").addEventListener("click", function(){
   if (S.sleeping || Date.now()<S.napUntil){ toast("💤 寝てる間は買えへんわ"); return; }
   var html = "<h2>🛒 おやつショップ</h2><p style='text-align:center;font-weight:800;color:#e75480;'>所持ポイント：" + S.points + "pt</p><p style='text-align:center;font-size:12px;color:#a35;'>スロットで貯めたポイントで買えるで。買ったらその場で食べるわ</p>";
   for (var i=0;i<SHOP.length;i++){ var it = SHOP[i];
-    html += "<button class='choice' data-shop='" + i + "' style='display:flex;width:100%;justify-content:space-between;align-items:center;margin-top:8px;text-align:left;'><span>" + it.ic + " " + it.name + "</span><span>" + it.price + "pt</span></button>";
+    html += "<button class='choice' data-shop='" + i + "' style='display:flex;width:100%;justify-content:space-between;align-items:center;margin-top:8px;text-align:left;'><span>" + it.ic + " " + it.name + "</span><span>" + priceOf(it) + "pt" + (priceOf(it)<it.price ? " 🔥半額" : "") + "</span></button>";
   }
   html += "<button class='closeBtn' id='shopClose'>とじる</button>";
   openSheet(html);
@@ -632,10 +696,10 @@ $("btnShop").addEventListener("click", function(){
   var btns = document.querySelectorAll("[data-shop]");
   for (var j=0;j<btns.length;j++){ btns[j].addEventListener("click", function(){
     var it = SHOP[parseInt(this.getAttribute("data-shop"),10)];
-    if (S.points < it.price){ toast("ポイントが足りへんで！スロットで貯めてな"); return; }
-    if (S.stage===2 && Math.random()<0.2){ closeSheet(); say(pick(LINES.rebel)); render(); save(); return; }
+    if (S.points < priceOf(it)){ toast("ポイントが足りへんで！スロットで貯めてな"); return; }
+    if (S.stage===2 && Math.random()<0.2){ closeSheet(); S.rebelSeen = true; say(pick(LINES.rebel)); render(); save(); return; }
     var wb = S.weight;
-    S.points -= it.price;
+    S.points -= priceOf(it);
     S.mood = clamp(S.mood + it.mood); S.hunger = clamp(S.hunger + it.hunger);
     S.weight = Math.round((S.weight + it.weight)*10)/10;
     S.tendCare++; care(2);
