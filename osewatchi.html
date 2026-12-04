@@ -2,15 +2,17 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<meta name="theme-color" content="#ff9ecb">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#e75480">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>おせわっち｜お世話育成ゲーム</title>
 <link rel="icon" href="ose-icon-192.png">
 <link rel="apple-touch-icon" href="ose-icon-192.png">
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   body { font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif; background:#ffeef6; color:#4a2b3a; max-width:480px; margin:0 auto; min-height:100vh; display:flex; flex-direction:column; }
-  header { background:linear-gradient(135deg,#ef5da8,#e75480); color:#fff; padding:10px 14px; display:flex; justify-content:space-between; align-items:center; box-shadow:0 2px 6px rgba(0,0,0,.12); }
+  header { background:linear-gradient(135deg,#ef5da8,#e75480); color:#fff; padding:calc(10px + env(safe-area-inset-top)) 14px 10px; position:sticky; top:0; z-index:40; display:flex; justify-content:space-between; align-items:center; box-shadow:0 2px 6px rgba(0,0,0,.12); }
   header .title { font-size:20px; font-weight:900; letter-spacing:.05em; text-shadow:0 1px 3px rgba(120,20,60,.55); }
   header .info { font-size:12px; font-weight:800; text-align:right; line-height:1.5; text-shadow:0 1px 3px rgba(120,20,60,.55); }
   .credit { text-align:center; font-size:10px; letter-spacing:.35em; color:#c98aa6; padding:6px 0 0; }
