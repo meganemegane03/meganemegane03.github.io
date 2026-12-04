@@ -174,7 +174,6 @@ if (S.points===undefined) S.points=0;
 if (S.zukan && S.zukan.final===undefined) S.zukan.final=false;
 if (S.wxOn===undefined){ S.wxOn=false; S.wxLat=null; S.wxLon=null; S.wxAt=0; S.wxKind=""; S.wxMax=null; S.wxDay=""; S.heatDay=""; S.streak=0; S.streakLast=""; S.rebelSeen=false; S.panda=false; S.pandaWhy=""; S.evtFlags={}; }
 checkEvolution(); save();
-applyWeather(); checkDateEvents(); fetchWeather();
 
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
 function dateStr(){ var d=new Date(); return (d.getMonth()+1)+"/"+d.getDate(); }
@@ -710,6 +709,7 @@ $("btnShop").addEventListener("click", function(){
 });
 
 /* ----------メインループ---------- */
+applyWeather(); checkDateEvents(); fetchWeather();
 tick(); render(); say((S.fridge && S.stage>0) ? "あれ…冷蔵庫に空のプリンカップが落ちてる。まさか夜中に…？" : currentLine()); save();
 setInterval(function(){ tick(); render(); save(); }, 20000);
 setInterval(function(){ if (!document.hidden) say(currentLine()); }, 45000);
