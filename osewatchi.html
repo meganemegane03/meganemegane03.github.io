@@ -111,6 +111,7 @@
   <button id="btnStatus"><span class="ic">📊</span>ステータス</button>
   <button id="btnZukan"><span class="ic">📖</span>ずかん</button>
   <button id="btnDiary"><span class="ic">📔</span>にっき</button>
+  <button id="btnShop"><span class="ic">🛒</span>ショップ</button>
 </div>
 
 <footer>お世話をすると成長ポイントが貯まって進化するで。<br>育て方で、こども・おとなの姿が変わるよ。<br>※このアプリはフィクションのお世話ゲームです。データはこの端末の中だけに保存されます。</footer>
@@ -139,7 +140,7 @@ function freshState(zukan, generation){
     bornAt:Date.now(), stageAt:Date.now(), lastTick:Date.now(),
     wagamama:false, wagamamaAt:0, hatchTaps:0,
     generation:generation||1, zukan:zukan||{ normal:false, genki:false, oshare:false, gutara:false },
-    totalCare:0, color:false, fridge:false, diary:[]
+    totalCare:0, color:false, fridge:false, diary:[], points:0
   };
 }
 var S;
@@ -149,6 +150,7 @@ if (typeof S.zukan !== "object" || !S.zukan) S = freshState();
 if (S.color===undefined) S.color=false;
 if (S.fridge===undefined) S.fridge=false;
 if (!Array.isArray(S.diary)) S.diary=[];
+if (S.points===undefined) S.points=0;
 
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
 function dateStr(){ var d=new Date(); return (d.getMonth()+1)+"/"+d.getDate(); }
@@ -379,11 +381,13 @@ $("btnLight").addEventListener("click", function(){
 $("btnPlay").addEventListener("click", function(){
   openSheet("<h2>🎾 どのゲームする？</h2><div class='row'>"
     + "<button class='choice' id='gJanken'><span class='ic'>✊</span>じゃんけん</button>"
-    + "<button class='choice' id='gDir'><span class='ic'>🔀</span>どっち向く？</button></div>"
+    + "<button class='choice' id='gDir'><span class='ic'>🔀</span>どっち向く？</button></div><div class='row'>"
+    + "<button class='choice' id='gSlot'><span class='ic'>🎰</span>おやつスロット</button></div>"
     + "<button class='closeBtn' id='gClose'>やめる</button>");
   $("gClose").addEventListener("click", closeSheet);
   $("gJanken").addEventListener("click", openJanken);
   $("gDir").addEventListener("click", openDirection);
+  $("gSlot").addEventListener("click", openSlot);
 });
 function openJanken(){
   openSheet("<h2>✊ じゃんけんしよ！</h2><p style='text-align:center;font-weight:700;'>出す手を選んでな</p><div class='row'>"
@@ -409,6 +413,47 @@ function openJanken(){
       say("わしは"+hands[cpu]+"！"+(res===2?"負けた〜、つよいな！":res===0?"あいこやな！":"わしの勝ちやで！"));
     });
   }
+}
+
+function openSlot(){
+  var faces = ["🍮","🍰","🍓","🍚","🍒","⭐"];
+  openSheet("<h2>🎰 おやつスロット</h2>"
+    + "<p style='text-align:center;font-weight:700;'>絵柄を揃えてポイントを貯めよ！<br>2つ揃い=3pt、3つ揃い=20pt、⭐×3=50pt</p>"
+    + "<div style='text-align:center;font-size:52px;letter-spacing:8px;margin:12px 0;' id='slotReels'>🍮🍰🍓</div>"
+    + "<p style='text-align:center;font-weight:800;color:#e75480;' id='slotMsg'>所持ポイント：" + S.points + "pt</p>"
+    + "<button class='bigBtn' id='slotGo'>まわす！</button>"
+    + "<button class='closeBtn' id='slotClose'>やめる</button>");
+  $("slotClose").addEventListener("click", closeSheet);
+  var spinning = false;
+  $("slotGo").addEventListener("click", function(){
+    if (spinning) return; spinning = true;
+    $("slotGo").disabled = true;
+    $("slotMsg").textContent = "まわってるで…";
+    var final = [faces[Math.floor(Math.random()*6)], faces[Math.floor(Math.random()*6)], faces[Math.floor(Math.random()*6)]];
+    if (Math.random()<0.15){ var f = faces[Math.floor(Math.random()*6)]; final = [f,f,f]; }
+    var cur = [0,1,2], stopped = [false,false,false];
+    var iv = setInterval(function(){
+      var txt = "";
+      for (var i=0;i<3;i++){ if (!stopped[i]) cur[i] = Math.floor(Math.random()*6); txt += faces[cur[i]]; }
+      $("slotReels").textContent = txt;
+    }, 80);
+    setTimeout(function(){ stopped[0]=true; cur[0]=faces.indexOf(final[0]); }, 600);
+    setTimeout(function(){ stopped[1]=true; cur[1]=faces.indexOf(final[1]); }, 1100);
+    setTimeout(function(){
+      stopped[2]=true; cur[2]=faces.indexOf(final[2]); clearInterval(iv);
+      $("slotReels").textContent = final[0]+final[1]+final[2];
+      var pts = 0, msg = "";
+      if (final[0]===final[1] && final[1]===final[2]){ pts = final[0]==="⭐" ? 50 : 20; msg = "🎉 3つ揃い！ " + pts + "pt ゲット！"; }
+      else if (final[0]===final[1] || final[1]===final[2] || final[0]===final[2]){ pts = 3; msg = "2つ揃い！ 3pt ゲット"; }
+      else msg = "残念、揃わへんかった…";
+      S.points += pts;
+      S.mood = clamp(S.mood + (pts>0 ? 10 : 4));
+      S.tendPlay++; care(2);
+      $("slotMsg").textContent = msg + "（所持 " + S.points + "pt）";
+      $("slotGo").disabled = false; spinning = false;
+      render(); save();
+    }, 1600);
+  });
 }
 
 function openDirection(){
@@ -490,6 +535,7 @@ $("btnStatus").addEventListener("click", function(){
     + "<div class='statLine'><span>💗 ごきげん</span><span>"+Math.round(S.mood)+" / 100</span></div>"
     + "<div class='statLine'><span>📏 しつけ</span><span>"+Math.round(S.discipline)+" / 100</span></div>"
     + "<div class='statLine'><span>⭐ 成長ポイント</span><span>"+S.growth+"</span></div>"
+    + "<div class='statLine'><span>🎰 おやつポイント</span><span>"+S.points+" pt</span></div>"
     + "<div class='statLine'><span>調子</span><span>"+(S.sick?"🤒 病気":S.sleeping||Date.now()<S.napUntil?"💤 ねむい":"😊 元気")+"</span></div>";
   if (S.stage===3 && S.growth>=120){
     html += "<button class='bigBtn' id='stSudachi'>🌸 巣立ちさせる</button><p style='font-size:12px;text-align:center;margin-top:6px;color:#a35;'>巣立つと ずかんに記録されて、新しい たまご が来るで</p>";
@@ -516,12 +562,13 @@ $("btnStatus").addEventListener("click", function(){
 
 $("btnZukan").addEventListener("click", function(){
   var order=["normal","genki","oshare","gutara"];
+  var allGot = order.every(function(v){ return S.zukan[v]; });
   var html="<h2>📖 おとな ずかん</h2><div class='zukanGrid'>";
   for (var i=0;i<order.length;i++){
     var v=order[i], got=S.zukan[v];
     html += "<div class='zukanCell"+(got?"":" locked")+"'><img src='"+IMG.adult[v]+"' alt=''><br>"+(got?VARIANT_NAMES[v]+"型":"？？？")+"</div>";
   }
-  html += "</div><p style='font-size:12px;text-align:center;margin-top:8px;color:#a35;'>育て方で姿が変わるで。全4種コンプリート目指そ！</p><button class='closeBtn' id='zClose'>とじる</button>";
+  html += "</div>" + (allGot ? "<p style='text-align:center;font-weight:900;color:#e75480;margin-top:8px;'>🏆 コンプリート！全種制覇やで！</p>" : "") + "<p style='font-size:12px;text-align:center;margin-top:8px;color:#a35;'>育て方で姿が変わるで。全4種コンプリート目指そ！</p><button class='closeBtn' id='zClose'>とじる</button>";
   openSheet(html);
   $("zClose").addEventListener("click", closeSheet);
 });
@@ -543,6 +590,40 @@ $("btnDiary").addEventListener("click", function(){
   html += "<button class='closeBtn' id='dClose'>とじる</button>";
   openSheet(html);
   $("dClose").addEventListener("click", closeSheet);
+});
+
+var SHOP = [
+  { ic:"🍮", name:"プリン", price:10, mood:12, hunger:0, weight:0.1, line:"プリンは正義やな" },
+  { ic:"🍓", name:"いちご", price:15, mood:10, hunger:5, weight:0, line:"いちご、あまーい！" },
+  { ic:"🍰", name:"ケーキ", price:20, mood:18, hunger:5, weight:0.3, line:"ケーキは別腹やで" },
+  { ic:"🍦", name:"アイス", price:25, mood:22, hunger:0, weight:0.1, line:"ひんやり〜！頭キーンってした" },
+  { ic:"🥞", name:"ホットケーキ", price:30, mood:15, hunger:20, weight:0.2, line:"ふわふわや〜、幸せ" },
+  { ic:"👑", name:"高級プリン", price:50, mood:35, hunger:5, weight:0.1, line:"これは…高級な味がする…！" }
+];
+$("btnShop").addEventListener("click", function(){
+  if (S.stage===0){ toast("まだ たまご やで"); return; }
+  if (S.sleeping || Date.now()<S.napUntil){ toast("💤 寝てる間は買えへんわ"); return; }
+  var html = "<h2>🛒 おやつショップ</h2><p style='text-align:center;font-weight:800;color:#e75480;'>所持ポイント：" + S.points + "pt</p><p style='text-align:center;font-size:12px;color:#a35;'>スロットで貯めたポイントで買えるで。買ったらその場で食べるわ</p>";
+  for (var i=0;i<SHOP.length;i++){ var it = SHOP[i];
+    html += "<button class='choice' data-shop='" + i + "' style='display:flex;width:100%;justify-content:space-between;align-items:center;margin-top:8px;text-align:left;'><span>" + it.ic + " " + it.name + "</span><span>" + it.price + "pt</span></button>";
+  }
+  html += "<button class='closeBtn' id='shopClose'>とじる</button>";
+  openSheet(html);
+  $("shopClose").addEventListener("click", closeSheet);
+  var btns = document.querySelectorAll("[data-shop]");
+  for (var j=0;j<btns.length;j++){ btns[j].addEventListener("click", function(){
+    var it = SHOP[parseInt(this.getAttribute("data-shop"),10)];
+    if (S.points < it.price){ toast("ポイントが足りへんで！スロットで貯めてな"); return; }
+    if (S.stage===2 && Math.random()<0.2){ closeSheet(); say(pick(LINES.rebel)); render(); save(); return; }
+    var wb = S.weight;
+    S.points -= it.price;
+    S.mood = clamp(S.mood + it.mood); S.hunger = clamp(S.hunger + it.hunger);
+    S.weight = Math.round((S.weight + it.weight)*10)/10;
+    S.tendCare++; care(2);
+    closeSheet(); happy(); checkFatCross(wb);
+    say(it.line);
+    render(); save();
+  }); }
 });
 
 /* ----------メインループ---------- */
