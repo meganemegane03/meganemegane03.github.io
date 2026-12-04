@@ -247,11 +247,11 @@ function variantByTendency(){
   return "normal";
 }
 function checkEvolution(){
-  if (S.stage===1 && S.growth>=25){
+  if (S.stage===1 && S.growth>=50){
     S.stage=2; S.variant=variantByTendency(); S.stageAt=Date.now();
     pushDiary("こどもに進化した！ちょっと大人になった気分");
     toast("🎉 こどもに進化したで！"); say("見て見て！大きくなったで！");
-  } else if (S.stage===2 && S.growth>=80){
+  } else if (S.stage===2 && S.growth>=160){
     S.stage=3; S.variant=variantByTendency(); S.stageAt=Date.now();
     pushDiary("おとなに進化した！立派になったやろ");
     toast("🎉 おとなに進化したで！"); say("立派なおとなになったわ！");
@@ -542,7 +542,7 @@ $("btnStatus").addEventListener("click", function(){
     + "<div class='statLine'><span>⭐ 成長ポイント</span><span>"+S.growth+"</span></div>"
     + "<div class='statLine'><span>🎰 おやつポイント</span><span>"+S.points+" pt</span></div>"
     + "<div class='statLine'><span>調子</span><span>"+(S.sick?"🤒 病気":S.sleeping||Date.now()<S.napUntil?"💤 ねむい":"😊 元気")+"</span></div>";
-  if (S.stage===3 && S.growth>=120){
+  if (S.stage===3 && S.growth>=240){
     html += "<button class='bigBtn' id='stSudachi'>🌸 巣立ちさせる</button><p style='font-size:12px;text-align:center;margin-top:6px;color:#a35;'>巣立つと ずかんに記録されて、新しい たまご が来るで</p>";
   }
   html += "<button class='closeBtn' id='stReset' style='background:#ffe1e1;color:#a03a3a;'>🗑 はじめからやり直す</button>";
