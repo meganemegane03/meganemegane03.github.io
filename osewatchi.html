@@ -139,6 +139,7 @@
 <script>
 "use strict";
 var KEY = "osewatchi_v1";
+var APP_VERSION = "20251205-6";
 var IMG = {
   egg: "ose-egg.webp",
   baby: "ose-baby.webp",
@@ -714,6 +715,16 @@ tick(); render(); say((S.fridge && S.stage>0) ? "あれ…冷蔵庫に空のプ�
 setInterval(function(){ tick(); render(); save(); }, 20000);
 setInterval(function(){ if (!document.hidden) say(currentLine()); }, 45000);
 document.addEventListener("visibilitychange", function(){ if (!document.hidden){ tick(); render(); } });
+try {
+  var updLast = parseInt(localStorage.getItem("oseUpdAt")||"0",10);
+  if (Date.now() - updLast > 600000) {
+    localStorage.setItem("oseUpdAt", ""+Date.now());
+    fetch(location.pathname + "?u=" + Date.now(), { cache:"no-store" }).then(function(r){ return r.text(); }).then(function(t){
+      var m = t.match(/APP_VERSION = "([^"]+)"/);
+      if (m && m[1] !== APP_VERSION) location.reload();
+    }).catch(function(){});
+  }
+} catch(e){}
 </script>
 </body>
 </html>
