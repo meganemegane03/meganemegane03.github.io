@@ -381,7 +381,7 @@ $("btnLight").addEventListener("click", function(){
 $("btnPlay").addEventListener("click", function(){
   openSheet("<h2>🎾 どのゲームする？</h2><div class='row'>"
     + "<button class='choice' id='gJanken'><span class='ic'>✊</span>じゃんけん</button>"
-    + "<button class='choice' id='gDir'><span class='ic'>🔀</span>どっち向く？</button></div><div class='row'>"
+    + "<button class='choice' id='gDir'><span class='ic'>🔀</span>どっち傾く？</button></div><div class='row'>"
     + "<button class='choice' id='gSlot'><span class='ic'>🎰</span>おやつスロット</button></div>"
     + "<button class='closeBtn' id='gClose'>やめる</button>");
   $("gClose").addEventListener("click", closeSheet);
@@ -458,11 +458,11 @@ function openSlot(){
 
 function openDirection(){
   var round = 1, wins = 0, busy = false;
-  openSheet("<h2>🔀 どっち向く？</h2>"
-    + "<p style='text-align:center;font-weight:700;' id='dirMsg'>ワシが右を向くか左を向くか、当ててみてな（5回勝負）</p>"
+  openSheet("<h2>🔀 どっち傾く？</h2>"
+    + "<p style='text-align:center;font-weight:700;' id='dirMsg'>ワシが右に傾くか左に傾くか、当ててみてな（5回勝負）</p>"
     + "<div style='text-align:center;font-size:40px;height:48px;' id='dirArrow'></div><div style='text-align:center;'><img id='dirPet' src='"+petImg()+"' style='width:150px;transition:transform .3s;'></div>"
     + "<p style='text-align:center;font-weight:800;color:#e75480;' id='dirRound'>1 / 5 回目 ・ 当たり 0</p>"
-    + "<div class='row'><button class='choice' id='dirL'><span class='ic'>⬅️</span>左を向く</button><button class='choice' id='dirR'><span class='ic'>➡️</span>右を向く</button></div>"
+    + "<div class='row'><button class='choice' id='dirL'><span class='ic'>⬅️</span>左に傾く</button><button class='choice' id='dirR'><span class='ic'>➡️</span>右に傾く</button></div>"
     + "<button class='closeBtn' id='dirClose'>やめる</button>");
   $("dirClose").addEventListener("click", closeSheet);
   function guess(g){
@@ -472,7 +472,7 @@ function openDirection(){
     $("dirArrow").textContent = side==="L" ? "⬅️" : "➡️";
     var hit = (g===side);
     if (hit) wins++;
-    $("dirMsg").textContent = (side==="L" ? "⬅️ 左を向いた！" : "➡️ 右を向いた！") + (hit ? " 当たり！" : " ハズレ…");
+    $("dirMsg").textContent = (side==="L" ? "⬅️ 左に傾いた！" : "➡️ 右に傾いた！") + (hit ? " 当たり！" : " ハズレ…");
     $("dirRound").textContent = round + " / 5 回目 ・ 当たり " + wins;
     setTimeout(function(){
       busy = false;
@@ -490,7 +490,7 @@ function openDirection(){
         round++;
         $("dirPet").style.transform = "";
         $("dirArrow").textContent = "";
-        $("dirMsg").textContent = "次はどっち向くと思う？";
+        $("dirMsg").textContent = "次はどっちに傾くと思う？";
         $("dirRound").textContent = round + " / 5 回目 ・ 当たり " + wins;
       }
     }, 1700);
