@@ -49,6 +49,8 @@
   #cupBadge { position:absolute; left:16px; top:128px; font-size:26px; display:none; z-index:2; }
   @keyframes bob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-7px)} }
   #pet.happy { animation:jump .45s ease 2; }
+  #pet.cocoon { animation:cocoonGlow 1.1s ease-in-out infinite; filter:brightness(1.3) drop-shadow(0 0 20px rgba(255,215,0,.9)); }
+  @keyframes cocoonGlow { 0%,100%{transform:rotate(-3deg) scale(1)} 50%{transform:rotate(3deg) scale(1.06)} }
   @keyframes jump { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-26px)} }
   #zzz { position:absolute; top:-14px; right:2px; font-size:24px; font-weight:900; color:#7a6ff0; display:none; animation:bob 1.6s infinite; }
   #sickBadge { position:absolute; top:-8px; left:0; font-size:26px; display:none; }
@@ -139,26 +141,28 @@
 <script>
 "use strict";
 var KEY = "osewatchi_v1";
-var APP_VERSION = "20251205-6";
+var APP_VERSION = "20251206-1";
 var IMG = {
   egg: "ose-egg.webp",
-  baby: "ose-baby.webp",
+  baby: { normal:"ose-baby.webp", play:"ose-baby-play.webp", calm:"ose-baby-calm.webp" },
   child: { normal:"ose-child.webp", genki:"ose-child-genki.webp", oshare:"ose-child-oshare.webp", gutara:"ose-child-gutara.webp" },
   adult: { normal:"ose-adult.webp", genki:"ose-adult-genki.webp", oshare:"ose-adult-oshare.webp", gutara:"ose-adult-gutara.webp" },
-  final: "ose-final.webp"
+  final: { normal:"ose-final.webp", genki:"ose-final-genki.webp", oshare:"ose-final-oshare.webp", gutara:"ose-final-gutara.webp" }
 };
+var BABY_TYPES = { normal:{ name:"ふつう", fav:"プリン" }, play:{ name:"あそび好き", fav:"アイス" }, calm:{ name:"おっとり", fav:"ホットケーキ" } };
+var EVO_TH = { 1:50, 2:160, 3:240 };
 var STAGE_NAMES = ["たまご","赤ちゃん","こども","おとな","最終形態"];
 var VARIANT_NAMES = { normal:"ふつう", genki:"元気", oshare:"おしゃれ", gutara:"ぐーたら" };
 
 function freshState(zukan, generation){
   return {
-    name:"", stage:0, variant:"normal",
+    name:"", stage:0, variant:"normal", babyType:"normal", pendingEvo:false,
     hunger:80, mood:80, discipline:30, weight:0.3,
     growth:0, tendPlay:0, tendCare:0, tendNeglect:0,
     poop:0, sick:false, sleeping:false, napUntil:0,
     bornAt:Date.now(), stageAt:Date.now(), lastTick:Date.now(),
     wagamama:false, wagamamaAt:0, hatchTaps:0,
-    generation:generation||1, zukan:zukan||{ normal:false, genki:false, oshare:false, gutara:false, final:false },
+    generation:generation||1, zukan:zukan||{ normal:false, genki:false, oshare:false, gutara:false, finals:{ normal:false, genki:false, oshare:false, gutara:false }, babies:{ normal:false, play:false, calm:false } },
     totalCare:0, color:false, fridge:false, diary:[], points:0,
     wxOn:false, wxLat:null, wxLon:null, wxAt:0, wxKind:"", wxMax:null, wxDay:"", heatDay:"",
     streak:0, streakLast:"", rebelSeen:false, panda:false, pandaWhy:"", evtFlags:{}
@@ -174,6 +178,15 @@ if (!Array.isArray(S.diary)) S.diary=[];
 if (S.points===undefined) S.points=0;
 if (S.zukan && S.zukan.final===undefined) S.zukan.final=false;
 if (S.wxOn===undefined){ S.wxOn=false; S.wxLat=null; S.wxLon=null; S.wxAt=0; S.wxKind=""; S.wxMax=null; S.wxDay=""; S.heatDay=""; S.streak=0; S.streakLast=""; S.rebelSeen=false; S.panda=false; S.pandaWhy=""; S.evtFlags={}; }
+if (S.babyType===undefined) S.babyType="normal";
+if (S.pendingEvo===undefined) S.pendingEvo=false;
+if (S.zukan){
+  if (!S.zukan.finals) S.zukan.finals = { normal:!!S.zukan.final, genki:false, oshare:false, gutara:false };
+  if (!S.zukan.babies) S.zukan.babies = { normal:false, play:false, calm:false };
+  if (S.stage>=1) S.zukan.babies[S.babyType||"normal"]=true;
+  if (S.stage>=3) S.zukan[S.variant]=true;
+  if (S.stage>=4) S.zukan.finals[S.variant]=true;
+}
 checkEvolution(); save();
 
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
@@ -206,12 +219,17 @@ function checkDateEvents(){ var sb=$("seasonBadge"); if (!sb) return; var sk=sea
   save(); }
 
 function clamp(v){ return Math.max(0, Math.min(100, v)); }
-function days(){ return Math.floor((Date.now() - S.bornAt) / 86400000); }
+function days(){
+  var a=new Date(S.bornAt); a.setHours(0,0,0,0);
+  var b=new Date(); b.setHours(0,0,0,0);
+  return Math.round((b-a)/86400000);
+}
 function petImg(){
+  if (S.pendingEvo) return IMG.egg;
   if (S.stage===0) return IMG.egg;
-  if (S.stage===1) return IMG.baby;
+  if (S.stage===1) return IMG.baby[S.babyType] || IMG.baby.normal;
   if (S.stage===2) return IMG.child[S.variant] || IMG.child.normal;
-  if (S.stage===4) return IMG.final;
+  if (S.stage===4) return IMG.final[S.variant] || IMG.final.normal;
   return IMG.adult[S.variant] || IMG.adult.normal;
 }
 
@@ -226,6 +244,13 @@ var LINES = {
   hungry: ["おなかすいたぁ…","ごはん、まだ？","ペコペコやねん…"],
   full: ["おなかいっぱい、幸せや","さっきのごはん、美味かったな","満腹で眠なってきたわ"],
   wedding: ["ドレス、似合うやろ？","嫁に行く準備は万端やで","ブーケ、誰が取るんやろな","幸せにしてもらうで〜","この姿、レアやで"],
+  finalGenki: ["優勝や！チャンピオンやで！","このベルト、重いけど誇らしいわ","筋肉痛？そんなもん知らん","勝つって気持ちええなぁ","次は防衛戦や、練習せな"],
+  finalOshare: ["今日の衣装、キマってるやろ？","ステージのライト、眩しいわぁ","ファンのみんな、ありがとうやで","キラキラは正義やな","アンコール、もう一曲いく？"],
+  finalGutara: ["動かんのが仕事やねん","王冠重い…でも外さへん","寝るのも実力のうちやで","誰かプリン持ってきて〜","ぐーたらこそ至高やな"],
+  babyType: {
+    play: ["あそぼあそぼー！","じっとしてるの苦手やねん","かけっこしよ！","退屈は敵やで"],
+    calm: ["のんびりいこな〜","お昼寝は正義やで","ゆっくりでええねん","ほわほわ〜"]
+  },
   season: { spring:["桜、きれいやなぁ","ポカポカで眠なるわ"], summer:["夏やなぁ、アイス食べたい","セミうるさいなぁ"], autumn:["涼しなってきたな","食欲の秋やで"], winter:["寒いなぁ、こたつほしい","あったかくしよな"] },
   poop: ["あっ…出てもうた","トイレ…お願い","なんか臭う…？"],
   sick: ["しんどい…","あたま痛いねん…","くすり、ほしい…"],
@@ -240,6 +265,7 @@ var LINES = {
 };
 function pick(a){ return a[Math.floor(Math.random()*a.length)]; }
 function currentLine(){
+  if (S.pendingEvo) return "ピカピカ光ってる…！タップしてみて！";
   if (S.stage===0) return pick(LINES.egg);
   if (S.sleeping || Date.now()<S.napUntil) return pick(LINES.sleep);
   if (S.sick) return pick(LINES.sick);
@@ -250,8 +276,9 @@ function currentLine(){
   if (mins>=150 && mins<=270 && Math.random()<0.5) return pick(LINES.late);
   if (isFat() && Math.random()<0.35) return pick(LINES.fat);
   if (S.hunger>=85 && Math.random()<0.4) return pick(LINES.full);
-  if (S.stage===4 && Math.random()<0.45) return pick(LINES.wedding);
+  if (S.stage===4 && Math.random()<0.45) return pick(S.variant==="genki"?LINES.finalGenki:S.variant==="oshare"?LINES.finalOshare:S.variant==="gutara"?LINES.finalGutara:LINES.wedding);
   if (Math.random()<0.22) return pick(LINES.season[seasonKey()]);
+  if (S.stage>=1 && S.babyType && S.babyType!=="normal" && Math.random()<0.18) return pick(LINES.babyType[S.babyType]);
   return pick(LINES.idle[S.stage] || LINES.idle[3]);
 }
 
@@ -262,6 +289,7 @@ function tick(){
   if (hours <= 0) { S.lastTick = now; return; }
   S.lastTick = now;
   if (S.stage===0) return;
+  if (S.pendingEvo) return;
   var sleeping = S.sleeping || now < S.napUntil;
   if (sleeping){
     S.hunger = clamp(S.hunger - 2*hours);
@@ -295,26 +323,42 @@ function tick(){
 /* ----------進化---------- */
 function variantByTendency(){
   var p=S.tendPlay, c=S.tendCare, n=S.tendNeglect;
+  if (S.babyType==="play"){ p = p*1.3 + 1; }
+  if (S.babyType==="calm"){ n = n*1.3 + 1; }
   if (n>=6 && n>=p && n>=c) return "gutara";
   if (p>c && p>=2) return "genki";
   if (c>p && c>=2) return "oshare";
   return "normal";
 }
 function checkEvolution(){
-  if (S.stage===1 && S.growth>=50){
+  if (S.pendingEvo) return;
+  if (S.stage>=1 && S.stage<4 && S.growth >= EVO_TH[S.stage]){
+    S.pendingEvo = true;
+    pushDiary("体がピカピカ光りはじめた…！なにか起こりそう");
+  }
+}
+function revealEvolution(){
+  if (!S.pendingEvo) return;
+  S.pendingEvo = false;
+  if (S.stage===1){
     S.stage=2; S.variant=variantByTendency(); S.stageAt=Date.now();
     pushDiary("こどもに進化した！ちょっと大人になった気分");
     toast("🎉 こどもに進化したで！"); say("見て見て！大きくなったで！");
-  } else if (S.stage===2 && S.growth>=160){
+  } else if (S.stage===2){
     S.stage=3; S.variant=variantByTendency(); S.stageAt=Date.now();
+    S.zukan[S.variant]=true;
     pushDiary("おとなに進化した！立派になったやろ");
     toast("🎉 おとなに進化したで！"); say("立派なおとなになったわ！");
     if (S.rebelSeen) unlockPanda("反抗期のりこえ");
-  } else if (S.stage===3 && S.growth>=240){
+  } else if (S.stage===3){
     S.stage=4; S.stageAt=Date.now();
-    pushDiary("最終形態になった！ウェディングドレスやで");
-    toast("✨ 最終形態に進化したで！"); say("見て見て！ウェディングドレスやで！");
+    S.zukan.finals[S.variant]=true;
+    pushDiary("最終形態になった！（"+VARIANT_NAMES[S.variant]+"型）");
+    toast("✨ 最終形態に進化したで！");
+    say(S.variant==="genki" ? "優勝や！最終形態やで！" : S.variant==="oshare" ? "見て！キラキラの最終形態やで！" : S.variant==="gutara" ? "ふぁ…最終形態や…寝てええ？" : "見て見て！ウェディングドレスやで！");
   }
+  happy(); spawnHearts();
+  checkEvolution();
 }
 function addGrowth(n){ S.growth += n; checkEvolution(); }
 
@@ -329,7 +373,8 @@ function render(){
   var sleeping = S.sleeping || Date.now()<S.napUntil;
   $("pet").src = petImg();
   renderPanda();
-  $("pet").classList.toggle("fat", isFat());
+  $("pet").classList.toggle("fat", isFat() && !S.pendingEvo);
+  $("pet").classList.toggle("cocoon", !!S.pendingEvo);
   $("pet").classList.toggle("rare", !!S.color && S.stage>=1);
   $("room").classList.toggle("dark", sleeping || S.sleeping);
   $("zzz").style.display = sleeping && S.stage>0 ? "block":"none";
@@ -337,24 +382,24 @@ function render(){
   $("cupBadge").style.display = S.fridge ? "block":"none";
   $("poopRow").textContent = S.poop>0 ? "💩".repeat(S.poop) : "";
   var label = STAGE_NAMES[S.stage] + (S.stage>=2 ? "（"+VARIANT_NAMES[S.variant]+"）":"") + (isFat() ? " 🐷デブ" : "") + (S.color && S.stage>=1 ? " ✨レア色" : "");
-  $("stageLabel").textContent = S.stage===0 ? "たまご" : (S.name||"なまえなし") + " ・ " + label;
+  $("stageLabel").textContent = S.pendingEvo ? (S.name||"なまえなし") + " ・ ✨へんしんちゅう✨" : (S.stage===0 ? "たまご" : (S.name||"なまえなし") + " ・ " + label);
   $("hdrName").textContent = S.stage===0 ? "たまご" : (S.name||"なまえなし");
   $("hdrInfo").textContent = S.generation + "代目 ・ " + days() + "日目";
   $("hungerNum").textContent = Math.round(S.hunger);
   $("moodNum").textContent = Math.round(S.mood);
   $("hungerFill").style.width = S.hunger + "%";
   $("moodFill").style.width = S.mood + "%";
-  var calling = S.stage>0 && !sleeping && (S.hunger<25 || S.poop>0 || S.sick || S.wagamama);
+  var calling = S.stage>0 && !sleeping && !S.pendingEvo && (S.hunger<25 || S.poop>0 || S.sick || S.wagamama);
   $("callBanner").style.display = calling ? "block":"none";
   $("callBanner").textContent = S.sick ? "📢 しんどそうやで！くすりを！" : S.wagamama ? "📢 わがまま言うてるで！しつけの出番？" : S.poop>0 ? "📢 うんち出てるで！トイレお願い" : "📢 おなかすいたみたいやで！";
   $("btnMedi").classList.toggle("alert", S.sick);
   $("btnToilet").classList.toggle("alert", S.poop>0);
   $("btnDisc").classList.toggle("alert", S.wagamama);
-  var dis = S.stage===0 || sleeping;
+  var dis = S.stage===0 || sleeping || S.pendingEvo;
   $("btnFood").disabled = dis; $("btnPlay").disabled = dis;
-  $("btnMedi").disabled = S.stage===0; $("btnToilet").disabled = S.stage===0;
+  $("btnMedi").disabled = S.stage===0 || S.pendingEvo; $("btnToilet").disabled = S.stage===0 || S.pendingEvo;
   $("btnDisc").disabled = dis;
-  $("btnLight").disabled = S.stage===0;
+  $("btnLight").disabled = S.stage===0 || S.pendingEvo;
 }
 function happy(){ var p=$("pet"); p.classList.remove("happy"); void p.offsetWidth; p.classList.add("happy"); }
 
@@ -379,6 +424,7 @@ function spawnHearts(){
 }
 
 $("pet").addEventListener("click", function(){
+  if (S.pendingEvo){ revealEvolution(); render(); save(); return; }
   if (S.stage===0){
     S.hatchTaps++;
     if (S.hatchTaps>=5){ hatchName(); }
@@ -400,10 +446,14 @@ function hatchName(){
     S.name = v || "おせわっち";
     S.stage = 1; S.stageAt = Date.now(); S.weight = 3.0;
     S.color = Math.random() < 0.08;
-    pushDiary("生まれた！名前は「"+S.name+"」。これからよろしくな");
+    var btR = Math.random();
+    S.babyType = btR < 1/3 ? "normal" : (btR < 2/3 ? "play" : "calm");
+    if (S.zukan && S.zukan.babies) S.zukan.babies[S.babyType] = true;
+    pushDiary("生まれた！名前は「"+S.name+"」。「"+BABY_TYPES[S.babyType].name+"」タイプや。これからよろしくな");
     closeSheet(); happy();
+    var typeMsg = S.babyType==="play" ? "あそび好きな子みたいやで！" : S.babyType==="calm" ? "おっとりした子みたいやで！" : "";
     if (S.color){ say("「"+S.name+"」やな！…あれ、ワシ、色がみんなと違う？✨レアやで！"); toast("✨ レア色の子が生まれたで！"); }
-    else { say("「"+S.name+"」やな！よろしく〜"); toast("🎉 "+S.name+" 誕生！"); }
+    else { say("「"+S.name+"」やな！"+typeMsg+"よろしく〜"); toast("🎉 "+S.name+" 誕生！"); }
     render(); save();
   });
 }
@@ -594,6 +644,7 @@ $("btnStatus").addEventListener("click", function(){
     + "<div class='statLine'><span>なまえ</span><span>"+(S.name||"―")+"</span></div>"
     + "<div class='statLine'><span>段階</span><span>"+STAGE_NAMES[S.stage]+(S.stage>=2?"（"+VARIANT_NAMES[S.variant]+"型）":"")+"</span></div>"
     + "<div class='statLine'><span>色</span><span>"+(S.stage>=1 ? (S.color ? "✨ レア色" : "ふつう") : "―")+"</span></div>"
+    + "<div class='statLine'><span>生まれ</span><span>"+(S.stage>=1 ? BABY_TYPES[S.babyType||"normal"].name+"タイプ（好物："+BABY_TYPES[S.babyType||"normal"].fav+"）" : "―")+"</span></div>"
     + "<div class='statLine'><span>年齢</span><span>"+days()+"日目（"+S.generation+"代目）</span></div>"
     + "<div class='statLine'><span>体重</span><span>"+wtxt+"</span></div>"
     + "<div class='statLine'><span>🍚 おなか</span><span>"+Math.round(S.hunger)+" / 100</span></div>"
@@ -626,8 +677,6 @@ $("btnStatus").addEventListener("click", function(){
   });
   var sb = $("stSudachi");
   if (sb) sb.addEventListener("click", function(){
-    S.zukan[S.variant] = true;
-    S.zukan.final = true;
     var zk = S.zukan, gen = S.generation+1;
     var oldName = S.name, oldVar = VARIANT_NAMES[S.variant];
     var owner = { wxOn:S.wxOn, wxLat:S.wxLat, wxLon:S.wxLon, wxAt:S.wxAt, wxKind:S.wxKind, wxMax:S.wxMax, wxDay:S.wxDay, heatDay:S.heatDay, streak:S.streak, streakLast:S.streakLast, panda:S.panda, pandaWhy:S.pandaWhy, evtFlags:S.evtFlags };
@@ -642,14 +691,26 @@ $("btnStatus").addEventListener("click", function(){
 
 $("btnZukan").addEventListener("click", function(){
   var order=["normal","genki","oshare","gutara"];
-  var allGot = order.every(function(v){ return S.zukan[v]; }) && !!S.zukan.final;
-  var html="<h2>📖 おとな ずかん</h2><div class='zukanGrid'>";
+  var btOrder=["normal","play","calm"];
+  var allGot = order.every(function(v){ return S.zukan[v]; }) && order.every(function(v){ return S.zukan.finals[v]; });
+  var babiesGot = btOrder.every(function(b){ return S.zukan.babies[b]; });
+  var html="<h2>📖 ずかん</h2><p style='text-align:center;font-weight:900;color:#a35;margin:4px 0 6px;'>👶 あかちゃん（生まれつき）</p><div class='zukanGrid'>";
+  for (var b=0;b<btOrder.length;b++){
+    var bk=btOrder[b], bgot=S.zukan.babies[bk];
+    html += "<div class='zukanCell"+(bgot?"":" locked")+"'><img src='"+IMG.baby[bk]+"' alt=''><br>"+(bgot?BABY_TYPES[bk].name:"？？？")+"</div>";
+  }
+  html += "</div>" + (babiesGot ? "<p style='text-align:center;font-weight:900;color:#e75480;margin-top:8px;'>👶 あかちゃん全種コンプリート！</p>" : "");
+  html += "<p style='text-align:center;font-weight:900;color:#a35;margin:12px 0 6px;'>🌱 おとな</p><div class='zukanGrid'>";
   for (var i=0;i<order.length;i++){
     var v=order[i], got=S.zukan[v];
     html += "<div class='zukanCell"+(got?"":" locked")+"'><img src='"+IMG.adult[v]+"' alt=''><br>"+(got?VARIANT_NAMES[v]+"型":"？？？")+"</div>";
   }
-  html += "<div class='zukanCell"+(S.zukan.final?"":" locked")+"' style='grid-column:span 2;'><img src='"+IMG.final+"' alt=''><br>"+(S.zukan.final?"最終形態":"？？？")+"</div>";
-  html += "</div>" + (allGot ? "<p style='text-align:center;font-weight:900;color:#e75480;margin-top:8px;'>🏆 コンプリート！全種制覇やで！</p>" : "") + "<p style='font-size:12px;text-align:center;margin-top:8px;color:#a35;'>育て方で姿が変わるで。全4種＋最終形態コンプリート目指そ！</p><button class='closeBtn' id='zClose'>とじる</button>";
+  html += "</div><p style='text-align:center;font-weight:900;color:#a35;margin:12px 0 6px;'>✨ 最終形態</p><div class='zukanGrid'>";
+  for (var j=0;j<order.length;j++){
+    var fv=order[j], fgot=S.zukan.finals[fv];
+    html += "<div class='zukanCell"+(fgot?"":" locked")+"'><img src='"+IMG.final[fv]+"' alt=''><br>"+(fgot?VARIANT_NAMES[fv]+"型":"？？？")+"</div>";
+  }
+  html += "</div>" + (allGot ? "<p style='text-align:center;font-weight:900;color:#e75480;margin-top:8px;'>🏆 コンプリート！全種制覇やで！</p>" : "") + "<p style='font-size:12px;text-align:center;margin-top:8px;color:#a35;'>その姿になった瞬間にカラーになるで。おとな全4種＋最終形態全4種でコンプリート！</p><button class='closeBtn' id='zClose'>とじる</button>";
   openSheet(html);
   $("zClose").addEventListener("click", closeSheet);
 });
@@ -688,7 +749,7 @@ $("btnShop").addEventListener("click", function(){
   if (S.sleeping || Date.now()<S.napUntil){ toast("💤 寝てる間は買えへんわ"); return; }
   var html = "<h2>🛒 おやつショップ</h2><p style='text-align:center;font-weight:800;color:#e75480;'>所持ポイント：" + S.points + "pt</p><p style='text-align:center;font-size:12px;color:#a35;'>スロットで貯めたポイントで買えるで。買ったらその場で食べるわ</p>";
   for (var i=0;i<SHOP.length;i++){ var it = SHOP[i];
-    html += "<button class='choice' data-shop='" + i + "' style='display:flex;width:100%;justify-content:space-between;align-items:center;margin-top:8px;text-align:left;'><span>" + it.ic + " " + it.name + "</span><span>" + priceOf(it) + "pt" + (priceOf(it)<it.price ? " 🔥半額" : "") + "</span></button>";
+    html += "<button class='choice' data-shop='" + i + "' style='display:flex;width:100%;justify-content:space-between;align-items:center;margin-top:8px;text-align:left;'><span>" + it.ic + " " + it.name + (BABY_TYPES[S.babyType||"normal"].fav===it.name ? " ⭐好物" : "") + "</span><span>" + priceOf(it) + "pt" + (priceOf(it)<it.price ? " 🔥半額" : "") + "</span></button>";
   }
   html += "<button class='closeBtn' id='shopClose'>とじる</button>";
   openSheet(html);
@@ -699,12 +760,13 @@ $("btnShop").addEventListener("click", function(){
     if (S.points < priceOf(it)){ toast("ポイントが足りへんで！スロットで貯めてな"); return; }
     if (S.stage===2 && Math.random()<0.2){ closeSheet(); S.rebelSeen = true; say(pick(LINES.rebel)); render(); save(); return; }
     var wb = S.weight;
+    var isFav = BABY_TYPES[S.babyType||"normal"].fav === it.name;
     S.points -= priceOf(it);
-    S.mood = clamp(S.mood + it.mood); S.hunger = clamp(S.hunger + it.hunger);
+    S.mood = clamp(S.mood + it.mood + (isFav ? 8 : 0)); S.hunger = clamp(S.hunger + it.hunger);
     S.weight = Math.round((S.weight + it.weight)*10)/10;
     S.tendCare++; care(2);
     closeSheet(); happy(); checkFatCross(wb);
-    say(it.line);
+    say(isFav ? "これ、大好きなやつやー！（好物ボーナス）" : it.line);
     render(); save();
   }); }
 });
