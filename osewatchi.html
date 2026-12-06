@@ -52,7 +52,8 @@
   #pet.cocoon { animation:cocoonGlow 1.1s ease-in-out infinite; filter:brightness(1.3) drop-shadow(0 0 20px rgba(255,215,0,.9)); }
   @keyframes cocoonGlow { 0%,100%{transform:rotate(-3deg) scale(1)} 50%{transform:rotate(3deg) scale(1.06)} }
   @keyframes jump { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-26px)} }
-  #zzz { position:absolute; top:-14px; right:2px; font-size:24px; font-weight:900; color:#7a6ff0; display:none; animation:bob 1.6s infinite; }
+  #zzz { position:absolute; top:10px; right:4px; font-size:24px; font-weight:900; color:#7a6ff0; display:none; animation:zzzPulse 1.6s ease-in-out infinite; }
+  @keyframes zzzPulse { 0%,100%{ transform:scale(1); opacity:.8 } 50%{ transform:scale(1.2); opacity:1 } }
   #sickBadge { position:absolute; top:-8px; left:0; font-size:26px; display:none; }
   #poopRow { position:absolute; bottom:8px; left:0; right:0; text-align:center; font-size:24px; letter-spacing:6px; z-index:2; }
   #stageLabel { position:absolute; left:12px; bottom:10px; background:rgba(255,255,255,.85); border-radius:999px; padding:3px 10px; font-size:12px; font-weight:800; color:#e75480; z-index:4; }
@@ -141,7 +142,7 @@
 <script>
 "use strict";
 var KEY = "osewatchi_v1";
-var APP_VERSION = "20251206-5";
+var APP_VERSION = "20251206-6";
 var IMG = {
   egg: "ose-egg.webp",
   baby: { normal:"ose-baby.webp", play:"ose-baby-play.webp", calm:"ose-baby-calm.webp" },
