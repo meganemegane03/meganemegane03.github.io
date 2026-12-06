@@ -141,7 +141,7 @@
 <script>
 "use strict";
 var KEY = "osewatchi_v1";
-var APP_VERSION = "20251206-1";
+var APP_VERSION = "20251206-2";
 var IMG = {
   egg: "ose-egg.webp",
   baby: { normal:"ose-baby.webp", play:"ose-baby-play.webp", calm:"ose-baby-calm.webp" },
@@ -484,9 +484,9 @@ $("btnFood").addEventListener("click", function(){
 });
 
 $("btnLight").addEventListener("click", function(){
-  S.sleeping = !S.sleeping;
-  if (S.sleeping){ say("おやすみなさーい…"); toast("💤 寝かせたで"); }
-  else { say("おはよう！よく寝たわ"); happy(); }
+  var awakeNow = !S.sleeping && !(Date.now() < S.napUntil);
+  if (awakeNow){ S.sleeping = true; say("おやすみなさーい…"); toast("💤 寝かせたで"); }
+  else { S.sleeping = false; S.napUntil = 0; say("おはよう！よく寝たわ"); happy(); }
   render(); save();
 });
 
