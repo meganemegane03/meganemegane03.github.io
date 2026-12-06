@@ -36,6 +36,8 @@
   #room.wx-fog .window::after { content:"🌫️"; }
   #seasonBadge { position:absolute; bottom:12px; right:14px; font-size:26px; z-index:4; }
   #panda { position:absolute; left:14px; bottom:44px; width:86px; display:none; animation:bob 3.2s ease-in-out infinite; cursor:pointer; z-index:3; }
+  #visitorCat { position:absolute; right:16px; bottom:42px; width:84px; display:none; animation:bob 2.8s ease-in-out infinite; cursor:pointer; z-index:3; }
+  #visitorBird { position:absolute; left:102px; top:4px; width:58px; display:none; animation:bob 2.2s ease-in-out infinite; cursor:pointer; z-index:3; }
   @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-4px)} 75%{transform:translateX(4px)} }
   #pet.shake { animation:shake .18s ease-in-out 8; }
   #bubble { position:absolute; top:16px; right:14px; max-width:56%; background:#fff; border-radius:14px; padding:8px 11px; font-size:14px; font-weight:700; line-height:1.45; box-shadow:0 2px 6px rgba(0,0,0,.15); z-index:5; }
@@ -105,6 +107,8 @@
   <div class="window"></div>
   <div id="seasonBadge"></div>
   <img id="panda" src="ose-panda.webp" alt="">
+  <img id="visitorCat" src="ose-cat.webp" alt="">
+  <img id="visitorBird" src="ose-bird.webp" alt="">
   <div id="cupBadge">🍮</div>
   <div id="bubble">……</div>
   <div id="petWrap">
@@ -142,7 +146,7 @@
 <script>
 "use strict";
 var KEY = "osewatchi_v1";
-var APP_VERSION = "20251206-6";
+var APP_VERSION = "20251207-1";
 var IMG = {
   egg: "ose-egg.webp",
   baby: { normal:"ose-baby.webp", play:"ose-baby-play.webp", calm:"ose-baby-calm.webp" },
@@ -166,7 +170,7 @@ function freshState(zukan, generation){
     generation:generation||1, zukan:zukan||{ normal:false, genki:false, oshare:false, gutara:false, finals:{ normal:false, genki:false, oshare:false, gutara:false }, babies:{ normal:false, play:false, calm:false } },
     totalCare:0, color:false, fridge:false, diary:[], points:0,
     wxOn:false, wxLat:null, wxLon:null, wxAt:0, wxKind:"", wxMax:null, wxDay:"", heatDay:"",
-    streak:0, streakLast:"", rebelSeen:false, panda:false, pandaWhy:"", evtFlags:{}, rareMet:0
+    streak:0, streakLast:"", rebelSeen:false, panda:false, pandaWhy:"", evtFlags:{}, rareMet:0, animalZukan:{ panda:false, cat:false, bird:false }, visitor:null, visitorRollAt:0
   };
 }
 var S;
@@ -175,6 +179,10 @@ catch(e){ S = freshState(); }
 if (typeof S.zukan !== "object" || !S.zukan) S = freshState();
 if (S.color===undefined) S.color=false;
 if (S.rareMet===undefined) S.rareMet = S.color ? 1 : 0;
+if (!S.animalZukan) S.animalZukan = { panda:false, cat:false, bird:false };
+if (S.visitor===undefined) S.visitor = null;
+if (S.visitorRollAt===undefined) S.visitorRollAt = 0;
+if (S.panda) S.animalZukan.panda = true;
 if (S.fridge===undefined) S.fridge=false;
 if (!Array.isArray(S.diary)) S.diary=[];
 if (S.points===undefined) S.points=0;
@@ -197,9 +205,46 @@ function pushDiary(t){ S.diary.push({ d:dateStr(), t:t }); if (S.diary.length>30
 function isFat(){ return S.stage>=1 && S.weight>=5.5; }
 function dayKey(){ var d=new Date(); return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate(); }
 function seasonKey(){ var m=new Date().getMonth()+1; return (m>=3&&m<=5)?"spring":(m>=6&&m<=8)?"summer":(m>=9&&m<=11)?"autumn":"winter"; }
-function pandaVisible(){ return !!S.panda || (S.wxOn && S.wxKind==="snow" && S.wxDay===dayKey()); }
-function renderPanda(){ var el=$("panda"); if (el) el.style.display = pandaVisible() ? "block" : "none"; }
+function pandaVisible(){ return !!S.panda || visitorKind()==="panda" || (S.wxOn && S.wxKind==="snow" && S.wxDay===dayKey()); }
+function renderPanda(){ var el=$("panda"); var vis = pandaVisible(); if (el) el.style.display = vis ? "block" : "none"; if (vis) meetAnimal("panda"); }
 function unlockPanda(why){ if (S.panda) return; S.panda=true; S.pandaWhy=why; toast("㊙️ ひみつのお客さん！ミニパンダが来たで！"); pushDiary("ミニパンダが遊びに来た！（"+why+"）"); renderPanda(); }
+/* ----------お客さん動物（ランダム来訪）---------- */
+var ANIMALS = {
+  panda: { name:"ミニパンダ", img:"ose-panda.webp" },
+  cat: { name:"猫", img:"ose-cat.webp", lines:["🐱 にゃーん（遊びに来たで）","🐱 ここ、居心地ええなぁ","🐱 ……（じーっと見ている）","🐱 にゃあ！（かまってほしいらしい）","🐱 ゴロゴロ…（ごきげんや）","🐱 おやつ、持ってへん？"] },
+  bird: { name:"小鳥", img:"ose-bird.webp", lines:["🐦 ピヨピヨ♪（窓から見てたで）","🐦 ええ天気やと歌いたくなるわ♪","🐦 チュン！（あいさつしてくれた）","🐦 ……（首をかしげている）","🐦 ピヨ〜♪（ごきげんに歌ってる）"] }
+};
+function visitorKind(){
+  if (S.visitor && S.visitor.until > Date.now()) return S.visitor.kind;
+  return null;
+}
+function meetAnimal(kind){
+  if (!S.animalZukan) S.animalZukan = { panda:false, cat:false, bird:false };
+  if (S.animalZukan[kind]) return;
+  S.animalZukan[kind] = true;
+  toast("🐾 " + ANIMALS[kind].name + "が遊びに来た！どうぶつずかんに記録したで");
+  pushDiary(ANIMALS[kind].name + "が遊びに来た！はじめましてや");
+}
+function maybeSpawnVisitor(){
+  if (S.stage===0 || S.pendingEvo) return;
+  var now = Date.now();
+  if (S.visitor && S.visitor.until > now) return;
+  if (S.visitor) S.visitor = null;
+  if (now - (S.visitorRollAt||0) < 10*60000) return;
+  S.visitorRollAt = now;
+  if (Math.random() >= 0.45) return;
+  var pool = ["cat","bird"];
+  if (!S.panda) pool.push("panda");
+  var kind = pool[Math.floor(Math.random()*pool.length)];
+  S.visitor = { kind:kind, until: now + 10*60000 };
+  meetAnimal(kind);
+}
+function renderVisitors(){
+  var vk = S.stage>=1 ? visitorKind() : null;
+  var ce = $("visitorCat"); if (ce) ce.style.display = vk==="cat" ? "block" : "none";
+  var be = $("visitorBird"); if (be) be.style.display = vk==="bird" ? "block" : "none";
+}
+
 function noteCareDay(){ var t=dayKey(); if (S.streakLast===t) return; var y=new Date(); y.setDate(y.getDate()-1); var yk=y.getFullYear()+"-"+(y.getMonth()+1)+"-"+y.getDate(); S.streak = (S.streakLast===yk) ? (S.streak||0)+1 : 1; S.streakLast=t; if (S.streak>=7) unlockPanda("7日間連続お世話"); }
 function wxKindFrom(code){ if (code===0) return "clear"; if (code<=3) return "cloud"; if (code===45||code===48) return "fog"; if ((code>=71&&code<=77)||code===85||code===86) return "snow"; if (code>=95) return "thunder"; if ((code>=51&&code<=67)||(code>=80&&code<=82)) return "rain"; return "cloud"; }
 function applyWeather(){ var r=$("room"); if (!r) return; r.classList.remove("wx-clear","wx-cloud","wx-rain","wx-snow","wx-thunder","wx-fog"); if (S.wxOn && S.wxKind) r.classList.add("wx-"+S.wxKind); renderPanda(); }
@@ -385,6 +430,7 @@ function tick(){
   S.lastTick = now;
   if (S.stage===0) return;
   if (S.pendingEvo) return;
+  maybeSpawnVisitor();
   var sleeping = S.sleeping || now < S.napUntil;
   if (sleeping){
     S.hunger = clamp(S.hunger - 2*hours);
@@ -468,6 +514,7 @@ function render(){
   var sleeping = S.sleeping || Date.now()<S.napUntil;
   $("pet").src = petImg();
   renderPanda();
+  renderVisitors();
   $("pet").classList.toggle("fat", isFat() && !S.pendingEvo);
   $("pet").classList.toggle("cocoon", !!S.pendingEvo);
   $("pet").classList.toggle("rare", !!S.color && S.stage>=1);
@@ -785,7 +832,7 @@ $("btnStatus").addEventListener("click", function(){
   if (sb) sb.addEventListener("click", function(){
     var zk = S.zukan, gen = S.generation+1;
     var oldName = S.name, oldVar = VARIANT_NAMES[S.variant];
-    var owner = { wxOn:S.wxOn, wxLat:S.wxLat, wxLon:S.wxLon, wxAt:S.wxAt, wxKind:S.wxKind, wxMax:S.wxMax, wxDay:S.wxDay, heatDay:S.heatDay, streak:S.streak, streakLast:S.streakLast, panda:S.panda, pandaWhy:S.pandaWhy, evtFlags:S.evtFlags, rareMet:S.rareMet||0 };
+    var owner = { wxOn:S.wxOn, wxLat:S.wxLat, wxLon:S.wxLon, wxAt:S.wxAt, wxKind:S.wxKind, wxMax:S.wxMax, wxDay:S.wxDay, heatDay:S.heatDay, streak:S.streak, streakLast:S.streakLast, panda:S.panda, pandaWhy:S.pandaWhy, evtFlags:S.evtFlags, rareMet:S.rareMet||0, animalZukan:S.animalZukan };
     var wasGutara = (S.variant === "gutara");
     S = freshState(zk, gen);
     for (var k in owner) S[k] = owner[k];
@@ -816,7 +863,16 @@ $("btnZukan").addEventListener("click", function(){
     var fv=order[j], fgot=S.zukan.finals[fv];
     html += "<div class='zukanCell"+(fgot?"":" locked")+"'><img src='"+IMG.final[fv]+"' alt=''><br>"+(fgot?VARIANT_NAMES[fv]+"型":"？？？")+"</div>";
   }
-  html += "</div>" + (allGot ? "<p style='text-align:center;font-weight:900;color:#e75480;margin-top:8px;'>🏆 コンプリート！全種制覇やで！</p>" : "") + "<p style='font-size:12px;text-align:center;margin-top:8px;color:#a35;'>その姿になった瞬間にカラーになるで。おとな全4種＋最終形態全4種でコンプリート！</p><button class='closeBtn' id='zClose'>とじる</button>";
+  html += "</div>" + (allGot ? "<p style='text-align:center;font-weight:900;color:#e75480;margin-top:8px;'>🏆 コンプリート！全種制覇やで！</p>" : "");
+  var az = S.animalZukan || { panda:false, cat:false, bird:false };
+  var aOrder = ["panda","cat","bird"];
+  var aGot = aOrder.every(function(k){ return az[k]; });
+  html += "<p style='text-align:center;font-weight:900;color:#a35;margin:12px 0 6px;'>🐾 どうぶつずかん（お客さん）</p><div class='zukanGrid'>";
+  for (var a=0;a<aOrder.length;a++){
+    var ak=aOrder[a], agot2=az[ak];
+    html += "<div class='zukanCell"+(agot2?"":" locked")+"'><img src='"+ANIMALS[ak].img+"' alt=''><br>"+(agot2?ANIMALS[ak].name:"？？？")+"</div>";
+  }
+  html += "</div>" + (aGot ? "<p style='text-align:center;font-weight:900;color:#e75480;margin-top:8px;'>🐾 どうぶつ全種と出会えた！</p>" : "") + "<p style='font-size:12px;text-align:center;margin-top:8px;color:#a35;'>その姿になった瞬間にカラーになるで。おとな全4種＋最終形態全4種でコンプリート！</p><button class='closeBtn' id='zClose'>とじる</button>";
   openSheet(html);
   $("zClose").addEventListener("click", closeSheet);
 });
@@ -841,6 +897,8 @@ $("btnDiary").addEventListener("click", function(){
 });
 
 $("panda").addEventListener("click", function(){ if (!pandaVisible()) return; say(pick(["🐼 ……（こっちを見ている）","🐼 きゅーん","🐼 ……（竹がほしい顔をしてる）","🐼 ぱんだ、ぱんだ！"])); });
+$("visitorCat").addEventListener("click", function(){ if (visitorKind()!=="cat") return; SFX.pet(); say(pick(ANIMALS.cat.lines)); });
+$("visitorBird").addEventListener("click", function(){ if (visitorKind()!=="bird") return; SFX.pet(); say(pick(ANIMALS.bird.lines)); });
 function priceOf(it){ return (it.name==="アイス" && S.heatDay===dayKey()) ? Math.floor(it.price/2) : it.price; }
 var SHOP = [
   { ic:"🍮", name:"プリン", price:10, mood:12, hunger:0, weight:0.1, line:"プリンは正義やな" },
@@ -879,7 +937,7 @@ $("btnShop").addEventListener("click", function(){
 
 /* ----------メインループ---------- */
 applyWeather(); checkDateEvents(); fetchWeather();
-tick(); render(); say((S.fridge && S.stage>0) ? "あれ…冷蔵庫に空のプリンカップが落ちてる。まさか夜中に…？" : currentLine()); save();
+tick(); maybeSpawnVisitor(); render(); say((S.fridge && S.stage>0) ? "あれ…冷蔵庫に空のプリンカップが落ちてる。まさか夜中に…？" : currentLine()); save();
 setInterval(function(){ tick(); render(); save(); }, 20000);
 setInterval(function(){ if (!document.hidden) say(currentLine()); }, 45000);
 document.addEventListener("visibilitychange", function(){
