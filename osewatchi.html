@@ -141,7 +141,7 @@
 <script>
 "use strict";
 var KEY = "osewatchi_v1";
-var APP_VERSION = "20251206-3";
+var APP_VERSION = "20251206-4";
 var IMG = {
   egg: "ose-egg.webp",
   baby: { normal:"ose-baby.webp", play:"ose-baby-play.webp", calm:"ose-baby-calm.webp" },
@@ -165,7 +165,7 @@ function freshState(zukan, generation){
     generation:generation||1, zukan:zukan||{ normal:false, genki:false, oshare:false, gutara:false, finals:{ normal:false, genki:false, oshare:false, gutara:false }, babies:{ normal:false, play:false, calm:false } },
     totalCare:0, color:false, fridge:false, diary:[], points:0,
     wxOn:false, wxLat:null, wxLon:null, wxAt:0, wxKind:"", wxMax:null, wxDay:"", heatDay:"",
-    streak:0, streakLast:"", rebelSeen:false, panda:false, pandaWhy:"", evtFlags:{}
+    streak:0, streakLast:"", rebelSeen:false, panda:false, pandaWhy:"", evtFlags:{}, rareMet:0
   };
 }
 var S;
@@ -173,6 +173,7 @@ try { S = JSON.parse(localStorage.getItem(KEY)) || freshState(); }
 catch(e){ S = freshState(); }
 if (typeof S.zukan !== "object" || !S.zukan) S = freshState();
 if (S.color===undefined) S.color=false;
+if (S.rareMet===undefined) S.rareMet = S.color ? 1 : 0;
 if (S.fridge===undefined) S.fridge=false;
 if (!Array.isArray(S.diary)) S.diary=[];
 if (S.points===undefined) S.points=0;
@@ -539,6 +540,7 @@ function hatchName(){
     S.name = v || "おせわっち";
     S.stage = 1; S.stageAt = Date.now(); S.weight = 3.0;
     S.color = Math.random() < 0.08;
+    if (S.color) S.rareMet = (S.rareMet||0) + 1;
     var btR = Math.random();
     S.babyType = btR < 1/3 ? "normal" : (btR < 2/3 ? "play" : "calm");
     if (S.zukan && S.zukan.babies) S.zukan.babies[S.babyType] = true;
@@ -740,6 +742,7 @@ $("btnStatus").addEventListener("click", function(){
     + "<div class='statLine'><span>なまえ</span><span>"+(S.name||"―")+"</span></div>"
     + "<div class='statLine'><span>段階</span><span>"+STAGE_NAMES[S.stage]+(S.stage>=2?"（"+VARIANT_NAMES[S.variant]+"型）":"")+"</span></div>"
     + "<div class='statLine'><span>色</span><span>"+(S.stage>=1 ? (S.color ? "✨ レア色" : "ふつう") : "―")+"</span></div>"
+    + "<div class='statLine'><span>レア色に出会った回数</span><span>"+(S.rareMet||0)+" 回</span></div>"
     + "<div class='statLine'><span>生まれ</span><span>"+(S.stage>=1 ? BABY_TYPES[S.babyType||"normal"].name+"タイプ（好物："+BABY_TYPES[S.babyType||"normal"].fav+"）" : "―")+"</span></div>"
     + "<div class='statLine'><span>年齢</span><span>"+days()+"日目（"+S.generation+"代目）</span></div>"
     + "<div class='statLine'><span>体重</span><span>"+wtxt+"</span></div>"
@@ -781,7 +784,7 @@ $("btnStatus").addEventListener("click", function(){
   if (sb) sb.addEventListener("click", function(){
     var zk = S.zukan, gen = S.generation+1;
     var oldName = S.name, oldVar = VARIANT_NAMES[S.variant];
-    var owner = { wxOn:S.wxOn, wxLat:S.wxLat, wxLon:S.wxLon, wxAt:S.wxAt, wxKind:S.wxKind, wxMax:S.wxMax, wxDay:S.wxDay, heatDay:S.heatDay, streak:S.streak, streakLast:S.streakLast, panda:S.panda, pandaWhy:S.pandaWhy, evtFlags:S.evtFlags };
+    var owner = { wxOn:S.wxOn, wxLat:S.wxLat, wxLon:S.wxLon, wxAt:S.wxAt, wxKind:S.wxKind, wxMax:S.wxMax, wxDay:S.wxDay, heatDay:S.heatDay, streak:S.streak, streakLast:S.streakLast, panda:S.panda, pandaWhy:S.pandaWhy, evtFlags:S.evtFlags, rareMet:S.rareMet||0 };
     var wasGutara = (S.variant === "gutara");
     S = freshState(zk, gen);
     for (var k in owner) S[k] = owner[k];
