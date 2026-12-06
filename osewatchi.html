@@ -141,7 +141,7 @@
 <script>
 "use strict";
 var KEY = "osewatchi_v1";
-var APP_VERSION = "20251206-2";
+var APP_VERSION = "20251206-3";
 var IMG = {
   egg: "ose-egg.webp",
   baby: { normal:"ose-baby.webp", play:"ose-baby-play.webp", calm:"ose-baby-calm.webp" },
@@ -264,6 +264,99 @@ var LINES = {
   rebel: ["やだ！今は食べたくないの！","ふーん、知らなーい","今はそういう気分ちゃうねん"]
 };
 function pick(a){ return a[Math.floor(Math.random()*a.length)]; }
+/* ----------サウンド（Web Audio合成・音声ファイルなし）---------- */
+var SETTINGS_KEY = "osewatchi_settings";
+var settings = { sound:true };
+try { var svSet = JSON.parse(localStorage.getItem(SETTINGS_KEY)); if (svSet && typeof svSet.sound==="boolean") settings.sound = svSet.sound; } catch(e){}
+function saveSettings(){ try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch(e){} }
+var AC = null, masterGain = null, bgmGain = null, sfxGain = null, audioStarted = false;
+function noteHz(m){ return 440 * Math.pow(2, (m-69)/12); }
+function tone(freq, t0, dur, type, vol, dest, slideTo){
+  if (!AC) return;
+  var o = AC.createOscillator(), g = AC.createGain();
+  o.type = type || "square";
+  o.frequency.setValueAtTime(freq, t0);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(vol, t0 + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g); g.connect(dest || sfxGain);
+  o.start(t0); o.stop(t0 + dur + 0.05);
+}
+function sfxPlay(seq, type, vol, step){
+  if (!AC || !settings.sound) return;
+  var t = AC.currentTime + 0.01, st = step || 0.09;
+  for (var i=0;i<seq.length;i++){ if (seq[i]) tone(noteHz(seq[i]), t + i*st, st*1.5, type||"square", vol||0.5); }
+}
+var SFX = {
+  tap: function(){ sfxPlay([88], "square", 0.3, 0.07); },
+  knock: function(){ if (!AC || !settings.sound) return; tone(170, AC.currentTime, 0.07, "square", 0.5, sfxGain); },
+  pet: function(){ sfxPlay([76,81], "square", 0.35, 0.08); },
+  eat: function(){ sfxPlay([64,60,64], "triangle", 0.7, 0.09); },
+  happy: function(){ sfxPlay([72,76,79,84], "square", 0.4, 0.09); },
+  sad: function(){ sfxPlay([67,64], "square", 0.3, 0.16); },
+  coin: function(){ sfxPlay([83,88], "square", 0.4, 0.07); },
+  jackpot: function(){ sfxPlay([72,76,79,84,79,84,88], "square", 0.45, 0.09); },
+  evolve: function(){ sfxPlay([60,64,67,72,76,79,84,88], "square", 0.45, 0.1); },
+  hatch: function(){ sfxPlay([72,79,84], "triangle", 0.7, 0.1); },
+  cure: function(){ sfxPlay([79,84], "sine", 0.55, 0.12); },
+  sleep: function(){ sfxPlay([76,72,69], "sine", 0.45, 0.18); },
+  wake: function(){ sfxPlay([69,72,76], "sine", 0.45, 0.12); },
+  flush: function(){ if (!AC || !settings.sound) return; tone(900, AC.currentTime, 0.25, "sine", 0.35, sfxGain, 200); },
+  spin: function(){ if (!AC || !settings.sound) return; for (var i=0;i<7;i++) tone(1250, AC.currentTime + i*0.09, 0.03, "square", 0.15, sfxGain); }
+};
+var MEL = [
+  72,76,79,76, 81,79,76,72, 74,76,77,76, 74,71,74,0,
+  72,76,79,76, 81,79,76,84, 79,76,74,71, 72,0,0,0,
+  77,81,79,77, 76,74,76,72, 74,76,77,81, 79,76,74,0,
+  72,76,79,76, 81,84,81,79, 76,74,71,74, 72,0,0,0
+];
+var BASSROOTS = [48,53,48,55,48,53,55,48];
+var BGM = { playing:false, step:0, nextTime:0, timer:null };
+function scheduleBgm(){
+  if (!BGM.playing || !AC) return;
+  var stepDur = 60/132/2;
+  while (BGM.nextTime < AC.currentTime + 0.22){
+    var st = BGM.step % 64;
+    var m = MEL[st];
+    if (m) tone(noteHz(m), BGM.nextTime, stepDur*0.92, "square", 0.5, bgmGain);
+    var bar = Math.floor(st/8), pos = st % 8, root = BASSROOTS[bar];
+    if (pos===0 || pos===4) tone(noteHz(root), BGM.nextTime, stepDur*1.8, "triangle", 0.85, bgmGain);
+    if (pos===6) tone(noteHz(root+7), BGM.nextTime, stepDur*0.9, "triangle", 0.6, bgmGain);
+    BGM.nextTime += stepDur;
+    BGM.step++;
+  }
+}
+function startBgm(){
+  if (BGM.playing || !AC) return;
+  BGM.playing = true; BGM.step = 0; BGM.nextTime = AC.currentTime + 0.06;
+  BGM.timer = setInterval(scheduleBgm, 90);
+}
+function stopBgm(){
+  BGM.playing = false;
+  if (BGM.timer){ clearInterval(BGM.timer); BGM.timer = null; }
+}
+function ensureAudio(){
+  if (!settings.sound) return;
+  if (!AC){
+    var Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    AC = new Ctx();
+    masterGain = AC.createGain(); masterGain.gain.value = 0.6; masterGain.connect(AC.destination);
+    bgmGain = AC.createGain(); bgmGain.gain.value = 0.13; bgmGain.connect(masterGain);
+    sfxGain = AC.createGain(); sfxGain.gain.value = 0.5; sfxGain.connect(masterGain);
+  }
+  if (AC.state === "suspended") AC.resume();
+  audioStarted = true;
+  if (!BGM.playing) startBgm();
+}
+function setSound(on){
+  settings.sound = on; saveSettings();
+  if (!on){ stopBgm(); if (AC) AC.suspend(); }
+  else ensureAudio();
+}
+document.addEventListener("pointerdown", ensureAudio);
+
 function currentLine(){
   if (S.pendingEvo) return "ピカピカ光ってる…！タップしてみて！";
   if (S.stage===0) return pick(LINES.egg);
@@ -357,7 +450,7 @@ function revealEvolution(){
     toast("✨ 最終形態に進化したで！");
     say(S.variant==="genki" ? "優勝や！最終形態やで！" : S.variant==="oshare" ? "見て！キラキラの最終形態やで！" : S.variant==="gutara" ? "ふぁ…最終形態や…寝てええ？" : "見て見て！ウェディングドレスやで！");
   }
-  happy(); spawnHearts();
+  happy(); spawnHearts(); SFX.evolve();
   checkEvolution();
 }
 function addGrowth(n){ S.growth += n; checkEvolution(); }
@@ -428,13 +521,13 @@ $("pet").addEventListener("click", function(){
   if (S.stage===0){
     S.hatchTaps++;
     if (S.hatchTaps>=5){ hatchName(); }
-    else { say("コツン…！（あと"+(5-S.hatchTaps)+"回タップで ふ化しそう）"); happy(); }
+    else { SFX.knock(); say("コツン…！（あと"+(5-S.hatchTaps)+"回タップで ふ化しそう）"); happy(); }
     save(); return;
   }
   var sleepingNow = S.sleeping || Date.now()<S.napUntil;
   if (sleepingNow){ say("💭 " + pick(LINES.dream)); return; }
   if (S.fridge){ S.fridge=false; say("あっ…バレた？冷蔵庫のプリン、ワシが食べた"); render(); save(); return; }
-  spawnHearts(); S.mood = clamp(S.mood+2); happy();
+  SFX.pet(); spawnHearts(); S.mood = clamp(S.mood+2); happy();
   say(Math.random()<0.45 ? pick(LINES.pet) : currentLine());
   render(); save();
 });
@@ -450,7 +543,7 @@ function hatchName(){
     S.babyType = btR < 1/3 ? "normal" : (btR < 2/3 ? "play" : "calm");
     if (S.zukan && S.zukan.babies) S.zukan.babies[S.babyType] = true;
     pushDiary("生まれた！名前は「"+S.name+"」。「"+BABY_TYPES[S.babyType].name+"」タイプや。これからよろしくな");
-    closeSheet(); happy();
+    closeSheet(); happy(); SFX.hatch();
     var typeMsg = S.babyType==="play" ? "あそび好きな子みたいやで！" : S.babyType==="calm" ? "おっとりした子みたいやで！" : "";
     if (S.color){ say("「"+S.name+"」やな！…あれ、ワシ、色がみんなと違う？✨レアやで！"); toast("✨ レア色の子が生まれたで！"); }
     else { say("「"+S.name+"」やな！"+typeMsg+"よろしく〜"); toast("🎉 "+S.name+" 誕生！"); }
@@ -470,7 +563,7 @@ $("btnFood").addEventListener("click", function(){
     var wb = S.weight;
     S.hunger=clamp(S.hunger+35); S.weight=Math.round((S.weight+0.2)*10)/10; care(3);
     closeSheet(); happy(); checkFatCross(wb);
-    say(Math.random()<0.5 ? pick(LINES.review) : "もぐもぐ…おいしい！");
+    SFX.eat(); say(Math.random()<0.5 ? pick(LINES.review) : "もぐもぐ…おいしい！");
     render(); save();
   });
   $("fSnack").addEventListener("click", function(){
@@ -478,15 +571,15 @@ $("btnFood").addEventListener("click", function(){
     var wb = S.weight;
     S.hunger=clamp(S.hunger+10); S.mood=clamp(S.mood+8); S.weight=Math.round((S.weight+0.3)*10)/10; care(2);
     closeSheet(); happy(); checkFatCross(wb);
-    say(Math.random()<0.4 ? pick(LINES.review) : "おやつ大好き！");
+    SFX.eat(); say(Math.random()<0.4 ? pick(LINES.review) : "おやつ大好き！");
     render(); save();
   });
 });
 
 $("btnLight").addEventListener("click", function(){
   var awakeNow = !S.sleeping && !(Date.now() < S.napUntil);
-  if (awakeNow){ S.sleeping = true; say("おやすみなさーい…"); toast("💤 寝かせたで"); }
-  else { S.sleeping = false; S.napUntil = 0; say("おはよう！よく寝たわ"); happy(); }
+  if (awakeNow){ S.sleeping = true; SFX.sleep(); say("おやすみなさーい…"); toast("💤 寝かせたで"); }
+  else { S.sleeping = false; S.napUntil = 0; SFX.wake(); say("おはよう！よく寝たわ"); happy(); }
   render(); save();
 });
 
@@ -522,6 +615,7 @@ function openJanken(){
       if (wb>=5.5 && S.weight<5.5){ pushDiary("運動がんばって痩せた！"); setTimeout(function(){ toast("🎉 運動で痩せたで！"); }, 400); }
       S.tendPlay++; care(3);
       closeSheet(); happy();
+      if (res===2) SFX.happy(); else if (res===1) SFX.sad(); else SFX.tap();
       say("わしは"+hands[cpu]+"！"+(res===2?"負けた〜、つよいな！":res===0?"あいこやな！":"わしの勝ちやで！"));
     });
   }
@@ -538,7 +632,7 @@ function openSlot(){
   $("slotClose").addEventListener("click", closeSheet);
   var spinning = false;
   $("slotGo").addEventListener("click", function(){
-    if (spinning) return; spinning = true;
+    if (spinning) return; spinning = true; SFX.spin();
     $("slotGo").disabled = true;
     $("slotMsg").textContent = "まわってるで…";
     var final = [faces[Math.floor(Math.random()*6)], faces[Math.floor(Math.random()*6)], faces[Math.floor(Math.random()*6)]];
@@ -558,6 +652,7 @@ function openSlot(){
       if (final[0]===final[1] && final[1]===final[2]){ pts = final[0]==="⭐" ? 50 : 20; msg = "🎉 3つ揃い！ " + pts + "pt ゲット！"; }
       else if (final[0]===final[1] || final[1]===final[2] || final[0]===final[2]){ pts = 3; msg = "2つ揃い！ 3pt ゲット"; }
       else msg = "残念、揃わへんかった…";
+      if (pts>=20) SFX.jackpot(); else if (pts>0) SFX.coin(); else SFX.sad();
       S.points += pts;
       S.mood = clamp(S.mood + (pts>0 ? 10 : 4));
       S.tendPlay++; care(2);
@@ -596,6 +691,7 @@ function openDirection(){
         if (wb>=5.5 && S.weight<5.5) pushDiary("運動がんばって痩せた！");
         S.tendPlay++; care(3);
         closeSheet(); happy();
+        if (wins>=3) SFX.happy(); else SFX.sad();
         say(wins>=3 ? "すごい！"+wins+"回も当たった！勘がええなぁ" : wins+"回当たりかぁ…次は勝てるで！");
         render(); save();
       } else {
@@ -614,7 +710,7 @@ function openDirection(){
 $("btnMedi").addEventListener("click", function(){
   if (S.sick){
     S.sick=false; S.mood=clamp(S.mood+10); S.tendCare++; care(3); pushDiary("くすり飲んで治った。もう元気や");
-    happy(); say("くすり効いた！元気になったで"); toast("💊 治ったで！");
+    SFX.cure(); happy(); say("くすり効いた！元気になったで"); toast("💊 治ったで！");
   } else { say("今は元気やで、くすりはいらんわ"); }
   render(); save();
 });
@@ -622,7 +718,7 @@ $("btnMedi").addEventListener("click", function(){
 $("btnToilet").addEventListener("click", function(){
   if (S.poop>0){
     S.poop=0; S.mood=clamp(S.mood+3); S.tendCare++; care(2);
-    happy(); say("すっきり！ありがとう");
+    SFX.flush(); happy(); say("すっきり！ありがとう");
   } else { say("トイレはキレイやで"); }
   render(); save();
 });
@@ -631,7 +727,7 @@ $("btnDisc").addEventListener("click", function(){
   if (S.wagamama && S.stage===2 && Math.random()<0.3){ say("やだ！まだ遊びたいの！（反抗期）"); render(); save(); return; }
   if (S.wagamama){
     S.wagamama=false; S.discipline=clamp(S.discipline+10); S.mood=clamp(S.mood-3); S.tendCare++; care(3);
-    say("ごめんなさい…気をつけるわ"); toast("📏 しつけ成功！");
+    SFX.tap(); say("ごめんなさい…気をつけるわ"); toast("📏 しつけ成功！");
   } else {
     S.mood=clamp(S.mood-5); say("えっ、なんもしてへんのに…");
   }
@@ -660,6 +756,7 @@ $("btnStatus").addEventListener("click", function(){
     html += "<button class='bigBtn' id='stSudachi'>🌸 巣立ちさせる</button><p style='font-size:12px;text-align:center;margin-top:6px;color:#a35;'>巣立つと ずかんに記録されて、新しい たまご が来るで</p>";
   }
   html += "<button class='bigBtn' id='stWx'>🌦 天気連動を"+(S.wxOn?"OFF":"ON")+"にする</button>";
+  html += "<button class='bigBtn' id='stSound'>🔊 サウンドを"+(settings.sound?"OFF":"ON")+"にする</button>";
   html += "<button class='closeBtn' id='stReset' style='background:#ffe1e1;color:#a03a3a;'>🗑 はじめからやり直す</button>";
   html += "<button class='closeBtn' id='stClose'>とじる</button>";
   openSheet(html);
@@ -669,6 +766,11 @@ $("btnStatus").addEventListener("click", function(){
     if (!navigator.geolocation){ toast("この端末では位置情報が使えへんわ"); return; }
     toast("位置情報を確認中…");
     navigator.geolocation.getCurrentPosition(function(pos){ S.wxOn=true; S.wxLat=Math.round(pos.coords.latitude*100)/100; S.wxLon=Math.round(pos.coords.longitude*100)/100; S.wxAt=0; save(); closeSheet(); fetchWeather(); toast("天気連動をONにしたで"); }, function(){ toast("位置情報が取れへんかった…"); }, { timeout:10000 });
+  });
+  $("stSound").addEventListener("click", function(){
+    setSound(!settings.sound);
+    closeSheet();
+    toast(settings.sound ? "🔊 サウンドON！次のタップから鳴るで" : "🔇 サウンドOFFにしたで");
   });
   $("stReset").addEventListener("click", function(){
     openSheet("<h2>🗑 ほんまに消す？</h2><p style='text-align:center;font-weight:700;'>今の子の記録も、ずかんも、全部消えて<br>新しい たまご から始まるで。<br>元には戻されへんで。</p><div class='row'><button class='choice' id='rsYes' style='background:#ffe1e1;border-color:#f0b4b4;color:#a03a3a;'>消してやり直す</button><button class='choice' id='rsNo'>やめとく</button></div>");
@@ -684,7 +786,7 @@ $("btnStatus").addEventListener("click", function(){
     S = freshState(zk, gen);
     for (var k in owner) S[k] = owner[k];
     if (wasGutara) unlockPanda("ぐーたら型の巣立ち");
-    closeSheet(); say("……（新しい たまご が届いた）");
+    closeSheet(); SFX.happy(); say("……（新しい たまご が届いた）");
     toast("🌸 "+oldName+"（"+oldVar+"型）が巣立ったで！");
   });
 });
@@ -765,7 +867,7 @@ $("btnShop").addEventListener("click", function(){
     S.mood = clamp(S.mood + it.mood + (isFav ? 8 : 0)); S.hunger = clamp(S.hunger + it.hunger);
     S.weight = Math.round((S.weight + it.weight)*10)/10;
     S.tendCare++; care(2);
-    closeSheet(); happy(); checkFatCross(wb);
+    closeSheet(); happy(); checkFatCross(wb); SFX.coin();
     say(isFav ? "これ、大好きなやつやー！（好物ボーナス）" : it.line);
     render(); save();
   }); }
@@ -776,7 +878,10 @@ applyWeather(); checkDateEvents(); fetchWeather();
 tick(); render(); say((S.fridge && S.stage>0) ? "あれ…冷蔵庫に空のプリンカップが落ちてる。まさか夜中に…？" : currentLine()); save();
 setInterval(function(){ tick(); render(); save(); }, 20000);
 setInterval(function(){ if (!document.hidden) say(currentLine()); }, 45000);
-document.addEventListener("visibilitychange", function(){ if (!document.hidden){ tick(); render(); } });
+document.addEventListener("visibilitychange", function(){
+  if (document.hidden){ if (AC) AC.suspend(); }
+  else { tick(); render(); if (AC && settings.sound && audioStarted) AC.resume(); }
+});
 try {
   var updLast = parseInt(localStorage.getItem("oseUpdAt")||"0",10);
   if (Date.now() - updLast > 600000) {
