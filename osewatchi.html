@@ -173,7 +173,7 @@
 "use strict";
 var KEY = "osewatchi_v1";
 var PHOTO_KEY = "osewatchi_photo_v1";
-var APP_VERSION = "20251207-10";
+var APP_VERSION = "20251207-11";
 var IMG = {
   egg: "ose-egg.webp",
   baby: { normal:"ose-baby.webp", play:"ose-baby-play.webp", calm:"ose-baby-calm.webp" },
@@ -1086,7 +1086,7 @@ $("btnStatus").addEventListener("click", function(){
   var trTotal = (tr.push||0) + (tr.sit||0) + (tr.squat||0);
   html += "<div class='healthBox'><h3>🏃 きょうの運動</h3>"
     + "<div class='statLine'><span>🚶 歩数</span><span>"+(S.stepsToday||0)+" 歩（+"+(S.stepsPts||0)+"pt）</span></div>"
-    + "<div class='hRow'><input type='number' id='inSteps' inputmode='numeric' min='0' max='30000' placeholder='歩数'> <button class='miniBtn' id='btnSteps'>記録</button> <button class='miniBtn' id='btnPaste'>📋 貼り付け</button></div>"
+    + "<div class='hRow'><input type='number' id='inSteps' inputmode='numeric' min='0' max='30000' placeholder='歩数'> <button class='miniBtn' id='btnSteps'>記録</button></div>"
     + "<div class='statLine'><span>💪 筋トレ合計</span><span>"+trTotal+" 回（+"+(S.trainPts||0)+"pt）</span></div>"
     + "<div class='hRow'>腕立て<input type='number' id='inPush' inputmode='numeric' min='0' max='999' value='"+(tr.push||0)+"'> 腹筋<input type='number' id='inSit' inputmode='numeric' min='0' max='999' value='"+(tr.sit||0)+"'> スクワット<input type='number' id='inSquat' inputmode='numeric' min='0' max='999' value='"+(tr.squat||0)+"'></div>"
     + "<div class='hRow'><button class='miniBtn' id='btnTrain'>💪 筋トレを記録</button></div>"
@@ -1121,11 +1121,6 @@ $("btnStatus").addEventListener("click", function(){
   var bph = $("btnPhoto"); if (bph) bph.addEventListener("click", function(){ var fi = $("photoFile"); if (fi) fi.click(); });
   var bpd = $("btnPhotoDel"); if (bpd) bpd.addEventListener("click", function(){ try { localStorage.removeItem(PHOTO_KEY); } catch(e){} renderPhoto(); closeSheet(); toast("写真を外したで"); });
   var bs = $("btnSteps"); if (bs) bs.addEventListener("click", function(){ if (applySteps($("inSteps").value)) closeSheet(); });
-  var bp = $("btnPaste"); if (bp) bp.addEventListener("click", function(){
-    if (navigator.clipboard && navigator.clipboard.readText){
-      navigator.clipboard.readText().then(function(t){ var m = String(t).replace(/[^\d]/g,""); if (m){ if (applySteps(parseInt(m,10))) closeSheet(); } else toast("クリップボードに数字がなかったで"); }, function(){ toast("貼り付けできへんかった…手入力してな"); });
-    } else toast("この環境では貼り付けできへんみたい");
-  });
   var btr = $("btnTrain"); if (btr) btr.addEventListener("click", function(){ applyTrain($("inPush").value, $("inSit").value, $("inSquat").value); closeSheet(); });
   $("stReset").addEventListener("click", function(){
     openSheet("<h2>🗑 ほんまに消す？</h2><p style='text-align:center;font-weight:700;'>今の子の記録も、ずかんも、全部消えて<br>新しい たまご から始まるで。<br>元には戻されへんで。</p><div class='row'><button class='choice' id='rsYes' style='background:#ffe1e1;border-color:#f0b4b4;color:#a03a3a;'>消してやり直す</button><button class='choice' id='rsNo'>やめとく</button></div>");
@@ -1317,7 +1312,6 @@ checkFortuneLink();
 $("photoFile").addEventListener("change", function(){ if (this.files && this.files[0]) setPhotoFromFile(this.files[0]); this.value = ""; closeSheet(); });
 applyWeather(); checkDateEvents(); fetchWeather();
 tick(); maybeSpawnVisitor(); render(); say((S.fridge && S.stage>0) ? "あれ…冷蔵庫に空のプリンカップが落ちてる。まさか夜中に…？" : currentLine()); save();
-try { var qs = new URLSearchParams(location.search || ""); var qSteps = parseInt(qs.get("steps") || "0", 10); if (qSteps > 0) applySteps(qSteps); } catch(e) {}
 setInterval(function(){ tick(); render(); save(); }, 20000);
 setInterval(function(){ if (!document.hidden) say(currentLine()); }, 45000);
 document.addEventListener("visibilitychange", function(){
