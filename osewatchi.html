@@ -163,9 +163,10 @@
   <button id="btnShop"><span class="ic">🛒</span>ショップ</button>
   <button id="btnShare"><span class="ic">📸</span>シェア</button>
   <button id="btnHelp"><span class="ic">❓</span>せつめい</button>
+  <button id="btnBoard"><span class="ic">🌍</span>みんなの記録</button>
 </div>
 
-<footer>お世話をすると成長ポイントが貯まって進化するで。<br>育て方で、こども・おとなの姿が変わるよ。<br>※このアプリはフィクションのお世話ゲームです。データはこの端末の中だけに保存されます。</footer>
+<footer>お世話をすると成長ポイントが貯まって進化するで。<br>育て方で、こども・おとなの姿が変わるよ。<br>※このアプリはフィクションのお世話ゲームです。育成データはこの端末の中だけに保存されます。巣立ち記録を投稿した時だけ、その記録（名前・姿・日数・体重・ひとこと）がサーバーに送られます。</footer>
 
 <div id="overlay"><div id="sheet"></div></div>
 <div id="toast"></div>
@@ -174,7 +175,7 @@
 "use strict";
 var KEY = "osewatchi_v1";
 var PHOTO_KEY = "osewatchi_photo_v1";
-var APP_VERSION = "20251207-13";
+var APP_VERSION = "20251208-1";
 var IMG = {
   egg: "ose-egg.webp",
   baby: { normal:"ose-baby.webp", play:"ose-baby-play.webp", calm:"ose-baby-calm.webp" },
@@ -186,6 +187,43 @@ var BABY_TYPES = { normal:{ name:"ふつう", fav:"プリン" }, play:{ name:"�
 var EVO_TH = { 1:50, 2:160, 3:240 };
 var STAGE_NAMES = ["たまご","赤ちゃん","こども","おとな","最終形態"];
 var VARIANT_NAMES = { normal:"ふつう", genki:"元気", oshare:"おしゃれ", gutara:"ぐーたら", macho:"マッチョ" };
+
+var API_BASE = "https://megantchi-api.vercel.app";
+function escHtml(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]; }); }
+function oseHitokoto(){
+  if (S.fridge) return "よなかに冷蔵庫あけてたの、バレてたみたいやわ";
+  if (S.color) return "レアな色に生まれたの、飼い主さんのおかげやで";
+  if (isFat()) return "おやついっぱいで、幸せ太りしてしもたわ";
+  if ((S.trainDaysLife||0) >= 5 || (S.trainRepsLife||0) >= 300) return "運動いっしょに頑張る飼い主さんやったわ";
+  var tp = S.tendPlay||0, tc = S.tendCare||0, tn = S.tendNeglect||0;
+  if (tp >= 20 && tp >= tc && tp >= tn) return "いっぱい遊んでくれて、ほんま楽しかったわ！";
+  if (tn >= 20 && tn >= tp && tn >= tc) return "だいたい寝てた気がするけど、嫌いやないで";
+  if (tc >= 20 && tc >= tp && tc >= tn) return "お世話上手な飼い主さんやったわ";
+  if ((S.totalCare||0) >= 150) return "さいごまで大事にしてくれて、ありがとう";
+  if ((S.totalCare||0) >= 70) return "ええ飼い主さんやったで、ほんまに";
+  return "まあまあ楽しい毎日やったわ";
+}
+function openBoard(){
+  openSheet("<h2>🌍 みんなの記録</h2><p style='text-align:center;'>📡 読み込み中…</p>");
+  fetch(API_BASE + "/api/records?game=osewatchi")
+    .then(function(r){ return r.json(); })
+    .then(function(j){
+      var html = "<h2>🌍 みんなの記録</h2><p style='text-align:center;font-weight:900;color:#a35;'>世界で巣立った数：" + j.total + "</p>";
+      if (!j.records || !j.records.length) html += "<p style='text-align:center;'>まだ記録がないわ。1人目にならへん？</p>";
+      for (var i=0; i<(j.records||[]).length; i++){
+        var r = j.records[i];
+        var fn = (r.form === "macho") ? "マッチョ" : ((VARIANT_NAMES[r.form]||"？？？") + "型");
+        var dt = r.created_at ? new Date(r.created_at) : null;
+        var ds = dt ? ((dt.getMonth()+1) + "/" + dt.getDate()) : "";
+        html += "<div style='display:flex;gap:10px;align-items:center;background:#fff7fa;border-radius:12px;padding:8px 10px;margin:8px 0;'>"
+          + "<img src='" + (IMG.final[r.form] || IMG.final.normal) + "' style='width:52px;height:52px;object-fit:contain;' alt=''>"
+          + "<div style='flex:1;font-size:13px;line-height:1.55;'><b>" + escHtml(r.name) + "</b>（" + fn + "）・" + r.gen + "代目<br>"
+          + r.days + "日間 ・ " + Number(r.weight).toFixed(1) + "kg ・ " + ds + "<br>💬「" + escHtml(r.comment) + "」</div></div>";
+      }
+      openSheet(html);
+    })
+    .catch(function(){ openSheet("<h2>🌍 みんなの記録</h2><p style='text-align:center;'>⚠️ つうしんできませんでした。<br>電波のいいところで もう一度開いてな。</p>"); });
+}
 
 function freshState(zukan, generation){
   return {
@@ -836,7 +874,7 @@ function openHelp(){
     + "<h3 style='color:#e75480;font-size:15px;margin:12px 0 4px;'>ステータス画面の連動</h3>"
     + "<p style='font-size:13px;line-height:1.7;'>🏃 運動 … 歩数と筋トレ（腕立て・腹筋・スクワット）を記録するとポイントが入る<br>🔮 占い … 「占いへ行く」から占いアプリで占うと、星の数だけポイントが入る<br>🌦 天気 … ONにすると部屋の窓が本当の天気と連動する（任意）<br>🖼 写真 … 好きな写真を部屋の壁に飾れる</p>"
     + "<h3 style='color:#e75480;font-size:15px;margin:12px 0 4px;'>巣立ち</h3>"
-    + "<p style='font-size:13px;line-height:1.7;'>最後まで育つと「巣立ち」ができる。ずかんや集めたグッズは引き継いで、新しい たまご からまた育てられるで。</p>"
+    + "<p style='font-size:13px;line-height:1.7;'>最後まで育つと「巣立ち」ができる。ずかんや集めたグッズは引き継いで、新しい たまご からまた育てられるで。巣立ちの時は「🌍 みんなの記録」に、その子の記録と飼い主へのひとことを残せる（任意）。世界のプレイヤーの記録は、メイン画面の「🌍 みんなの記録」から見られるで。</p>"
     + "<h3 style='color:#e75480;font-size:15px;margin:12px 0 4px;'>データについて</h3>"
     + "<p style='font-size:13px;line-height:1.7;'>データはこの端末の中だけに保存されるで。Safariとホーム画面アプリではデータが別々になるから、育てる場所はどっちかに決めるのがおすすめ。はじめからやり直したい時は、ステータスの一番下のボタンから。</p>"
     + "<button class='closeBtn' id='helpClose'>とじる</button>";
@@ -1153,6 +1191,24 @@ $("btnStatus").addEventListener("click", function(){
   });
   var sb = $("stSudachi");
   if (sb) sb.addEventListener("click", function(){
+    var grad = { name:S.name, form:(S.finalKind||S.variant), gen:S.generation, days:Math.max(1, days()), weight:Math.round(S.weight*10)/10, comment:oseHitokoto() };
+    var formName = (grad.form === "macho") ? "マッチョ" : (VARIANT_NAMES[grad.form] + "型");
+    var html = "<h2>🌸 巣立ち</h2>"
+      + "<div style='text-align:center;'><img src='" + petImg() + "' style='height:170px;object-fit:contain;' alt=''></div>"
+      + "<p style='text-align:center;font-weight:900;margin:6px 0;'>" + escHtml(grad.name) + "（" + formName + "）・" + grad.gen + "代目<br>" + grad.days + "日間 ・ " + grad.weight.toFixed(1) + "kg</p>"
+      + "<div style='background:#fff0f5;border-radius:12px;padding:10px 12px;font-weight:700;line-height:1.6;'>💬「" + grad.comment + "」</div>"
+      + "<button class='bigBtn' id='fwPost' style='margin-top:12px;'>🌍 みんなの記録に残す</button>"
+      + "<button class='bigBtn' id='fwGo' style='margin-top:8px;background:#fff;color:#a35;'>🌸 巣立っていく</button>"
+      + "<p style='font-size:12px;text-align:center;margin-top:6px;color:#a35;'>記録に残すのは任意やで。残さなくても巣立ちはできるよ</p>";
+    openSheet(html);
+    $("fwPost").addEventListener("click", function(){
+      var btn = this; btn.disabled = true; btn.textContent = "📡 送信中…";
+      fetch(API_BASE + "/api/records", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ game:"osewatchi", name:grad.name, form:grad.form, gen:grad.gen, days:grad.days, weight:grad.weight, comment:grad.comment }) })
+        .then(function(r){ return r.json(); })
+        .then(function(j){ if (j && j.ok){ btn.textContent = "✅ 記録したで！（世界で " + j.total + " 人目）"; toast("🌍 みんなの記録に残したで！"); } else { btn.disabled = false; btn.textContent = "🌍 みんなの記録に残す"; toast("⚠️ 記録できひんかった…通信を確かめてな"); } })
+        .catch(function(){ btn.disabled = false; btn.textContent = "🌍 みんなの記録に残す"; toast("⚠️ 記録できひんかった…通信を確かめてな"); });
+    });
+    $("fwGo").addEventListener("click", function(){
     var zk = S.zukan, gen = S.generation+1;
     var oldName = S.name, oldVar = VARIANT_NAMES[S.variant];
     var owner = { wxOn:S.wxOn, wxLat:S.wxLat, wxLon:S.wxLon, wxAt:S.wxAt, wxKind:S.wxKind, wxMax:S.wxMax, wxDay:S.wxDay, heatDay:S.heatDay, streak:S.streak, streakLast:S.streakLast, panda:S.panda, pandaWhy:S.pandaWhy, evtFlags:S.evtFlags, rareMet:S.rareMet||0, animalZukan:S.animalZukan, items:S.items, healthDay:S.healthDay||"", stepsToday:S.stepsToday||0, stepsPts:S.stepsPts||0, walkDone:!!S.walkDone, train:S.train||{push:0,sit:0,squat:0}, trainPts:S.trainPts||0, trainSlim:S.trainSlim||0, trainDone:!!S.trainDone, trainFull:!!S.trainFull, trainStreak:S.trainStreak||0, trainLast:S.trainLast||"", fortuneDay:S.fortuneDay||"" };
@@ -1162,6 +1218,7 @@ $("btnStatus").addEventListener("click", function(){
     if (wasGutara) unlockPanda("ぐーたら型の巣立ち");
     closeSheet(); SFX.happy(); say("……（新しい たまご が届いた）");
     toast("🌸 "+oldName+"（"+oldVar+"型）が巣立ったで！");
+    });
   });
 });
 
@@ -1302,6 +1359,7 @@ var SHOP = [
   { ic:"👑", name:"高級プリン", price:50, mood:35, hunger:5, weight:0.1, line:"これは…高級な味がする…！" }
 ];
 $("btnShare").addEventListener("click", function(){ shareCard(); });
+$("btnBoard").addEventListener("click", function(){ openBoard(); });
 $("btnShop").addEventListener("click", function(){
   if (S.stage===0){ toast("まだ たまご やで"); return; }
   if (S.sleeping || Date.now()<S.napUntil){ toast("💤 寝てる間は買えへんわ"); return; }
