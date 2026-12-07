@@ -150,7 +150,7 @@
 "use strict";
 var KEY = "megantchi_v1";
 var SETTINGS_KEY = "megantchi_settings";
-var APP_VERSION = "20251208-5";
+var APP_VERSION = "20251208-6";
 var API_BASE = "https://megantchi-api.vercel.app";
 var IMG = {
   egg: "meg-egg.webp",
@@ -636,39 +636,48 @@ function fmtDate(iso){
   if (isNaN(d.getTime())) return "";
   return (d.getMonth()+1) + "/" + d.getDate();
 }
+var boardCache = null;
 function openBoard(){
-  openSheet("<h2>🌍 みんなの記録</h2><div id='boardBody'><p style='text-align:center;font-weight:700;padding:16px 0;'>読み込み中やで…📡</p></div><button class='closeBtn' id='bClose'>とじる</button>");
+  openSheet("<h2>🌍 みんなの記録</h2><div id='boardHead'></div><div id='boardBody'><p style='text-align:center;font-weight:700;padding:16px 0;'>読み込み中やで…📡</p></div><button class='closeBtn' id='bClose'>とじる</button>");
   $("bClose").addEventListener("click", closeSheet);
+  renderBoardHead();
   fetch(API_BASE + "/api/records").then(function(r){
     if (!r.ok) throw new Error("http " + r.status);
     return r.json();
   }).then(function(j){
-    var body = $("boardBody");
-    if (!body) return;
-    var recs = (j && Array.isArray(j.records)) ? j.records : [];
-    var html = "<p style='text-align:center;font-weight:900;color:#b84a2b;font-size:16px;margin:4px 0 8px;'>世界で巣立った数：" + (j && typeof j.total==="number" ? j.total : recs.length) + "</p>";
-    if (!recs.length){
-      html += "<p style='text-align:center;font-weight:700;padding:10px 0;'>まだ記録がないわ。第一号になってみる？</p>";
-    } else {
-      for (var i=0;i<recs.length;i++){
-        var r = recs[i];
-        var img = IMG.final[r.form] || IMG.final.salaryman;
-        var fname = FINAL_NAMES[r.form] || "？？？";
-        html += "<div class='boardRow'><img src='" + img + "' alt=''><div>"
-          + "<div class='bName'>" + esc(r.name) + " <span class='bMeta'>" + esc(r.gen) + "代目</span></div>"
-          + "<div class='bMeta'>" + fname + " ・ 育てた日数 " + esc(r.days) + "日 ・ " + (Math.round((Number(r.weight)||0)*10)/10) + "kg ・ " + fmtDate(r.created_at) + "</div>"
-          + "<div class='bCom'>「" + esc(r.comment) + "」</div>"
-          + "<div class='bActs'><button class='miniBtn' data-like='" + r.id + "'>👍 <span data-likecount='" + r.id + "'>" + (r.likes||0) + "</span></button>"
-          + "<button class='miniBtn' data-com='" + r.id + "' data-comname='" + esc(r.name) + "'>💬 コメント (" + (r.comment_count||0) + ")</button></div>"
-          + "</div></div>";
-      }
-    }
-    body.innerHTML = html;
-    wireBoardButtons(body);
+    boardCache = j;
+    renderBoardList();
   }).catch(function(){
     var body = $("boardBody");
     if (body) body.innerHTML = "<p style='text-align:center;font-weight:700;padding:16px 0;'>📡 つながらへんかった…<br>電波のええとこでもう一回試してみてな</p>";
   });
+}
+function renderBoardList(){
+  var body = $("boardBody");
+  if (!body) return;
+  var j = boardCache || {};
+  var recs = Array.isArray(j.records) ? j.records : [];
+  var html = "<p style='text-align:center;font-weight:900;color:#b84a2b;font-size:16px;margin:4px 0 8px;'>世界で巣立った数：" + (typeof j.total==="number" ? j.total : recs.length) + "</p>";
+  if (!recs.length){
+    html += "<p style='text-align:center;font-weight:700;padding:10px 0;'>まだ記録がないわ。第一号になってみる？</p>";
+  } else {
+    for (var i=0;i<recs.length;i++){
+      var r = recs[i];
+      var img = IMG.final[r.form] || IMG.final.salaryman;
+      var fname = FINAL_NAMES[r.form] || "？？？";
+      html += "<div class='boardRow'><img src='" + img + "' alt=''><div>"
+        + "<div class='bName'>" + esc(r.name) + " <span class='bMeta'>" + esc(r.gen) + "代目</span></div>"
+        + "<div class='bMeta'>" + fname + " ・ 育てた日数 " + esc(r.days) + "日 ・ " + (Math.round((Number(r.weight)||0)*10)/10) + "kg ・ " + fmtDate(r.created_at) + "</div>"
+        + "<div class='bCom'>「" + esc(r.comment) + "」</div>"
+        + "<div class='bActs'><button class='miniBtn' data-like='" + r.id + "'>👍 <span data-likecount='" + r.id + "'>" + (r.likes||0) + "</span></button>"
+        + "<button class='miniBtn' data-com='" + r.id + "' data-comname='" + esc(r.name) + "'>💬 コメント (" + (r.comment_count||0) + ")</button>"
+        + (canDel(MYREC_KEY, r.id) ? "<button class='miniBtn' data-del='" + r.id + "'>🗑 削除</button>" : "")
+        + "</div>"
+        + "</div></div>";
+    }
+  }
+  body.innerHTML = html;
+  wireBoardButtons(body);
 }
 
 /* ----------いいね・コメント---------- */
@@ -680,6 +689,112 @@ function setLiked(id, on){
   if (on && i < 0) a.push(id);
   if (!on && i >= 0) a.splice(i, 1);
   try { localStorage.setItem(LIKES_KEY, JSON.stringify(a)); } catch(e){}
+}
+/* ----------削除（本人・管理）---------- */
+var MYREC_KEY = "megantchi_myrecords";
+var MYCOM_KEY = "megantchi_mycomments";
+var ADMIN_LS = "megaboard_admin_key";
+var adm = { active: true, form: false };
+var comCtx = { id: null, name: "" };
+var comRefreshFn = null;
+function tokMap(key){ try { return JSON.parse(localStorage.getItem(key)) || {}; } catch(e){ return {}; } }
+function saveTok(key, id, tok){ if (id == null || !tok) return; var m = tokMap(key); m[id] = tok; try { localStorage.setItem(key, JSON.stringify(m)); } catch(e){} }
+function dropTok(key, id){ var m = tokMap(key); if (id in m){ delete m[id]; try { localStorage.setItem(key, JSON.stringify(m)); } catch(e){} } }
+function myTok(key, id){ return tokMap(key)[id] || null; }
+function adminKey(){ try { return localStorage.getItem(ADMIN_LS) || ""; } catch(e){ return ""; } }
+function adminMode(){ return adm.active && !!adminKey(); }
+function canDel(key, id){ return adminMode() || !!myTok(key, id); }
+function authFields(key, id){ if (adminMode()) return { admin: adminKey() }; return { token: myTok(key, id) }; }
+function adminAuthFail(){
+  try { localStorage.removeItem(ADMIN_LS); } catch(e){}
+  adm.active = false; adm.form = false;
+  toast("⚠️ 合言葉が違うみたいやで");
+}
+function armDelete(btn, exec){
+  if (btn.getAttribute("data-armed") === "1"){
+    btn.disabled = true;
+    btn.textContent = "📡 削除中…";
+    exec();
+    return;
+  }
+  btn.setAttribute("data-armed", "1");
+  var orig = btn.textContent;
+  btn.textContent = "ほんまに消す？";
+  btn.classList.add("liked");
+  setTimeout(function(){
+    btn.setAttribute("data-armed", "0");
+    if (!btn.disabled){ btn.textContent = orig; btn.classList.remove("liked"); }
+  }, 3000);
+}
+function renderBoardHead(){
+  var head = $("boardHead");
+  if (!head) return;
+  var html = "";
+  if (adm.form){
+    html = "<div style='margin-bottom:8px;'><input type='password' id='admKeyInput' class='comInput' placeholder='合言葉' style='margin-top:0;'>"
+      + "<div style='margin-top:6px;display:flex;gap:8px;justify-content:center;'><button class='miniBtn' id='admOk'>決定</button><button class='miniBtn' id='admCancel'>やめる</button></div></div>";
+  } else if (adminKey()){
+    html = "<div style='text-align:center;margin-bottom:8px;'><button class='miniBtn' id='admToggle'>" + (adm.active ? "🔓 管理中" : "🔑 管理") + "</button> <button class='miniBtn' id='admForget'>合言葉を忘れる</button></div>";
+  } else {
+    html = "<div style='text-align:center;margin-bottom:8px;'><button class='miniBtn' id='admToggle'>🔑 管理</button></div>";
+  }
+  head.innerHTML = html;
+  var t = $("admToggle");
+  if (t) t.addEventListener("click", function(){
+    if (!adminKey()){ adm.form = true; renderBoardHead(); var inp = $("admKeyInput"); if (inp && inp.focus) inp.focus(); }
+    else { adm.active = !adm.active; renderBoardHead(); renderBoardList(); }
+  });
+  var f = $("admForget");
+  if (f) f.addEventListener("click", function(){
+    try { localStorage.removeItem(ADMIN_LS); } catch(e){}
+    adm.active = false; adm.form = false;
+    renderBoardHead(); renderBoardList();
+    toast("合言葉を忘れたで");
+  });
+  var okb = $("admOk");
+  if (okb) okb.addEventListener("click", function(){
+    var v = ($("admKeyInput").value || "").trim();
+    if (!v){ toast("合言葉を入れてな"); return; }
+    try { localStorage.setItem(ADMIN_LS, v); } catch(e){}
+    adm.form = false; adm.active = true;
+    renderBoardHead(); renderBoardList();
+    toast("🔓 管理モードやで");
+  });
+  var ca = $("admCancel");
+  if (ca) ca.addEventListener("click", function(){ adm.form = false; renderBoardHead(); });
+}
+function wireCommentDeletes(root, recordId){
+  var dels = root.querySelectorAll("[data-cdel]");
+  for (var i=0;i<dels.length;i++){
+    (function(btn){
+      var cid = parseInt(btn.getAttribute("data-cdel"), 10);
+      btn.addEventListener("click", function(){
+        armDelete(btn, function(){
+          var payload = { action: "delete", id: cid };
+          var af = authFields(MYCOM_KEY, cid); if (af.admin) payload.admin = af.admin; else payload.token = af.token;
+          fetch(API_BASE + "/api/comments", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify(payload) })
+            .then(function(r){ return r.json().then(function(j){ return { okHttp: r.ok, status: r.status, j: j }; }); })
+            .then(function(x){
+              if (x.okHttp && x.j && x.j.ok){
+                dropTok(MYCOM_KEY, cid);
+                toast("🗑 コメントを削除したで");
+                if (comRefreshFn) comRefreshFn();
+              } else if (x.status === 403){
+                adminAuthFail();
+                if (comCtx.id != null) openComments(comCtx.id, comCtx.name);
+              } else {
+                btn.disabled = false; btn.setAttribute("data-armed","0"); btn.textContent = "🗑 削除"; btn.classList.remove("liked");
+                toast("⚠️ 削除できひんかった…");
+              }
+            })
+            .catch(function(){
+              btn.disabled = false; btn.setAttribute("data-armed","0"); btn.textContent = "🗑 削除"; btn.classList.remove("liked");
+              toast("⚠️ 削除できひんかった…通信を確かめてな");
+            });
+        });
+      });
+    })(dels[i]);
+  }
 }
 function wireBoardButtons(root){
   var likes = root.querySelectorAll("[data-like]");
@@ -714,8 +829,43 @@ function wireBoardButtons(root){
       });
     })(coms[j]);
   }
+  var dels = root.querySelectorAll("[data-del]");
+  for (var k=0;k<dels.length;k++){
+    (function(btn){
+      var id = parseInt(btn.getAttribute("data-del"), 10);
+      btn.addEventListener("click", function(){
+        armDelete(btn, function(){
+          var payload = { action: "delete", game: "megantchi", id: id };
+          var af = authFields(MYREC_KEY, id); if (af.admin) payload.admin = af.admin; else payload.token = af.token;
+          fetch(API_BASE + "/api/records", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify(payload) })
+            .then(function(r){ return r.json().then(function(j){ return { okHttp: r.ok, status: r.status, j: j }; }); })
+            .then(function(x){
+              if (x.okHttp && x.j && x.j.ok){
+                dropTok(MYREC_KEY, id);
+                if (boardCache && Array.isArray(boardCache.records)){
+                  boardCache.records = boardCache.records.filter(function(rr){ return rr.id !== id; });
+                  if (typeof boardCache.total === "number") boardCache.total = Math.max(0, boardCache.total - 1);
+                }
+                toast("🗑 削除したで");
+                renderBoardHead(); renderBoardList();
+              } else if (x.status === 403){
+                adminAuthFail(); renderBoardHead(); renderBoardList();
+              } else {
+                btn.disabled = false; btn.setAttribute("data-armed","0"); btn.textContent = "🗑 削除"; btn.classList.remove("liked");
+                toast("⚠️ 削除できひんかった…");
+              }
+            })
+            .catch(function(){
+              btn.disabled = false; btn.setAttribute("data-armed","0"); btn.textContent = "🗑 削除"; btn.classList.remove("liked");
+              toast("⚠️ 削除できひんかった…通信を確かめてな");
+            });
+        });
+      });
+    })(dels[k]);
+  }
 }
 function openComments(recordId, petName){
+  comCtx = { id: recordId, name: petName };
   openSheet("<h2>💬 コメント</h2><p style='text-align:center;font-weight:900;color:#b84a2b;'>" + esc(petName) + " へのコメント</p>"
     + "<div id='comList'><p style='text-align:center;font-weight:700;padding:12px 0;'>読み込み中やで…📡</p></div>"
     + "<input type='text' id='comName' class='comInput' maxlength='20' placeholder='なまえ（20字まで）'>"
@@ -731,14 +881,21 @@ function openComments(recordId, petName){
     var html = "";
     for (var i=0;i<list.length;i++){
       var c = list[i];
-      html += "<div class='cRow'><span class='cName'>" + esc(c.name) + "</span> <span class='cDate'>" + fmtDate(c.created_at) + "</span><div class='cBody'>" + esc(c.body) + "</div></div>";
+      html += "<div class='cRow'><span class='cName'>" + esc(c.name) + "</span> <span class='cDate'>" + fmtDate(c.created_at) + "</span><div class='cBody'>" + esc(c.body) + "</div>"
+        + (canDel(MYCOM_KEY, c.id) ? "<div style='margin-top:4px;'><button class='miniBtn' data-cdel='" + c.id + "'>🗑 削除</button></div>" : "")
+        + "</div>";
     }
     el.innerHTML = html;
+    wireCommentDeletes(el, recordId);
   }
-  fetch(API_BASE + "/api/comments?record_id=" + recordId)
-    .then(function(r){ return r.json(); })
-    .then(function(j){ renderList(j && j.comments); })
-    .catch(function(){ var el = $("comList"); if (el) el.innerHTML = "<p style='text-align:center;font-weight:700;padding:12px 0;'>📡 つながらへんかった…</p>"; });
+  function loadComments(){
+    fetch(API_BASE + "/api/comments?record_id=" + recordId)
+      .then(function(r){ return r.json(); })
+      .then(function(j){ renderList(j && j.comments); })
+      .catch(function(){ var el = $("comList"); if (el) el.innerHTML = "<p style='text-align:center;font-weight:700;padding:12px 0;'>📡 つながらへんかった…</p>"; });
+  }
+  comRefreshFn = loadComments;
+  loadComments();
   $("comSend").addEventListener("click", function(){
     var body = $("comBody").value.trim();
     if (!body){ toast("コメントを書いてな"); return; }
@@ -747,7 +904,7 @@ function openComments(recordId, petName){
       .then(function(r){ return r.json().then(function(j){ return { okHttp: r.ok, j: j }; }); })
       .then(function(x){
         btn.disabled = false; btn.textContent = "💬 投稿する";
-        if (x.okHttp && x.j && x.j.ok){ $("comBody").value = ""; renderList(x.j.comments); toast("💬 コメントしたで！"); }
+        if (x.okHttp && x.j && x.j.ok){ if (x.j.commentId && x.j.delToken) saveTok(MYCOM_KEY, x.j.commentId, x.j.delToken); $("comBody").value = ""; renderList(x.j.comments); toast("💬 コメントしたで！"); }
         else if (x.j && x.j.error === "url not allowed"){ toast("⚠️ URL入りのコメントは投稿できひんねん"); }
         else { toast("⚠️ 投稿できひんかった…"); }
       })
@@ -1081,6 +1238,7 @@ function openFarewell(){
       if (!r.ok) throw new Error("http " + r.status);
       return r.json();
     }).then(function(j){
+      if (j && j.id && j.delToken) saveTok(MYREC_KEY, j.id, j.delToken);
       S.boardPosted = true; save();
       var res = $("frResult");
       if (res) res.innerHTML = "<p style='text-align:center;font-weight:900;color:#b84a2b;margin-top:10px;'>🌍 みんなの記録に残したで！ありがとう！<br>世界で巣立った数：" + (j && typeof j.total==="number" ? j.total : "？") + "</p>";
