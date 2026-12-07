@@ -38,6 +38,8 @@
   #panda { position:absolute; left:14px; bottom:44px; width:86px; display:none; animation:bob 3.2s ease-in-out infinite; cursor:pointer; z-index:3; }
   #visitorCat { position:absolute; right:16px; bottom:42px; width:84px; display:none; animation:bob 2.8s ease-in-out infinite; cursor:pointer; z-index:3; }
   #visitorBird { position:absolute; left:102px; top:4px; width:58px; display:none; animation:bob 2.2s ease-in-out infinite; cursor:pointer; z-index:3; }
+  #decorRow { position:absolute; left:4px; right:4px; bottom:136px; display:flex; justify-content:space-evenly; align-items:flex-end; z-index:1; pointer-events:none; }
+  #decorRow img { height:38px; filter:drop-shadow(0 2px 2px rgba(0,0,0,.15)); }
   @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-4px)} 75%{transform:translateX(4px)} }
   #pet.shake { animation:shake .18s ease-in-out 8; }
   #bubble { position:absolute; top:16px; right:14px; max-width:56%; background:#fff; border-radius:14px; padding:8px 11px; font-size:14px; font-weight:700; line-height:1.45; box-shadow:0 2px 6px rgba(0,0,0,.15); z-index:5; }
@@ -109,6 +111,7 @@
   <img id="panda" src="ose-panda.webp" alt="">
   <img id="visitorCat" src="ose-cat.webp" alt="">
   <img id="visitorBird" src="ose-bird.webp" alt="">
+  <div id="decorRow"></div>
   <div id="cupBadge">🍮</div>
   <div id="bubble">……</div>
   <div id="petWrap">
@@ -146,7 +149,7 @@
 <script>
 "use strict";
 var KEY = "osewatchi_v1";
-var APP_VERSION = "20251207-1";
+var APP_VERSION = "20251207-2";
 var IMG = {
   egg: "ose-egg.webp",
   baby: { normal:"ose-baby.webp", play:"ose-baby-play.webp", calm:"ose-baby-calm.webp" },
@@ -170,7 +173,7 @@ function freshState(zukan, generation){
     generation:generation||1, zukan:zukan||{ normal:false, genki:false, oshare:false, gutara:false, finals:{ normal:false, genki:false, oshare:false, gutara:false }, babies:{ normal:false, play:false, calm:false } },
     totalCare:0, color:false, fridge:false, diary:[], points:0,
     wxOn:false, wxLat:null, wxLon:null, wxAt:0, wxKind:"", wxMax:null, wxDay:"", heatDay:"",
-    streak:0, streakLast:"", rebelSeen:false, panda:false, pandaWhy:"", evtFlags:{}, rareMet:0, animalZukan:{ panda:false, cat:false, bird:false }, visitor:null, visitorRollAt:0
+    streak:0, streakLast:"", rebelSeen:false, panda:false, pandaWhy:"", evtFlags:{}, rareMet:0, animalZukan:{ panda:false, cat:false, bird:false }, visitor:null, visitorRollAt:0, items:{}
   };
 }
 var S;
@@ -183,6 +186,7 @@ if (!S.animalZukan) S.animalZukan = { panda:false, cat:false, bird:false };
 if (S.visitor===undefined) S.visitor = null;
 if (S.visitorRollAt===undefined) S.visitorRollAt = 0;
 if (S.panda) S.animalZukan.panda = true;
+if (!S.items) S.items = {};
 if (S.fridge===undefined) S.fridge=false;
 if (!Array.isArray(S.diary)) S.diary=[];
 if (S.points===undefined) S.points=0;
@@ -515,6 +519,7 @@ function render(){
   $("pet").src = petImg();
   renderPanda();
   renderVisitors();
+  renderDecor();
   $("pet").classList.toggle("fat", isFat() && !S.pendingEvo);
   $("pet").classList.toggle("cocoon", !!S.pendingEvo);
   $("pet").classList.toggle("rare", !!S.color && S.stage>=1);
@@ -613,7 +618,7 @@ $("btnFood").addEventListener("click", function(){
     var wb = S.weight;
     S.hunger=clamp(S.hunger+35); S.weight=Math.round((S.weight+0.2)*10)/10; care(3);
     closeSheet(); happy(); checkFatCross(wb);
-    SFX.eat(); say(Math.random()<0.5 ? pick(LINES.review) : "もぐもぐ…おいしい！");
+    S.points += 2; SFX.eat(); say(Math.random()<0.5 ? pick(LINES.review) : "もぐもぐ…おいしい！");
     render(); save();
   });
   $("fSnack").addEventListener("click", function(){
@@ -621,7 +626,7 @@ $("btnFood").addEventListener("click", function(){
     var wb = S.weight;
     S.hunger=clamp(S.hunger+10); S.mood=clamp(S.mood+8); S.weight=Math.round((S.weight+0.3)*10)/10; care(2);
     closeSheet(); happy(); checkFatCross(wb);
-    SFX.eat(); say(Math.random()<0.4 ? pick(LINES.review) : "おやつ大好き！");
+    S.points += 1; SFX.eat(); say(Math.random()<0.4 ? pick(LINES.review) : "おやつ大好き！");
     render(); save();
   });
 });
@@ -666,6 +671,7 @@ function openJanken(){
       S.tendPlay++; care(3);
       closeSheet(); happy();
       if (res===2) SFX.happy(); else if (res===1) SFX.sad(); else SFX.tap();
+      if (res===2) S.points += 3;
       say("わしは"+hands[cpu]+"！"+(res===2?"負けた〜、つよいな！":res===0?"あいこやな！":"わしの勝ちやで！"));
     });
   }
@@ -742,6 +748,7 @@ function openDirection(){
         S.tendPlay++; care(3);
         closeSheet(); happy();
         if (wins>=3) SFX.happy(); else SFX.sad();
+        if (wins>=3) S.points += 3;
         say(wins>=3 ? "すごい！"+wins+"回も当たった！勘がええなぁ" : wins+"回当たりかぁ…次は勝てるで！");
         render(); save();
       } else {
@@ -760,14 +767,14 @@ function openDirection(){
 $("btnMedi").addEventListener("click", function(){
   if (S.sick){
     S.sick=false; S.mood=clamp(S.mood+10); S.tendCare++; care(3); pushDiary("くすり飲んで治った。もう元気や");
-    SFX.cure(); happy(); say("くすり効いた！元気になったで"); toast("💊 治ったで！");
+    S.points += 2; SFX.cure(); happy(); say("くすり効いた！元気になったで"); toast("💊 治ったで！");
   } else { say("今は元気やで、くすりはいらんわ"); }
   render(); save();
 });
 
 $("btnToilet").addEventListener("click", function(){
   if (S.poop>0){
-    S.poop=0; S.mood=clamp(S.mood+3); S.tendCare++; care(2);
+    S.poop=0; S.mood=clamp(S.mood+3); S.tendCare++; care(2); S.points += 2;
     SFX.flush(); happy(); say("すっきり！ありがとう");
   } else { say("トイレはキレイやで"); }
   render(); save();
@@ -777,7 +784,7 @@ $("btnDisc").addEventListener("click", function(){
   if (S.wagamama && S.stage===2 && Math.random()<0.3){ say("やだ！まだ遊びたいの！（反抗期）"); render(); save(); return; }
   if (S.wagamama){
     S.wagamama=false; S.discipline=clamp(S.discipline+10); S.mood=clamp(S.mood-3); S.tendCare++; care(3);
-    SFX.tap(); say("ごめんなさい…気をつけるわ"); toast("📏 しつけ成功！");
+    S.points += 3; SFX.tap(); say("ごめんなさい…気をつけるわ"); toast("📏 しつけ成功！");
   } else {
     S.mood=clamp(S.mood-5); say("えっ、なんもしてへんのに…");
   }
@@ -832,7 +839,7 @@ $("btnStatus").addEventListener("click", function(){
   if (sb) sb.addEventListener("click", function(){
     var zk = S.zukan, gen = S.generation+1;
     var oldName = S.name, oldVar = VARIANT_NAMES[S.variant];
-    var owner = { wxOn:S.wxOn, wxLat:S.wxLat, wxLon:S.wxLon, wxAt:S.wxAt, wxKind:S.wxKind, wxMax:S.wxMax, wxDay:S.wxDay, heatDay:S.heatDay, streak:S.streak, streakLast:S.streakLast, panda:S.panda, pandaWhy:S.pandaWhy, evtFlags:S.evtFlags, rareMet:S.rareMet||0, animalZukan:S.animalZukan };
+    var owner = { wxOn:S.wxOn, wxLat:S.wxLat, wxLon:S.wxLon, wxAt:S.wxAt, wxKind:S.wxKind, wxMax:S.wxMax, wxDay:S.wxDay, heatDay:S.heatDay, streak:S.streak, streakLast:S.streakLast, panda:S.panda, pandaWhy:S.pandaWhy, evtFlags:S.evtFlags, rareMet:S.rareMet||0, animalZukan:S.animalZukan, items:S.items };
     var wasGutara = (S.variant === "gutara");
     S = freshState(zk, gen);
     for (var k in owner) S[k] = owner[k];
@@ -872,6 +879,13 @@ $("btnZukan").addEventListener("click", function(){
     var ak=aOrder[a], agot2=az[ak];
     html += "<div class='zukanCell"+(agot2?"":" locked")+"'><img src='"+ANIMALS[ak].img+"' alt=''><br>"+(agot2?ANIMALS[ak].name:"？？？")+"</div>";
   }
+  var iGot = ITEMS.every(function(it){ return S.items && S.items[it.key]; });
+  html += "<p style='text-align:center;font-weight:900;color:#a35;margin:12px 0 6px;'>🎁 もちもの（ガチャ）</p><div class='zukanGrid'>";
+  for (var m2=0;m2<ITEMS.length;m2++){
+    var mit = ITEMS[m2], mhas = !!(S.items && S.items[mit.key]);
+    html += "<div class='zukanCell" + (mhas?"":" locked") + "'><img src='" + mit.img + "' alt=''><br>" + (mhas ? mit.name + "（" + RARE_NAMES[mit.rare] + "）" : "？？？") + "</div>";
+  }
+  html += "</div>" + (iGot ? "<p style='text-align:center;font-weight:900;color:#e75480;margin-top:8px;'>🎁 もちもの全種コンプリート！</p>" : "");
   html += "</div>" + (aGot ? "<p style='text-align:center;font-weight:900;color:#e75480;margin-top:8px;'>🐾 どうぶつ全種と出会えた！</p>" : "") + "<p style='font-size:12px;text-align:center;margin-top:8px;color:#a35;'>その姿になった瞬間にカラーになるで。おとな全4種＋最終形態全4種でコンプリート！</p><button class='closeBtn' id='zClose'>とじる</button>";
   openSheet(html);
   $("zClose").addEventListener("click", closeSheet);
@@ -900,6 +914,63 @@ $("panda").addEventListener("click", function(){ if (!pandaVisible()) return; sa
 $("visitorCat").addEventListener("click", function(){ if (visitorKind()!=="cat") return; SFX.pet(); say(pick(ANIMALS.cat.lines)); });
 $("visitorBird").addEventListener("click", function(){ if (visitorKind()!=="bird") return; SFX.pet(); say(pick(ANIMALS.bird.lines)); });
 function priceOf(it){ return (it.name==="アイス" && S.heatDay===dayKey()) ? Math.floor(it.price/2) : it.price; }
+
+/* ----------ガチャ＆もちもの---------- */
+var ITEMS = [
+  { key:"cushion", name:"クッション", rare:0, img:"ose-item-cushion.webp" },
+  { key:"plant", name:"観葉植物", rare:0, img:"ose-item-plant.webp" },
+  { key:"yarn", name:"毛糸玉", rare:0, img:"ose-item-yarn.webp" },
+  { key:"book", name:"絵本", rare:0, img:"ose-item-book.webp" },
+  { key:"teapot", name:"ティーポット", rare:0, img:"ose-item-teapot.webp" },
+  { key:"tv", name:"テレビ", rare:1, img:"ose-item-tv.webp" },
+  { key:"fish", name:"金魚の水槽", rare:1, img:"ose-item-fish.webp" },
+  { key:"lamp", name:"スタンドランプ", rare:1, img:"ose-item-lamp.webp" },
+  { key:"piano", name:"グランドピアノ", rare:2, img:"ose-item-piano.webp" },
+  { key:"tower", name:"キャットタワー", rare:2, img:"ose-item-tower.webp" }
+];
+var RARE_NAMES = ["ふつう","レア","激レア"];
+var GACHA_COST = 30;
+var decorSig = "__init__";
+function renderDecor(){
+  if (!S.items) return;
+  var owned = [];
+  for (var i=0;i<ITEMS.length;i++) if (S.items[ITEMS[i].key]) owned.push(ITEMS[i]);
+  var sig = owned.map(function(it){ return it.key; }).join(",");
+  if (sig === decorSig) return;
+  decorSig = sig;
+  var html = "";
+  for (var j=0;j<owned.length;j++) html += "<img src='" + owned[j].img + "' alt=''>";
+  var row = $("decorRow"); if (row) row.innerHTML = html;
+}
+function rollGacha(){
+  var r = Math.random();
+  var tier = r < 0.05 ? 2 : (r < 0.30 ? 1 : 0);
+  var pool = ITEMS.filter(function(it){ return it.rare === tier; });
+  return pool[Math.floor(Math.random()*pool.length)];
+}
+function doGacha(){
+  if (!S.items) S.items = {};
+  if (S.points < GACHA_COST){ toast("ポイントが足りへんで（" + GACHA_COST + "pt必要）"); return; }
+  S.points -= GACHA_COST;
+  var it = rollGacha();
+  var isNew = !S.items[it.key];
+  if (isNew){ S.items[it.key] = true; pushDiary("ガチャで「" + it.name + "」を手に入れた！"); }
+  else S.points += 10;
+  if (it.rare===2) SFX.jackpot(); else if (it.rare===1) SFX.happy(); else SFX.coin();
+  var rareColor = it.rare===2 ? "#d4a017" : (it.rare===1 ? "#7a6ff0" : "#a35");
+  var rareLabel = it.rare===2 ? "✨ 激レア ✨" : (it.rare===1 ? "⭐ レア ⭐" : "ふつう");
+  var html = "<h2>🎁 ガチャ結果</h2>"
+    + "<div style='text-align:center;'><img src='" + it.img + "' style='height:150px;object-fit:contain;' alt=''>"
+    + "<p style='font-weight:900;color:" + rareColor + ";font-size:15px;margin:6px 0 0;'>" + rareLabel + "</p>"
+    + "<p style='font-weight:900;font-size:19px;margin:2px 0;'>「" + it.name + "」</p>"
+    + (isNew ? "<p style='font-weight:800;color:#e75480;'>NEW！部屋に飾ったで</p>" : "<p style='font-weight:800;color:#a35;'>ダブりや…10pt還元したで</p>")
+    + "<p style='font-weight:800;color:#e75480;'>残りポイント：" + S.points + "pt</p></div>"
+    + "<div class='row'><button class='choice' id='gachaAgain'>もう一回（" + GACHA_COST + "pt）</button><button class='choice' id='gachaClose'>とじる</button></div>";
+  openSheet(html);
+  $("gachaAgain").addEventListener("click", doGacha);
+  $("gachaClose").addEventListener("click", closeSheet);
+  render(); save();
+}
 var SHOP = [
   { ic:"🍮", name:"プリン", price:10, mood:12, hunger:0, weight:0.1, line:"プリンは正義やな" },
   { ic:"🍓", name:"いちご", price:15, mood:10, hunger:5, weight:0, line:"いちご、あまーい！" },
@@ -911,13 +982,14 @@ var SHOP = [
 $("btnShop").addEventListener("click", function(){
   if (S.stage===0){ toast("まだ たまご やで"); return; }
   if (S.sleeping || Date.now()<S.napUntil){ toast("💤 寝てる間は買えへんわ"); return; }
-  var html = "<h2>🛒 おやつショップ</h2><p style='text-align:center;font-weight:800;color:#e75480;'>所持ポイント：" + S.points + "pt</p><p style='text-align:center;font-size:12px;color:#a35;'>スロットで貯めたポイントで買えるで。買ったらその場で食べるわ</p>";
+  var html = "<h2>🛒 おやつショップ</h2><p style='text-align:center;font-weight:800;color:#e75480;'>所持ポイント：" + S.points + "pt</p><button class='bigBtn' id='shGacha'>🎁 ガチャを回す（30pt）</button><p style='text-align:center;font-size:12px;color:#a35;'>ガチャの景品は部屋に飾られるで。ポイントはお世話でも貯まるようになったわ</p><p style='text-align:center;font-size:12px;color:#a35;'>おやつは買ったらその場で食べるわ</p>";
   for (var i=0;i<SHOP.length;i++){ var it = SHOP[i];
     html += "<button class='choice' data-shop='" + i + "' style='display:flex;width:100%;justify-content:space-between;align-items:center;margin-top:8px;text-align:left;'><span>" + it.ic + " " + it.name + (BABY_TYPES[S.babyType||"normal"].fav===it.name ? " ⭐好物" : "") + "</span><span>" + priceOf(it) + "pt" + (priceOf(it)<it.price ? " 🔥半額" : "") + "</span></button>";
   }
   html += "<button class='closeBtn' id='shopClose'>とじる</button>";
   openSheet(html);
   $("shopClose").addEventListener("click", closeSheet);
+  $("shGacha").addEventListener("click", doGacha);
   var btns = document.querySelectorAll("[data-shop]");
   for (var j=0;j<btns.length;j++){ btns[j].addEventListener("click", function(){
     var it = SHOP[parseInt(this.getAttribute("data-shop"),10)];
