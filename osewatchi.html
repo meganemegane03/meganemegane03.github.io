@@ -39,6 +39,13 @@
   #visitorCat { position:absolute; right:16px; bottom:42px; width:84px; display:none; animation:bob 2.8s ease-in-out infinite; cursor:pointer; z-index:3; }
   #visitorBird { position:absolute; left:102px; top:4px; width:58px; display:none; animation:bob 2.2s ease-in-out infinite; cursor:pointer; z-index:3; }
   #visitorBoss { position:absolute; right:10px; bottom:36px; width:96px; display:none; animation:bob 2.6s ease-in-out infinite; cursor:pointer; z-index:3; }
+  #vBubble { position:absolute; display:none; background:#fff; border-radius:14px; padding:6px 10px; font-size:13px; font-weight:700; color:#5b4353; box-shadow:0 3px 10px rgba(0,0,0,.18); max-width:58%; z-index:6; line-height:1.35; }
+  #vBubble::after { content:""; position:absolute; left:50%; margin-left:-6px; bottom:-7px; border:7px solid transparent; border-top-color:#fff; border-bottom:0; }
+  #vBubble.vb-cat { right:8px; bottom:162px; }
+  #vBubble.vb-boss { right:8px; bottom:234px; }
+  #vBubble.vb-panda { left:8px; bottom:132px; }
+  #vBubble.vb-bird { left:78px; top:86px; }
+  #vBubble.vb-bird::after { bottom:auto; top:-7px; border-top:0; border-bottom:7px solid #fff; }
   #decorRow { position:absolute; left:4px; right:4px; bottom:136px; display:flex; justify-content:space-evenly; align-items:flex-end; z-index:1; pointer-events:none; }
   #decorRow img { height:38px; filter:drop-shadow(0 2px 2px rgba(0,0,0,.15)); }
   @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-4px)} 75%{transform:translateX(4px)} }
@@ -113,6 +120,7 @@
   <img id="visitorCat" src="ose-cat.webp" alt="">
   <img id="visitorBird" src="ose-bird.webp" alt="">
   <img id="visitorBoss" src="ose-boss.webp" alt="">
+  <div id="vBubble"></div>
   <div id="decorRow"></div>
   <div id="cupBadge">🍮</div>
   <div id="bubble">……</div>
@@ -151,7 +159,7 @@
 <script>
 "use strict";
 var KEY = "osewatchi_v1";
-var APP_VERSION = "20251207-4";
+var APP_VERSION = "20251207-5";
 var IMG = {
   egg: "ose-egg.webp",
   baby: { normal:"ose-baby.webp", play:"ose-baby-play.webp", calm:"ose-baby-calm.webp" },
@@ -530,6 +538,16 @@ function addGrowth(n){ S.growth += n; checkEvolution(); }
 /* ----------表示---------- */
 var $ = function(id){ return document.getElementById(id); };
 function say(text){ $("bubble").textContent = text; }
+var vbStamp = 0;
+function sayVisitor(kind, text) {
+  var vb = $("vBubble");
+  if (!vb) { say(text); return; }
+  vb.textContent = text;
+  vb.className = "vb-" + kind;
+  vb.style.display = "block";
+  var st = ++vbStamp;
+  setTimeout(function(){ if (vbStamp === st) vb.style.display = "none"; }, 3600);
+}
 function toast(text){
   var t=$("toast"); t.textContent=text; t.classList.add("show");
   setTimeout(function(){ t.classList.remove("show"); }, 2400);
@@ -930,10 +948,10 @@ $("btnDiary").addEventListener("click", function(){
   $("dClose").addEventListener("click", closeSheet);
 });
 
-$("panda").addEventListener("click", function(){ if (!pandaVisible()) return; say(pick(["🐼 ……（こっちを見ている）","🐼 きゅーん","🐼 ……（竹がほしい顔をしてる）","🐼 ぱんだ、ぱんだ！"])); });
-$("visitorCat").addEventListener("click", function(){ if (visitorKind()!=="cat") return; SFX.pet(); say(pick(ANIMALS.cat.lines)); });
-$("visitorBird").addEventListener("click", function(){ if (visitorKind()!=="bird") return; SFX.pet(); say(pick(ANIMALS.bird.lines)); });
-$("visitorBoss").addEventListener("click", function(){ if (visitorKind()!=="boss") return; SFX.pet(); say(pick(ANIMALS.boss.lines)); });
+$("panda").addEventListener("click", function(){ if (!pandaVisible()) return; sayVisitor("panda", pick(["🐼 ……（こっちを見ている）","🐼 きゅーん","🐼 ……（竹がほしい顔をしてる）","🐼 ぱんだ、ぱんだ！"])); });
+$("visitorCat").addEventListener("click", function(){ if (visitorKind()!=="cat") return; SFX.pet(); sayVisitor("cat", pick(ANIMALS.cat.lines)); });
+$("visitorBird").addEventListener("click", function(){ if (visitorKind()!=="bird") return; SFX.pet(); sayVisitor("bird", pick(ANIMALS.bird.lines)); });
+$("visitorBoss").addEventListener("click", function(){ if (visitorKind()!=="boss") return; SFX.pet(); sayVisitor("boss", pick(ANIMALS.boss.lines)); });
 function priceOf(it){ return (it.name==="アイス" && S.heatDay===dayKey()) ? Math.floor(it.price/2) : it.price; }
 
 /* ----------ガチャ＆もちもの---------- */
