@@ -162,6 +162,7 @@
   <button id="btnDiary"><span class="ic">📔</span>にっき</button>
   <button id="btnShop"><span class="ic">🛒</span>ショップ</button>
   <button id="btnShare"><span class="ic">📸</span>シェア</button>
+  <button id="btnHelp"><span class="ic">❓</span>せつめい</button>
 </div>
 
 <footer>お世話をすると成長ポイントが貯まって進化するで。<br>育て方で、こども・おとなの姿が変わるよ。<br>※このアプリはフィクションのお世話ゲームです。データはこの端末の中だけに保存されます。</footer>
@@ -173,7 +174,7 @@
 "use strict";
 var KEY = "osewatchi_v1";
 var PHOTO_KEY = "osewatchi_photo_v1";
-var APP_VERSION = "20251207-11";
+var APP_VERSION = "20251207-12";
 var IMG = {
   egg: "ose-egg.webp",
   baby: { normal:"ose-baby.webp", play:"ose-baby-play.webp", calm:"ose-baby-calm.webp" },
@@ -820,6 +821,28 @@ function happy(){ var p=$("pet"); p.classList.remove("happy"); void p.offsetWidt
 
 /* ----------モーダル---------- */
 function openSheet(html){ $("sheet").innerHTML = html; $("overlay").classList.add("open"); }
+function openHelp(){
+  var html = "<h2>📖 おせわっちのせつめい</h2>"
+    + "<h3 style='color:#e75480;font-size:15px;margin:12px 0 4px;'>これは何？</h3>"
+    + "<p style='font-size:13px;line-height:1.7;'>JJをお世話して育てるゲームやで。お世話を続けると成長して、姿が変わっていく。死ぬことはない ゆる〜い仕様やから、気楽に遊んでな。</p>"
+    + "<h3 style='color:#e75480;font-size:15px;margin:12px 0 4px;'>お世話ボタン</h3>"
+    + "<p style='font-size:13px;line-height:1.7;'>🍚 ごはん … おなかが空いたら食べさせてあげて<br>💡 でんき … 消すと寝る、点けると起きる<br>🎾 あそび … ミニゲームで遊べる<br>💊 くすり … 病気になったら飲ませてあげて<br>🚽 トイレ … うんちが出たら流してあげて<br>📏 しつけ … わがままを言い出したら</p>"
+    + "<h3 style='color:#e75480;font-size:15px;margin:12px 0 4px;'>成長について</h3>"
+    + "<p style='font-size:13px;line-height:1.7;'>お世話すると成長ポイントが貯まって、たまご→赤ちゃん→こども→おとな→…と姿が変わっていくで。どんな姿になるかは育て方しだい。条件はヒミツ！ いろいろ試してみてな🤫</p>"
+    + "<h3 style='color:#e75480;font-size:15px;margin:12px 0 4px;'>おやつポイント</h3>"
+    + "<p style='font-size:13px;line-height:1.7;'>お世話やミニゲーム、運動の記録や占いでもらえるポイント。ショップでおやつを買ったり、ガチャを回したりできるで。ガチャの景品は部屋の壁の棚に飾られていくよ。</p>"
+    + "<h3 style='color:#e75480;font-size:15px;margin:12px 0 4px;'>いろんな機能</h3>"
+    + "<p style='font-size:13px;line-height:1.7;'>📖 ずかん … 出会った姿や動物、お部屋グッズの記録<br>📔 にっき … 思い出が自動で残っていく<br>🛒 ショップ … おやつの購入とガチャ<br>📸 シェア … 今の姿をカード画像にしてシェアできる<br>🐾 お客さん … たまに動物が遊びに来ることがある（お楽しみ）</p>"
+    + "<h3 style='color:#e75480;font-size:15px;margin:12px 0 4px;'>ステータス画面の連動</h3>"
+    + "<p style='font-size:13px;line-height:1.7;'>🏃 運動 … 歩数と筋トレ（腕立て・腹筋・スクワット）を記録するとポイントが入る<br>🔮 占い … 「占いへ行く」から占いアプリで占うと、星の数だけポイントが入る<br>🌦 天気 … ONにすると部屋の窓が本当の天気と連動する（任意）<br>🖼 写真 … 好きな写真を部屋の壁に飾れる</p>"
+    + "<h3 style='color:#e75480;font-size:15px;margin:12px 0 4px;'>巣立ち</h3>"
+    + "<p style='font-size:13px;line-height:1.7;'>最後まで育つと「巣立ち」ができる。ずかんや集めたグッズは引き継いで、新しい たまご からまた育てられるで。</p>"
+    + "<h3 style='color:#e75480;font-size:15px;margin:12px 0 4px;'>データについて</h3>"
+    + "<p style='font-size:13px;line-height:1.7;'>データはこの端末の中だけに保存されるで。Safariとホーム画面アプリではデータが別々になるから、育てる場所はどっちかに決めるのがおすすめ。はじめからやり直したい時は、ステータスの一番下のボタンから。</p>"
+    + "<button class='closeBtn' id='helpClose'>とじる</button>";
+  openSheet(html);
+  $("helpClose").addEventListener("click", closeSheet);
+}
 function closeSheet(){ $("overlay").classList.remove("open"); render(); save(); }
 $("overlay").addEventListener("click", function(e){ if (e.target===$("overlay")) closeSheet(); });
 
@@ -1059,6 +1082,7 @@ $("btnDisc").addEventListener("click", function(){
   render(); save();
 });
 
+$("btnHelp").addEventListener("click", openHelp);
 $("btnStatus").addEventListener("click", function(){
   var wtxt = isFat() ? (Math.random()<0.7 ? "？？ kg（本人の希望で非公開）" : S.weight.toFixed(1)+" kg（デブ）") : S.weight.toFixed(1)+" kg";
   var html = "<h2>📊 ステータス</h2>"
