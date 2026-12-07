@@ -46,6 +46,11 @@
   #vBubble.vb-panda { left:8px; bottom:132px; }
   #vBubble.vb-bird { left:78px; top:86px; }
   #vBubble.vb-bird::after { bottom:auto; top:-7px; border-top:0; border-bottom:7px solid #fff; }
+  .healthBox { margin-top:12px; border-top:2px dashed #f3b8d0; padding-top:8px; }
+  .healthBox h3 { text-align:center; color:#a35; font-size:15px; margin:2px 0 6px; }
+  .hRow { text-align:center; margin:6px 0; font-weight:700; color:#5b4353; font-size:13px; }
+  .hRow input { width:60px; padding:6px 4px; border:1.5px solid #f3b8d0; border-radius:8px; font-size:15px; text-align:center; margin:0 2px; }
+  .miniBtn { background:#fff; border:2px solid #f3b8d0; border-radius:999px; padding:6px 12px; font-weight:900; color:#c2437e; font-size:13px; cursor:pointer; }
   .shelf { position:absolute; top:150px; width:98px; display:flex; flex-wrap:wrap; gap:2px; padding:3px 2px 1px; background:rgba(255,255,255,.35); border-bottom:6px solid #c98d5e; border-radius:6px; z-index:1; pointer-events:none; }
   #decorL { left:5px; }
   #decorR { right:5px; }
@@ -162,18 +167,18 @@
 <script>
 "use strict";
 var KEY = "osewatchi_v1";
-var APP_VERSION = "20251207-6";
+var APP_VERSION = "20251207-7";
 var IMG = {
   egg: "ose-egg.webp",
   baby: { normal:"ose-baby.webp", play:"ose-baby-play.webp", calm:"ose-baby-calm.webp" },
   child: { normal:"ose-child.webp", genki:"ose-child-genki.webp", oshare:"ose-child-oshare.webp", gutara:"ose-child-gutara.webp" },
   adult: { normal:"ose-adult.webp", genki:"ose-adult-genki.webp", oshare:"ose-adult-oshare.webp", gutara:"ose-adult-gutara.webp" },
-  final: { normal:"ose-final.webp", genki:"ose-final-genki.webp", oshare:"ose-final-oshare.webp", gutara:"ose-final-gutara.webp" }
+  final: { normal:"ose-final.webp", genki:"ose-final-genki.webp", oshare:"ose-final-oshare.webp", gutara:"ose-final-gutara.webp", macho:"ose-final-macho.webp" }
 };
 var BABY_TYPES = { normal:{ name:"ふつう", fav:"プリン" }, play:{ name:"あそび好き", fav:"アイス" }, calm:{ name:"おっとり", fav:"ホットケーキ" } };
 var EVO_TH = { 1:50, 2:160, 3:240 };
 var STAGE_NAMES = ["たまご","赤ちゃん","こども","おとな","最終形態"];
-var VARIANT_NAMES = { normal:"ふつう", genki:"元気", oshare:"おしゃれ", gutara:"ぐーたら" };
+var VARIANT_NAMES = { normal:"ふつう", genki:"元気", oshare:"おしゃれ", gutara:"ぐーたら", macho:"マッチョ" };
 
 function freshState(zukan, generation){
   return {
@@ -183,10 +188,11 @@ function freshState(zukan, generation){
     poop:0, sick:false, sleeping:false, napUntil:0,
     bornAt:Date.now(), stageAt:Date.now(), lastTick:Date.now(),
     wagamama:false, wagamamaAt:0, hatchTaps:0,
-    generation:generation||1, zukan:zukan||{ normal:false, genki:false, oshare:false, gutara:false, finals:{ normal:false, genki:false, oshare:false, gutara:false }, babies:{ normal:false, play:false, calm:false } },
+    generation:generation||1, zukan:zukan||{ normal:false, genki:false, oshare:false, gutara:false, finals:{ normal:false, genki:false, oshare:false, gutara:false, macho:false }, babies:{ normal:false, play:false, calm:false } },
     totalCare:0, color:false, fridge:false, diary:[], points:0,
     wxOn:false, wxLat:null, wxLon:null, wxAt:0, wxKind:"", wxMax:null, wxDay:"", heatDay:"",
-    streak:0, streakLast:"", rebelSeen:false, panda:false, pandaWhy:"", evtFlags:{}, rareMet:0, animalZukan:{ panda:false, cat:false, bird:false, boss:false }, visitor:null, visitorRollAt:0, items:{}
+    streak:0, streakLast:"", rebelSeen:false, panda:false, pandaWhy:"", evtFlags:{}, rareMet:0, animalZukan:{ panda:false, cat:false, bird:false, boss:false }, visitor:null, visitorRollAt:0, items:{},
+    healthDay:"", stepsToday:0, stepsPts:0, walkDone:false, train:{push:0,sit:0,squat:0}, trainPts:0, trainSlim:0, trainDone:false, trainFull:false, trainStreak:0, trainLast:"", trainDaysLife:0, trainRepsLife:0, finalKind:""
   };
 }
 var S;
@@ -211,13 +217,29 @@ if (S.zukan && S.zukan.final===undefined) S.zukan.final=false;
 if (S.wxOn===undefined){ S.wxOn=false; S.wxLat=null; S.wxLon=null; S.wxAt=0; S.wxKind=""; S.wxMax=null; S.wxDay=""; S.heatDay=""; S.streak=0; S.streakLast=""; S.rebelSeen=false; S.panda=false; S.pandaWhy=""; S.evtFlags={}; }
 if (S.babyType===undefined) S.babyType="normal";
 if (S.pendingEvo===undefined) S.pendingEvo=false;
+if (S.healthDay===undefined) S.healthDay="";
+if (S.stepsToday===undefined) S.stepsToday=0;
+if (S.stepsPts===undefined) S.stepsPts=0;
+if (S.walkDone===undefined) S.walkDone=false;
+if (!S.train) S.train={push:0,sit:0,squat:0};
+if (S.trainPts===undefined) S.trainPts=0;
+if (S.trainSlim===undefined) S.trainSlim=0;
+if (S.trainDone===undefined) S.trainDone=false;
+if (S.trainFull===undefined) S.trainFull=false;
+if (S.trainStreak===undefined) S.trainStreak=0;
+if (S.trainLast===undefined) S.trainLast="";
+if (S.trainDaysLife===undefined) S.trainDaysLife=0;
+if (S.trainRepsLife===undefined) S.trainRepsLife=0;
 if (S.zukan){
-  if (!S.zukan.finals) S.zukan.finals = { normal:!!S.zukan.final, genki:false, oshare:false, gutara:false };
+  if (!S.zukan.finals) S.zukan.finals = { normal:!!S.zukan.final, genki:false, oshare:false, gutara:false, macho:false };
+  if (S.zukan.finals.macho===undefined) S.zukan.finals.macho=false;
   if (!S.zukan.babies) S.zukan.babies = { normal:false, play:false, calm:false };
   if (S.stage>=1) S.zukan.babies[S.babyType||"normal"]=true;
   if (S.stage>=3) S.zukan[S.variant]=true;
-  if (S.stage>=4) S.zukan.finals[S.variant]=true;
+  if (S.stage>=4 && !S.finalKind) S.finalKind = S.variant;
+  if (S.stage>=4) S.zukan.finals[S.finalKind || S.variant]=true;
 }
+ensureHealthDay();
 checkEvolution(); save();
 
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
@@ -226,6 +248,67 @@ function pushDiary(t){ S.diary.push({ d:dateStr(), t:t }); if (S.diary.length>30
 function fatLine(){ return (STAGE_BASE[S.stage]||3) + (FAT_MARGIN[S.stage]||6); }
 function slimFloor(){ return S.stage===1 ? 2.5 : (STAGE_BASE[S.stage]||3) - 3; }
 function isFat(){ return S.stage>=1 && S.weight>=fatLine(); }
+function slimWeight(x){ S.weight = Math.max(slimFloor(), Math.round((S.weight - x) * 10) / 10); }
+function ensureHealthDay(){
+  var t = dayKey();
+  if (S.healthDay === t) return;
+  S.healthDay = t; S.stepsToday = 0; S.stepsPts = 0; S.walkDone = false;
+  S.train = { push:0, sit:0, squat:0 }; S.trainPts = 0; S.trainSlim = 0; S.trainDone = false; S.trainFull = false;
+}
+function noteTrainDay(){
+  var t = dayKey();
+  if (S.trainLast === t) return;
+  var y = new Date(); y.setDate(y.getDate()-1);
+  var ys = y.getFullYear()+"-"+(y.getMonth()+1)+"-"+y.getDate();
+  S.trainStreak = (S.trainLast === ys) ? (S.trainStreak||0) + 1 : 1;
+  S.trainLast = t;
+}
+function machoQualified(){ return (S.trainDaysLife||0) >= 5 || (S.trainRepsLife||0) >= 300; }
+function applySteps(n){
+  ensureHealthDay();
+  n = Math.floor(Number(n) || 0);
+  if (n < 0) n = 0;
+  if (n > 30000) n = 30000;
+  if (n <= (S.stepsToday||0)) { toast("今日の歩数は " + (S.stepsToday||0) + " 歩で記録済みやで"); return false; }
+  S.stepsToday = n;
+  var pts = Math.min(10, Math.floor(n / 1000));
+  if (pts > (S.stepsPts||0)) { S.points += pts - S.stepsPts; S.stepsPts = pts; }
+  var msg = "🚶 " + n + "歩を記録したで";
+  if (!S.walkDone && n >= 6000 && S.stage >= 1 && !S.pendingEvo) {
+    S.walkDone = true;
+    S.mood = clamp(S.mood + 5);
+    slimWeight(0.2);
+    pushDiary("おさんぽ達成！飼い主が" + n + "歩あるいた日");
+    msg += "（おさんぽ達成！ごきげんUP）";
+  }
+  save(); render(); toast(msg);
+  return true;
+}
+function applyTrain(pu, si, sq){
+  ensureHealthDay();
+  function cap(v){ v = Math.floor(Number(v) || 0); return v < 0 ? 0 : (v > 999 ? 999 : v); }
+  pu = cap(pu); si = cap(si); sq = cap(sq);
+  var old = S.train || { push:0, sit:0, squat:0 };
+  var oldTotal = (old.push||0) + (old.sit||0) + (old.squat||0);
+  var total = pu + si + sq;
+  S.train = { push:pu, sit:si, squat:sq };
+  var pts = Math.min(5, Math.floor(total / 10));
+  if (pts > (S.trainPts||0)) { S.points += pts - S.trainPts; S.trainPts = pts; }
+  var slimStage = total >= 60 ? 2 : (total >= 30 ? 1 : 0);
+  if (slimStage > (S.trainSlim||0)) { if (S.stage >= 1) slimWeight(0.1 * (slimStage - S.trainSlim)); S.trainSlim = slimStage; }
+  if (total > 0 && !S.trainDone) {
+    S.trainDone = true;
+    S.trainDaysLife = (S.trainDaysLife||0) + 1;
+    noteTrainDay();
+    if (S.stage >= 1 && !S.pendingEvo) S.mood = clamp(S.mood + 5);
+    pushDiary("いっしょに筋トレした（腕立て" + pu + "・腹筋" + si + "・スクワット" + sq + "）");
+  }
+  S.trainRepsLife = Math.max(0, (S.trainRepsLife||0) + (total - oldTotal));
+  var msg = "💪 筋トレ合計" + total + "回を記録したで";
+  if (pu > 0 && si > 0 && sq > 0 && !S.trainFull) { S.trainFull = true; S.points += 2; msg += "（3種目フルコース +2pt！）"; }
+  save(); render(); toast(msg);
+  return true;
+}
 function dayKey(){ var d=new Date(); return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate(); }
 function seasonKey(){ var m=new Date().getMonth()+1; return (m>=3&&m<=5)?"spring":(m>=6&&m<=8)?"summer":(m>=9&&m<=11)?"autumn":"winter"; }
 function pandaVisible(){ return !!S.panda || visitorKind()==="panda" || (S.wxOn && S.wxKind==="snow" && S.wxDay===dayKey()); }
@@ -305,7 +388,7 @@ function petImg(){
   if (S.stage===0) return IMG.egg;
   if (S.stage===1) return IMG.baby[S.babyType] || IMG.baby.normal;
   if (S.stage===2) return IMG.child[S.variant] || IMG.child.normal;
-  if (S.stage===4) return IMG.final[S.variant] || IMG.final.normal;
+  if (S.stage===4) return IMG.final[S.finalKind || S.variant] || IMG.final.normal;
   return IMG.adult[S.variant] || IMG.adult.normal;
 }
 
@@ -323,6 +406,7 @@ var LINES = {
   finalGenki: ["優勝や！チャンピオンやで！","このベルト、重いけど誇らしいわ","筋肉痛？そんなもん知らん","勝つって気持ちええなぁ","次は防衛戦や、練習せな"],
   finalOshare: ["今日の衣装、キマってるやろ？","ステージのライト、眩しいわぁ","ファンのみんな、ありがとうやで","キラキラは正義やな","アンコール、もう一曲いく？"],
   finalGutara: ["動かんのが仕事やねん","王冠重い…でも外さへん","寝るのも実力のうちやで","誰かプリン持ってきて〜","ぐーたらこそ至高やな"],
+  finalMacho: ["筋肉は裏切らへん！","見よ、この上腕二頭筋！","プロテイン、持ってこい","あたし、最強やろ？","筋トレは毎日が本番や","お前も一緒に鍛えよ！"],
   babyType: {
     play: ["あそぼあそぼー！","じっとしてるの苦手やねん","かけっこしよ！","退屈は敵やで"],
     calm: ["のんびりいこな〜","お昼寝は正義やで","ゆっくりでええねん","ほわほわ〜"]
@@ -445,7 +529,7 @@ function currentLine(){
   if (mins>=150 && mins<=270 && Math.random()<0.5) return pick(LINES.late);
   if (isFat() && Math.random()<0.35) return pick(LINES.fat);
   if (S.hunger>=85 && Math.random()<0.4) return pick(LINES.full);
-  if (S.stage===4 && Math.random()<0.45) return pick(S.variant==="genki"?LINES.finalGenki:S.variant==="oshare"?LINES.finalOshare:S.variant==="gutara"?LINES.finalGutara:LINES.wedding);
+  if (S.stage===4 && Math.random()<0.45) { var fk = S.finalKind||S.variant; return pick(fk==="macho"?LINES.finalMacho:fk==="genki"?LINES.finalGenki:fk==="oshare"?LINES.finalOshare:fk==="gutara"?LINES.finalGutara:LINES.wedding); }
   if (Math.random()<0.22) return pick(LINES.season[seasonKey()]);
   if (S.stage>=1 && S.babyType && S.babyType!=="normal" && Math.random()<0.18) return pick(LINES.babyType[S.babyType]);
   return pick(LINES.idle[S.stage] || LINES.idle[3]);
@@ -453,6 +537,7 @@ function currentLine(){
 
 /* ----------時間経過---------- */
 function tick(){
+  ensureHealthDay();
   var now = Date.now();
   var hours = (now - S.lastTick) / 3600000;
   if (hours <= 0) { S.lastTick = now; return; }
@@ -523,10 +608,11 @@ function revealEvolution(){
     if (S.rebelSeen) unlockPanda("反抗期のりこえ");
   } else if (S.stage===3){
     S.stage=4; S.stageAt=Date.now();
-    S.zukan.finals[S.variant]=true;
-    pushDiary("最終形態になった！（"+VARIANT_NAMES[S.variant]+"型）");
+    S.finalKind = machoQualified() ? "macho" : S.variant;
+    S.zukan.finals[S.finalKind]=true;
+    pushDiary("最終形態になった！（"+VARIANT_NAMES[S.finalKind]+"型）");
     toast("✨ 最終形態に進化したで！");
-    say(S.variant==="genki" ? "優勝や！最終形態やで！" : S.variant==="oshare" ? "見て！キラキラの最終形態やで！" : S.variant==="gutara" ? "ふぁ…最終形態や…寝てええ？" : "見て見て！ウェディングドレスやで！");
+    say(S.finalKind==="macho" ? "見よ！この筋肉！最終形態やで！" : S.variant==="genki" ? "優勝や！最終形態やで！" : S.variant==="oshare" ? "見て！キラキラの最終形態やで！" : S.variant==="gutara" ? "ふぁ…最終形態や…寝てええ？" : "見て見て！ウェディングドレスやで！");
   }
   if (S.stage !== oldStage){
     var surplus = S.weight - (STAGE_BASE[oldStage]||3);
@@ -569,7 +655,7 @@ function render(){
   $("sickBadge").style.display = S.sick ? "block":"none";
   $("cupBadge").style.display = S.fridge ? "block":"none";
   $("poopRow").textContent = S.poop>0 ? "💩".repeat(S.poop) : "";
-  var label = STAGE_NAMES[S.stage] + (S.stage>=2 ? "（"+VARIANT_NAMES[S.variant]+"）":"") + (isFat() ? " 🐷デブ" : "") + (S.color && S.stage>=1 ? " ✨レア色" : "");
+  var label = STAGE_NAMES[S.stage] + (S.stage>=2 ? "（"+VARIANT_NAMES[S.stage===4 ? (S.finalKind||S.variant) : S.variant]+"）":"") + (isFat() ? " 🐷デブ" : "") + (S.color && S.stage>=1 ? " ✨レア色" : "");
   $("stageLabel").textContent = S.pendingEvo ? (S.name||"なまえなし") + " ・ ✨へんしんちゅう✨" : (S.stage===0 ? "たまご" : (S.name||"なまえなし") + " ・ " + label);
   $("hdrName").textContent = S.stage===0 ? "たまご" : (S.name||"なまえなし");
   $("hdrInfo").textContent = S.generation + "代目 ・ " + days() + "日目";
@@ -836,7 +922,7 @@ $("btnStatus").addEventListener("click", function(){
   var wtxt = isFat() ? (Math.random()<0.7 ? "？？ kg（本人の希望で非公開）" : S.weight.toFixed(1)+" kg（デブ）") : S.weight.toFixed(1)+" kg";
   var html = "<h2>📊 ステータス</h2>"
     + "<div class='statLine'><span>なまえ</span><span>"+(S.name||"―")+"</span></div>"
-    + "<div class='statLine'><span>段階</span><span>"+STAGE_NAMES[S.stage]+(S.stage>=2?"（"+VARIANT_NAMES[S.variant]+"型）":"")+"</span></div>"
+    + "<div class='statLine'><span>段階</span><span>"+STAGE_NAMES[S.stage]+(S.stage===4?"（"+VARIANT_NAMES[S.finalKind||S.variant]+"型）":S.stage>=2?"（"+VARIANT_NAMES[S.variant]+"型）":"")+"</span></div>"
     + "<div class='statLine'><span>色</span><span>"+(S.stage>=1 ? (S.color ? "✨ レア色" : "ふつう") : "―")+"</span></div>"
     + "<div class='statLine'><span>レア色に出会った回数</span><span>"+(S.rareMet||0)+" 回</span></div>"
     + "<div class='statLine'><span>生まれ</span><span>"+(S.stage>=1 ? BABY_TYPES[S.babyType||"normal"].name+"タイプ（好物："+BABY_TYPES[S.babyType||"normal"].fav+"）" : "―")+"</span></div>"
@@ -854,6 +940,18 @@ $("btnStatus").addEventListener("click", function(){
   if (S.stage===4){
     html += "<button class='bigBtn' id='stSudachi'>🌸 巣立ちさせる</button><p style='font-size:12px;text-align:center;margin-top:6px;color:#a35;'>巣立つと ずかんに記録されて、新しい たまご が来るで</p>";
   }
+  ensureHealthDay();
+  var tr = S.train || {push:0,sit:0,squat:0};
+  var trTotal = (tr.push||0) + (tr.sit||0) + (tr.squat||0);
+  html += "<div class='healthBox'><h3>🏃 きょうの運動</h3>"
+    + "<div class='statLine'><span>🚶 歩数</span><span>"+(S.stepsToday||0)+" 歩（+"+(S.stepsPts||0)+"pt）</span></div>"
+    + "<div class='hRow'><input type='number' id='inSteps' inputmode='numeric' min='0' max='30000' placeholder='歩数'> <button class='miniBtn' id='btnSteps'>記録</button> <button class='miniBtn' id='btnPaste'>📋 貼り付け</button></div>"
+    + "<div class='statLine'><span>💪 筋トレ合計</span><span>"+trTotal+" 回（+"+(S.trainPts||0)+"pt）</span></div>"
+    + "<div class='hRow'>腕立て<input type='number' id='inPush' inputmode='numeric' min='0' max='999' value='"+(tr.push||0)+"'> 腹筋<input type='number' id='inSit' inputmode='numeric' min='0' max='999' value='"+(tr.sit||0)+"'> スクワット<input type='number' id='inSquat' inputmode='numeric' min='0' max='999' value='"+(tr.squat||0)+"'></div>"
+    + "<div class='hRow'><button class='miniBtn' id='btnTrain'>💪 筋トレを記録</button></div>"
+    + "<div class='statLine'><span>🔥 筋トレ連続</span><span>"+(S.trainStreak||0)+" 日</span></div>"
+    + (S.stage<4 ? "<div class='statLine'><span>💪 マッチョまで</span><span>"+(machoQualified() ? "条件クリア！次の最終形態はマッチョや" : "筋トレ "+(S.trainDaysLife||0)+"日／合計 "+(S.trainRepsLife||0)+"回（5日 or 300回）")+"</span></div>" : "")
+    + "</div>";
   html += "<button class='bigBtn' id='stWx'>🌦 天気連動を"+(S.wxOn?"OFF":"ON")+"にする</button>";
   html += "<button class='bigBtn' id='stSound'>🔊 サウンドを"+(settings.sound?"OFF":"ON")+"にする</button>";
   html += "<button class='closeBtn' id='stReset' style='background:#ffe1e1;color:#a03a3a;'>🗑 はじめからやり直す</button>";
@@ -871,6 +969,13 @@ $("btnStatus").addEventListener("click", function(){
     closeSheet();
     toast(settings.sound ? "🔊 サウンドON！次のタップから鳴るで" : "🔇 サウンドOFFにしたで");
   });
+  var bs = $("btnSteps"); if (bs) bs.addEventListener("click", function(){ if (applySteps($("inSteps").value)) closeSheet(); });
+  var bp = $("btnPaste"); if (bp) bp.addEventListener("click", function(){
+    if (navigator.clipboard && navigator.clipboard.readText){
+      navigator.clipboard.readText().then(function(t){ var m = String(t).replace(/[^\d]/g,""); if (m){ if (applySteps(parseInt(m,10))) closeSheet(); } else toast("クリップボードに数字がなかったで"); }, function(){ toast("貼り付けできへんかった…手入力してな"); });
+    } else toast("この環境では貼り付けできへんみたい");
+  });
+  var btr = $("btnTrain"); if (btr) btr.addEventListener("click", function(){ applyTrain($("inPush").value, $("inSit").value, $("inSquat").value); closeSheet(); });
   $("stReset").addEventListener("click", function(){
     openSheet("<h2>🗑 ほんまに消す？</h2><p style='text-align:center;font-weight:700;'>今の子の記録も、ずかんも、全部消えて<br>新しい たまご から始まるで。<br>元には戻されへんで。</p><div class='row'><button class='choice' id='rsYes' style='background:#ffe1e1;border-color:#f0b4b4;color:#a03a3a;'>消してやり直す</button><button class='choice' id='rsNo'>やめとく</button></div>");
     $("rsNo").addEventListener("click", closeSheet);
@@ -880,7 +985,7 @@ $("btnStatus").addEventListener("click", function(){
   if (sb) sb.addEventListener("click", function(){
     var zk = S.zukan, gen = S.generation+1;
     var oldName = S.name, oldVar = VARIANT_NAMES[S.variant];
-    var owner = { wxOn:S.wxOn, wxLat:S.wxLat, wxLon:S.wxLon, wxAt:S.wxAt, wxKind:S.wxKind, wxMax:S.wxMax, wxDay:S.wxDay, heatDay:S.heatDay, streak:S.streak, streakLast:S.streakLast, panda:S.panda, pandaWhy:S.pandaWhy, evtFlags:S.evtFlags, rareMet:S.rareMet||0, animalZukan:S.animalZukan, items:S.items };
+    var owner = { wxOn:S.wxOn, wxLat:S.wxLat, wxLon:S.wxLon, wxAt:S.wxAt, wxKind:S.wxKind, wxMax:S.wxMax, wxDay:S.wxDay, heatDay:S.heatDay, streak:S.streak, streakLast:S.streakLast, panda:S.panda, pandaWhy:S.pandaWhy, evtFlags:S.evtFlags, rareMet:S.rareMet||0, animalZukan:S.animalZukan, items:S.items, healthDay:S.healthDay||"", stepsToday:S.stepsToday||0, stepsPts:S.stepsPts||0, walkDone:!!S.walkDone, train:S.train||{push:0,sit:0,squat:0}, trainPts:S.trainPts||0, trainSlim:S.trainSlim||0, trainDone:!!S.trainDone, trainFull:!!S.trainFull, trainStreak:S.trainStreak||0, trainLast:S.trainLast||"" };
     var wasGutara = (S.variant === "gutara");
     S = freshState(zk, gen);
     for (var k in owner) S[k] = owner[k];
@@ -893,7 +998,8 @@ $("btnStatus").addEventListener("click", function(){
 $("btnZukan").addEventListener("click", function(){
   var order=["normal","genki","oshare","gutara"];
   var btOrder=["normal","play","calm"];
-  var allGot = order.every(function(v){ return S.zukan[v]; }) && order.every(function(v){ return S.zukan.finals[v]; });
+  var forder=["normal","genki","oshare","gutara","macho"];
+  var allGot = order.every(function(v){ return S.zukan[v]; }) && forder.every(function(v){ return S.zukan.finals[v]; });
   var babiesGot = btOrder.every(function(b){ return S.zukan.babies[b]; });
   var html="<h2>📖 ずかん</h2><p style='text-align:center;font-weight:900;color:#a35;margin:4px 0 6px;'>👶 あかちゃん（生まれつき）</p><div class='zukanGrid'>";
   for (var b=0;b<btOrder.length;b++){
@@ -907,12 +1013,12 @@ $("btnZukan").addEventListener("click", function(){
     html += "<div class='zukanCell"+(got?"":" locked")+"'><img src='"+IMG.adult[v]+"' alt=''><br>"+(got?VARIANT_NAMES[v]+"型":"？？？")+"</div>";
   }
   html += "</div><p style='text-align:center;font-weight:900;color:#a35;margin:12px 0 6px;'>✨ 最終形態</p><div class='zukanGrid'>";
-  for (var j=0;j<order.length;j++){
-    var fv=order[j], fgot=S.zukan.finals[fv];
+  for (var j=0;j<forder.length;j++){
+    var fv=forder[j], fgot=S.zukan.finals[fv];
     html += "<div class='zukanCell"+(fgot?"":" locked")+"'><img src='"+IMG.final[fv]+"' alt=''><br>"+(fgot?VARIANT_NAMES[fv]+"型":"？？？")+"</div>";
   }
   html += "</div>" + (allGot ? "<p style='text-align:center;font-weight:900;color:#e75480;margin-top:8px;'>🏆 コンプリート！全種制覇やで！</p>" : "");
-  var az = S.animalZukan || { panda:false, cat:false, bird:false };
+  var az = S.animalZukan || { panda:false, cat:false, bird:false, boss:false };
   var aOrder = ["panda","cat","bird","boss"];
   var aGot = aOrder.every(function(k){ return az[k]; });
   html += "<p style='text-align:center;font-weight:900;color:#a35;margin:12px 0 6px;'>🐾 どうぶつずかん（お客さん）</p><div class='zukanGrid'>";
@@ -927,7 +1033,7 @@ $("btnZukan").addEventListener("click", function(){
     html += "<div class='zukanCell" + (mhas?"":" locked") + "'><img src='" + mit.img + "' alt=''><br>" + (mhas ? mit.name + "（" + RARE_NAMES[mit.rare] + "）" : "？？？") + "</div>";
   }
   html += "</div>" + (iGot ? "<p style='text-align:center;font-weight:900;color:#e75480;margin-top:8px;'>🎁 もちもの全種コンプリート！</p>" : "");
-  html += "</div>" + (aGot ? "<p style='text-align:center;font-weight:900;color:#e75480;margin-top:8px;'>🐾 どうぶつ全種と出会えた！</p>" : "") + "<p style='font-size:12px;text-align:center;margin-top:8px;color:#a35;'>その姿になった瞬間にカラーになるで。おとな全4種＋最終形態全4種でコンプリート！</p><button class='closeBtn' id='zClose'>とじる</button>";
+  html += "</div>" + (aGot ? "<p style='text-align:center;font-weight:900;color:#e75480;margin-top:8px;'>🐾 どうぶつ全種と出会えた！</p>" : "") + "<p style='font-size:12px;text-align:center;margin-top:8px;color:#a35;'>その姿になった瞬間にカラーになるで。おとな全4種＋最終形態全5種でコンプリート！</p><button class='closeBtn' id='zClose'>とじる</button>";
   openSheet(html);
   $("zClose").addEventListener("click", closeSheet);
 });
@@ -1056,6 +1162,7 @@ $("btnShop").addEventListener("click", function(){
 /* ----------メインループ---------- */
 applyWeather(); checkDateEvents(); fetchWeather();
 tick(); maybeSpawnVisitor(); render(); say((S.fridge && S.stage>0) ? "あれ…冷蔵庫に空のプリンカップが落ちてる。まさか夜中に…？" : currentLine()); save();
+try { var qs = new URLSearchParams(location.search || ""); var qSteps = parseInt(qs.get("steps") || "0", 10); if (qSteps > 0) applySteps(qSteps); } catch(e) {}
 setInterval(function(){ tick(); render(); save(); }, 20000);
 setInterval(function(){ if (!document.hidden) say(currentLine()); }, 45000);
 document.addEventListener("visibilitychange", function(){
