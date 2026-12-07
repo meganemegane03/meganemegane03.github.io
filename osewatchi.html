@@ -167,7 +167,7 @@
 <script>
 "use strict";
 var KEY = "osewatchi_v1";
-var APP_VERSION = "20251207-7";
+var APP_VERSION = "20251207-8";
 var IMG = {
   egg: "ose-egg.webp",
   baby: { normal:"ose-baby.webp", play:"ose-baby-play.webp", calm:"ose-baby-calm.webp" },
@@ -608,7 +608,7 @@ function revealEvolution(){
     if (S.rebelSeen) unlockPanda("反抗期のりこえ");
   } else if (S.stage===3){
     S.stage=4; S.stageAt=Date.now();
-    S.finalKind = machoQualified() ? "macho" : S.variant;
+    S.finalKind = (machoQualified() && !(S.zukan.finals && S.zukan.finals.macho)) ? "macho" : S.variant;
     S.zukan.finals[S.finalKind]=true;
     pushDiary("最終形態になった！（"+VARIANT_NAMES[S.finalKind]+"型）");
     toast("✨ 最終形態に進化したで！");
@@ -950,7 +950,7 @@ $("btnStatus").addEventListener("click", function(){
     + "<div class='hRow'>腕立て<input type='number' id='inPush' inputmode='numeric' min='0' max='999' value='"+(tr.push||0)+"'> 腹筋<input type='number' id='inSit' inputmode='numeric' min='0' max='999' value='"+(tr.sit||0)+"'> スクワット<input type='number' id='inSquat' inputmode='numeric' min='0' max='999' value='"+(tr.squat||0)+"'></div>"
     + "<div class='hRow'><button class='miniBtn' id='btnTrain'>💪 筋トレを記録</button></div>"
     + "<div class='statLine'><span>🔥 筋トレ連続</span><span>"+(S.trainStreak||0)+" 日</span></div>"
-    + (S.stage<4 ? "<div class='statLine'><span>💪 マッチョまで</span><span>"+(machoQualified() ? "条件クリア！次の最終形態はマッチョや" : "筋トレ "+(S.trainDaysLife||0)+"日／合計 "+(S.trainRepsLife||0)+"回（5日 or 300回）")+"</span></div>" : "")
+    + (S.stage<4 ? "<div class='statLine'><span>💪 マッチョまで</span><span>"+((S.zukan.finals && S.zukan.finals.macho) ? "もう出会えた！（次からは育て方どおり）" : machoQualified() ? "条件クリア！次の最終形態はマッチョや" : "筋トレ "+(S.trainDaysLife||0)+"日／合計 "+(S.trainRepsLife||0)+"回（5日 or 300回）")+"</span></div>" : "")
     + "</div>";
   html += "<button class='bigBtn' id='stWx'>🌦 天気連動を"+(S.wxOn?"OFF":"ON")+"にする</button>";
   html += "<button class='bigBtn' id='stSound'>🔊 サウンドを"+(settings.sound?"OFF":"ON")+"にする</button>";
