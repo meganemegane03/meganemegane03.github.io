@@ -85,6 +85,14 @@
   .boardRow .bName { font-size:14px; font-weight:900; color:#7a3c1e; }
   .boardRow .bMeta { font-size:11px; font-weight:700; color:#b08a68; }
   .boardRow .bCom { font-size:13px; font-weight:700; color:#5b4353; margin-top:2px; }
+  .bActs { margin-top:6px; display:flex; gap:8px; }
+  .miniBtn { border:2px solid #e8c39a; background:#fff; border-radius:999px; padding:4px 12px; font-size:13px; font-weight:800; color:#8a5a33; cursor:pointer; font-family:inherit; }
+  .miniBtn.liked { background:#ffe9d9; border-color:#e8a06a; color:#b84a2b; }
+  .cRow { border-bottom:1px dashed #f3d3ae; padding:7px 2px; }
+  .cRow .cName { font-size:12px; font-weight:900; color:#7a3c1e; }
+  .cRow .cBody { font-size:14px; font-weight:700; color:#4a3226; line-height:1.5; }
+  .cRow .cDate { font-size:11px; font-weight:700; color:#b08a68; }
+  .comInput { width:100%; box-sizing:border-box; border:2px solid #e8c39a; border-radius:10px; padding:8px 10px; font-size:14px; font-family:inherit; margin-top:8px; background:#fff; }
   #toast { position:fixed; left:50%; bottom:26px; transform:translateX(-50%) translateY(80px); background:#4a3226; color:#fff; font-size:14px; font-weight:800; padding:10px 18px; border-radius:999px; opacity:0; transition:.35s; z-index:99; white-space:nowrap; }
   #toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
 </style>
@@ -142,7 +150,7 @@
 "use strict";
 var KEY = "megantchi_v1";
 var SETTINGS_KEY = "megantchi_settings";
-var APP_VERSION = "20251208-4";
+var APP_VERSION = "20251208-5";
 var API_BASE = "https://megantchi-api.vercel.app";
 var IMG = {
   egg: "meg-egg.webp",
@@ -534,7 +542,7 @@ function openHelp(){
     + "<h3>おやつポイントとショップ</h3>"
     + "<p class='desc'>お世話やスロットでもらえるポイント。ショップでおやつを買うと在庫になって、「おやつ」ボタンからいつでもあげられるで。</p>"
     + "<h3>🌍 みんなの記録</h3>"
-    + "<p class='desc'>世界中のプレイヤーが巣立たせた子の記録が見れる掲示板やで。巣立ちの時に「みんなの記録に残す」ボタンを押した時だけ、その子の名前・姿・何代目・育てた日数・体重と、子から飼い主への「ひとこと」が投稿される。それ以外のデータが外に送られることは一切ないで。</p>"
+    + "<p class='desc'>世界中のプレイヤーが巣立たせた子の記録が見れる掲示板やで。巣立ちの時に「みんなの記録に残す」ボタンを押した時だけ、その子の名前・姿・何代目・育てた日数・体重と、子から飼い主への「ひとこと」が投稿される。それ以外のデータが外に送られることは一切ないで。記録には「いいね👍」やコメントも付けられるで（コメントは自分で書いて投稿ボタンを押した時だけ送られる）。</p>"
     + "<h3>巣立ち</h3>"
     + "<p class='desc'>最終形態まで育つと、ステータス画面から「巣立ち」ができる。巣立ちの時、その子が飼い主への「ひとこと」を残してくれるで。ずかんとポイントは引き継いで、新しい たまご からまた育てられるよ。</p>"
     + "<h3>データについて</h3>"
@@ -650,13 +658,100 @@ function openBoard(){
           + "<div class='bName'>" + esc(r.name) + " <span class='bMeta'>" + esc(r.gen) + "代目</span></div>"
           + "<div class='bMeta'>" + fname + " ・ 育てた日数 " + esc(r.days) + "日 ・ " + (Math.round((Number(r.weight)||0)*10)/10) + "kg ・ " + fmtDate(r.created_at) + "</div>"
           + "<div class='bCom'>「" + esc(r.comment) + "」</div>"
+          + "<div class='bActs'><button class='miniBtn' data-like='" + r.id + "'>👍 <span data-likecount='" + r.id + "'>" + (r.likes||0) + "</span></button>"
+          + "<button class='miniBtn' data-com='" + r.id + "' data-comname='" + esc(r.name) + "'>💬 コメント (" + (r.comment_count||0) + ")</button></div>"
           + "</div></div>";
       }
     }
     body.innerHTML = html;
+    wireBoardButtons(body);
   }).catch(function(){
     var body = $("boardBody");
     if (body) body.innerHTML = "<p style='text-align:center;font-weight:700;padding:16px 0;'>📡 つながらへんかった…<br>電波のええとこでもう一回試してみてな</p>";
+  });
+}
+
+/* ----------いいね・コメント---------- */
+var LIKES_KEY = "megantchi_likes";
+function likedSet(){ try { return JSON.parse(localStorage.getItem(LIKES_KEY)) || []; } catch(e){ return []; } }
+function isLiked(id){ return likedSet().indexOf(id) >= 0; }
+function setLiked(id, on){
+  var a = likedSet(), i = a.indexOf(id);
+  if (on && i < 0) a.push(id);
+  if (!on && i >= 0) a.splice(i, 1);
+  try { localStorage.setItem(LIKES_KEY, JSON.stringify(a)); } catch(e){}
+}
+function wireBoardButtons(root){
+  var likes = root.querySelectorAll("[data-like]");
+  for (var i=0;i<likes.length;i++){
+    (function(btn){
+      var id = parseInt(btn.getAttribute("data-like"), 10);
+      if (isLiked(id)) btn.classList.add("liked");
+      btn.addEventListener("click", function(){
+        var on = !isLiked(id);
+        var span = root.querySelector("[data-likecount='" + id + "']");
+        var cur = span ? (parseInt(span.textContent, 10) || 0) : 0;
+        setLiked(id, on);
+        btn.classList.toggle("liked", on);
+        if (span) span.textContent = Math.max(0, cur + (on ? 1 : -1));
+        fetch(API_BASE + "/api/records", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ action:"like", id:id, delta:(on ? 1 : -1) }) })
+          .then(function(r){ return r.json(); })
+          .then(function(j){ if (j && j.ok && span) span.textContent = j.likes; else throw new Error("bad"); })
+          .catch(function(){
+            setLiked(id, !on);
+            btn.classList.toggle("liked", !on);
+            if (span) span.textContent = cur;
+            toast("⚠️ いいねできひんかった…通信を確かめてな");
+          });
+      });
+    })(likes[i]);
+  }
+  var coms = root.querySelectorAll("[data-com]");
+  for (var j=0;j<coms.length;j++){
+    (function(btn){
+      btn.addEventListener("click", function(){
+        openComments(parseInt(btn.getAttribute("data-com"), 10), btn.getAttribute("data-comname") || "");
+      });
+    })(coms[j]);
+  }
+}
+function openComments(recordId, petName){
+  openSheet("<h2>💬 コメント</h2><p style='text-align:center;font-weight:900;color:#b84a2b;'>" + esc(petName) + " へのコメント</p>"
+    + "<div id='comList'><p style='text-align:center;font-weight:700;padding:12px 0;'>読み込み中やで…📡</p></div>"
+    + "<input type='text' id='comName' class='comInput' maxlength='20' placeholder='なまえ（20字まで）'>"
+    + "<textarea id='comBody' class='comInput' maxlength='100' rows='2' placeholder='コメント（100字まで・URLは書けへんで）'></textarea>"
+    + "<button class='bigBtn' id='comSend' style='margin-top:10px;'>💬 投稿する</button>"
+    + "<button class='closeBtn' id='comBack'>← みんなの記録にもどる</button>");
+  $("comBack").addEventListener("click", openBoard);
+  $("comName").value = S.name || "";
+  function renderList(list){
+    var el = $("comList");
+    if (!el) return;
+    if (!list || !list.length){ el.innerHTML = "<p style='text-align:center;font-weight:700;padding:10px 0;'>まだコメントがないわ。最初のコメントをどうぞ</p>"; return; }
+    var html = "";
+    for (var i=0;i<list.length;i++){
+      var c = list[i];
+      html += "<div class='cRow'><span class='cName'>" + esc(c.name) + "</span> <span class='cDate'>" + fmtDate(c.created_at) + "</span><div class='cBody'>" + esc(c.body) + "</div></div>";
+    }
+    el.innerHTML = html;
+  }
+  fetch(API_BASE + "/api/comments?record_id=" + recordId)
+    .then(function(r){ return r.json(); })
+    .then(function(j){ renderList(j && j.comments); })
+    .catch(function(){ var el = $("comList"); if (el) el.innerHTML = "<p style='text-align:center;font-weight:700;padding:12px 0;'>📡 つながらへんかった…</p>"; });
+  $("comSend").addEventListener("click", function(){
+    var body = $("comBody").value.trim();
+    if (!body){ toast("コメントを書いてな"); return; }
+    var btn = this; btn.disabled = true; btn.textContent = "📡 送信中…";
+    fetch(API_BASE + "/api/comments", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ record_id: recordId, game: "megantchi", name: $("comName").value, body: body }) })
+      .then(function(r){ return r.json().then(function(j){ return { okHttp: r.ok, j: j }; }); })
+      .then(function(x){
+        btn.disabled = false; btn.textContent = "💬 投稿する";
+        if (x.okHttp && x.j && x.j.ok){ $("comBody").value = ""; renderList(x.j.comments); toast("💬 コメントしたで！"); }
+        else if (x.j && x.j.error === "url not allowed"){ toast("⚠️ URL入りのコメントは投稿できひんねん"); }
+        else { toast("⚠️ 投稿できひんかった…"); }
+      })
+      .catch(function(){ btn.disabled = false; btn.textContent = "💬 投稿する"; toast("⚠️ 投稿できひんかった…通信を確かめてな"); });
   });
 }
 
