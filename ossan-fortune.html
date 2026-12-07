@@ -296,6 +296,7 @@ function fortune(){
       var seed=getSeed();
       var isRare=seededRand(seed+99)<0.05;
       var sv=isRare?5:Math.floor(seededRand(seed)*4)+2;
+      try{var fd=new Date(),fk=fd.getFullYear()+'-'+(fd.getMonth()+1)+'-'+fd.getDate();if(localStorage.getItem('ossanFortuneFrom')===fk){localStorage.setItem('ossanFortuneResult',JSON.stringify({day:fk,stars:sv,rare:!!isRare}));var bk=document.getElementById('backToOse');if(bk)bk.style.display='block';}}catch(e){}
       var color=COLORS[Math.floor(seededRand(seed+1)*COLORS.length)];
       document.getElementById('num').textContent=Math.floor(seededRand(seed+2)*99)+1;
       document.getElementById('col').textContent=color.name;
@@ -371,6 +372,15 @@ window.onload=function(){
     applyBg(getSeason());
   }catch(e){console.error(e);}
 };
+</script>
+<a id="backToOse" href="osewatchi.html" style="display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:999;background:#e75480;color:#fff;font-weight:900;padding:12px 22px;border-radius:999px;text-decoration:none;box-shadow:0 4px 12px rgba(0,0,0,.3);font-family:sans-serif;">🐣 おせわっちに戻る</a>
+<script>
+try{
+  var q=new URLSearchParams(location.search);
+  var d0=new Date(),k0=d0.getFullYear()+'-'+(d0.getMonth()+1)+'-'+d0.getDate();
+  if(q.get('from')==='osewatchi'){ localStorage.setItem('ossanFortuneFrom',k0); }
+  if(localStorage.getItem('ossanFortuneFrom')===k0){ var b=document.getElementById('backToOse'); if(b) b.style.display='block'; }
+}catch(e){}
 </script>
 </body>
 </html>
