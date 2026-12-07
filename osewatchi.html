@@ -38,6 +38,7 @@
   #panda { position:absolute; left:14px; bottom:44px; width:86px; display:none; animation:bob 3.2s ease-in-out infinite; cursor:pointer; z-index:3; }
   #visitorCat { position:absolute; right:16px; bottom:42px; width:84px; display:none; animation:bob 2.8s ease-in-out infinite; cursor:pointer; z-index:3; }
   #visitorBird { position:absolute; left:102px; top:4px; width:58px; display:none; animation:bob 2.2s ease-in-out infinite; cursor:pointer; z-index:3; }
+  #visitorBoss { position:absolute; right:10px; bottom:36px; width:96px; display:none; animation:bob 2.6s ease-in-out infinite; cursor:pointer; z-index:3; }
   #decorRow { position:absolute; left:4px; right:4px; bottom:136px; display:flex; justify-content:space-evenly; align-items:flex-end; z-index:1; pointer-events:none; }
   #decorRow img { height:38px; filter:drop-shadow(0 2px 2px rgba(0,0,0,.15)); }
   @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-4px)} 75%{transform:translateX(4px)} }
@@ -111,6 +112,7 @@
   <img id="panda" src="ose-panda.webp" alt="">
   <img id="visitorCat" src="ose-cat.webp" alt="">
   <img id="visitorBird" src="ose-bird.webp" alt="">
+  <img id="visitorBoss" src="ose-boss.webp" alt="">
   <div id="decorRow"></div>
   <div id="cupBadge">🍮</div>
   <div id="bubble">……</div>
@@ -149,7 +151,7 @@
 <script>
 "use strict";
 var KEY = "osewatchi_v1";
-var APP_VERSION = "20251207-3";
+var APP_VERSION = "20251207-4";
 var IMG = {
   egg: "ose-egg.webp",
   baby: { normal:"ose-baby.webp", play:"ose-baby-play.webp", calm:"ose-baby-calm.webp" },
@@ -173,7 +175,7 @@ function freshState(zukan, generation){
     generation:generation||1, zukan:zukan||{ normal:false, genki:false, oshare:false, gutara:false, finals:{ normal:false, genki:false, oshare:false, gutara:false }, babies:{ normal:false, play:false, calm:false } },
     totalCare:0, color:false, fridge:false, diary:[], points:0,
     wxOn:false, wxLat:null, wxLon:null, wxAt:0, wxKind:"", wxMax:null, wxDay:"", heatDay:"",
-    streak:0, streakLast:"", rebelSeen:false, panda:false, pandaWhy:"", evtFlags:{}, rareMet:0, animalZukan:{ panda:false, cat:false, bird:false }, visitor:null, visitorRollAt:0, items:{}
+    streak:0, streakLast:"", rebelSeen:false, panda:false, pandaWhy:"", evtFlags:{}, rareMet:0, animalZukan:{ panda:false, cat:false, bird:false, boss:false }, visitor:null, visitorRollAt:0, items:{}
   };
 }
 var S;
@@ -184,7 +186,8 @@ var STAGE_BASE = { 1:3.0, 2:16, 3:48, 4:50 };
 var FAT_MARGIN = { 1:1.5, 2:4, 3:6, 4:6 };
 if (S.color===undefined) S.color=false;
 if (S.rareMet===undefined) S.rareMet = S.color ? 1 : 0;
-if (!S.animalZukan) S.animalZukan = { panda:false, cat:false, bird:false };
+if (!S.animalZukan) S.animalZukan = { panda:false, cat:false, bird:false, boss:false };
+if (S.animalZukan.boss===undefined) S.animalZukan.boss = false;
 if (S.visitor===undefined) S.visitor = null;
 if (S.visitorRollAt===undefined) S.visitorRollAt = 0;
 if (S.panda) S.animalZukan.panda = true;
@@ -221,14 +224,15 @@ function unlockPanda(why){ if (S.panda) return; S.panda=true; S.pandaWhy=why; to
 var ANIMALS = {
   panda: { name:"ミニパンダ", img:"ose-panda.webp" },
   cat: { name:"猫", img:"ose-cat.webp", lines:["🐱 にゃーん（遊びに来たで）","🐱 ここ、居心地ええなぁ","🐱 ……（じーっと見ている）","🐱 にゃあ！（かまってほしいらしい）","🐱 ゴロゴロ…（ごきげんや）","🐱 おやつ、持ってへん？"] },
-  bird: { name:"小鳥", img:"ose-bird.webp", lines:["🐦 ピヨピヨ♪（窓から見てたで）","🐦 ええ天気やと歌いたくなるわ♪","🐦 チュン！（あいさつしてくれた）","🐦 ……（首をかしげている）","🐦 ピヨ〜♪（ごきげんに歌ってる）"] }
+  bird: { name:"小鳥", img:"ose-bird.webp", lines:["🐦 ピヨピヨ♪（窓から見てたで）","🐦 ええ天気やと歌いたくなるわ♪","🐦 チュン！（あいさつしてくれた）","🐦 ……（首をかしげている）","🐦 ピヨ〜♪（ごきげんに歌ってる）"] },
+  boss: { name:"BOSS", img:"ose-boss.webp", lines:["🕶 わたしがBOSSや。覚えとけ","🕶 よう来たな…やない、わたしが来たんや。歓迎しろ","🕶 水を持ってこい","🕶 肩をもめ","🕶 おやつを献上せよ","🕶 ええ部屋やないか。その調子で育てろ","🕶 よくやってる。褒めてつかわす","🕶 わたしに逆らうなよ","🕶 今日のところは帰ってやる。感謝しろ","🕶 働け。…いや、お前は遊んでてええ"] }
 };
 function visitorKind(){
   if (S.visitor && S.visitor.until > Date.now()) return S.visitor.kind;
   return null;
 }
 function meetAnimal(kind){
-  if (!S.animalZukan) S.animalZukan = { panda:false, cat:false, bird:false };
+  if (!S.animalZukan) S.animalZukan = { panda:false, cat:false, bird:false, boss:false };
   if (S.animalZukan[kind]) return;
   S.animalZukan[kind] = true;
   toast("🐾 " + ANIMALS[kind].name + "が遊びに来た！どうぶつずかんに記録したで");
@@ -242,9 +246,13 @@ function maybeSpawnVisitor(){
   if (now - (S.visitorRollAt||0) < 10*60000) return;
   S.visitorRollAt = now;
   if (Math.random() >= 0.45) return;
-  var pool = ["cat","bird"];
-  if (!S.panda) pool.push("panda");
-  var kind = pool[Math.floor(Math.random()*pool.length)];
+  var kind;
+  if (Math.random() < 0.12) kind = "boss";
+  else {
+    var pool = ["cat","bird"];
+    if (!S.panda) pool.push("panda");
+    kind = pool[Math.floor(Math.random()*pool.length)];
+  }
   S.visitor = { kind:kind, until: now + 10*60000 };
   meetAnimal(kind);
 }
@@ -252,6 +260,7 @@ function renderVisitors(){
   var vk = S.stage>=1 ? visitorKind() : null;
   var ce = $("visitorCat"); if (ce) ce.style.display = vk==="cat" ? "block" : "none";
   var be = $("visitorBird"); if (be) be.style.display = vk==="bird" ? "block" : "none";
+  var bo = $("visitorBoss"); if (bo) bo.style.display = vk==="boss" ? "block" : "none";
 }
 
 function noteCareDay(){ var t=dayKey(); if (S.streakLast===t) return; var y=new Date(); y.setDate(y.getDate()-1); var yk=y.getFullYear()+"-"+(y.getMonth()+1)+"-"+y.getDate(); S.streak = (S.streakLast===yk) ? (S.streak||0)+1 : 1; S.streakLast=t; if (S.streak>=7) unlockPanda("7日間連続お世話"); }
@@ -883,7 +892,7 @@ $("btnZukan").addEventListener("click", function(){
   }
   html += "</div>" + (allGot ? "<p style='text-align:center;font-weight:900;color:#e75480;margin-top:8px;'>🏆 コンプリート！全種制覇やで！</p>" : "");
   var az = S.animalZukan || { panda:false, cat:false, bird:false };
-  var aOrder = ["panda","cat","bird"];
+  var aOrder = ["panda","cat","bird","boss"];
   var aGot = aOrder.every(function(k){ return az[k]; });
   html += "<p style='text-align:center;font-weight:900;color:#a35;margin:12px 0 6px;'>🐾 どうぶつずかん（お客さん）</p><div class='zukanGrid'>";
   for (var a=0;a<aOrder.length;a++){
@@ -924,6 +933,7 @@ $("btnDiary").addEventListener("click", function(){
 $("panda").addEventListener("click", function(){ if (!pandaVisible()) return; say(pick(["🐼 ……（こっちを見ている）","🐼 きゅーん","🐼 ……（竹がほしい顔をしてる）","🐼 ぱんだ、ぱんだ！"])); });
 $("visitorCat").addEventListener("click", function(){ if (visitorKind()!=="cat") return; SFX.pet(); say(pick(ANIMALS.cat.lines)); });
 $("visitorBird").addEventListener("click", function(){ if (visitorKind()!=="bird") return; SFX.pet(); say(pick(ANIMALS.bird.lines)); });
+$("visitorBoss").addEventListener("click", function(){ if (visitorKind()!=="boss") return; SFX.pet(); say(pick(ANIMALS.boss.lines)); });
 function priceOf(it){ return (it.name==="アイス" && S.heatDay===dayKey()) ? Math.floor(it.price/2) : it.price; }
 
 /* ----------ガチャ＆もちもの---------- */
