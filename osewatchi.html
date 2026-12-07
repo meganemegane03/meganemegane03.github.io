@@ -55,6 +55,8 @@
   #decorL { left:5px; }
   #decorR { right:5px; }
   .shelf img { width:29px; height:29px; object-fit:contain; filter:drop-shadow(0 1px 1px rgba(0,0,0,.15)); }
+  #photoFrame { position:absolute; right:8px; top:64px; width:88px; padding:4px; background:#fff; border-radius:4px; box-shadow:0 3px 8px rgba(0,0,0,.25); transform:rotate(2deg); display:none; z-index:1; }
+  #photoFrame img { width:100%; height:64px; object-fit:cover; display:block; border-radius:2px; }
   @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-4px)} 75%{transform:translateX(4px)} }
   #pet.shake { animation:shake .18s ease-in-out 8; }
   #bubble { position:absolute; top:16px; right:14px; max-width:56%; background:#fff; border-radius:14px; padding:8px 11px; font-size:14px; font-weight:700; line-height:1.45; box-shadow:0 2px 6px rgba(0,0,0,.15); z-index:5; }
@@ -130,6 +132,8 @@
   <div id="vBubble"></div>
   <div id="decorL" class="shelf"></div>
   <div id="decorR" class="shelf"></div>
+  <div id="photoFrame"><img id="photoImg" alt=""></div>
+  <input type="file" id="photoFile" accept="image/*" style="display:none">
   <div id="cupBadge">🍮</div>
   <div id="bubble">……</div>
   <div id="petWrap">
@@ -157,6 +161,7 @@
   <button id="btnZukan"><span class="ic">📖</span>ずかん</button>
   <button id="btnDiary"><span class="ic">📔</span>にっき</button>
   <button id="btnShop"><span class="ic">🛒</span>ショップ</button>
+  <button id="btnShare"><span class="ic">📸</span>シェア</button>
 </div>
 
 <footer>お世話をすると成長ポイントが貯まって進化するで。<br>育て方で、こども・おとなの姿が変わるよ。<br>※このアプリはフィクションのお世話ゲームです。データはこの端末の中だけに保存されます。</footer>
@@ -167,7 +172,8 @@
 <script>
 "use strict";
 var KEY = "osewatchi_v1";
-var APP_VERSION = "20251207-8";
+var PHOTO_KEY = "osewatchi_photo_v1";
+var APP_VERSION = "20251207-9";
 var IMG = {
   egg: "ose-egg.webp",
   baby: { normal:"ose-baby.webp", play:"ose-baby-play.webp", calm:"ose-baby-calm.webp" },
@@ -637,6 +643,114 @@ function sayVisitor(kind, text) {
   var st = ++vbStamp;
   setTimeout(function(){ if (vbStamp === st) vb.style.display = "none"; }, 3600);
 }
+function renderPhoto(){
+  var fr = $("photoFrame"), el = $("photoImg");
+  var url = null;
+  try { url = localStorage.getItem(PHOTO_KEY); } catch(e) {}
+  if (url && fr && el) { el.src = url; fr.style.display = "block"; }
+  else if (fr) fr.style.display = "none";
+}
+function setPhotoFromFile(file){
+  if (!file) return;
+  var rd = new FileReader();
+  rd.onload = function(){
+    var img = new Image();
+    img.onload = function(){
+      var w = img.naturalWidth || 1, h = img.naturalHeight || 1;
+      var sc = Math.min(1, 480 / Math.max(w, h));
+      var cv = document.createElement("canvas");
+      cv.width = Math.max(1, Math.round(w * sc));
+      cv.height = Math.max(1, Math.round(h * sc));
+      var cx = null;
+      try { cx = cv.getContext("2d"); } catch(e) {}
+      if (!cx) { toast("写真を取り込めへんかった…"); return; }
+      cx.drawImage(img, 0, 0, cv.width, cv.height);
+      var url = "";
+      try { url = cv.toDataURL("image/jpeg", 0.82); } catch(e) {}
+      if (!url) { toast("写真を取り込めへんかった…"); return; }
+      try { localStorage.setItem(PHOTO_KEY, url); }
+      catch(e) { toast("写真が大きすぎて保存できへんかった…"); return; }
+      renderPhoto();
+      toast("🖼 壁に写真を飾ったで！");
+    };
+    img.onerror = function(){ toast("写真を取り込めへんかった…"); };
+    img.src = rd.result;
+  };
+  rd.readAsDataURL(file);
+}
+function roundRectPath(ctx, x, y, w, h, r){
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function shareCard(){
+  var cv = document.createElement("canvas");
+  cv.width = 1080; cv.height = 1080;
+  var ctx = null;
+  try { ctx = cv.getContext("2d"); } catch(e) {}
+  if (!ctx) { toast("この環境では画像が作れへんかった…"); return; }
+  toast("📸 シェア画像を作ってるで…");
+  var img = new Image();
+  img.onload = function(){ drawShareCard(cv, ctx, img); };
+  img.onerror = function(){ drawShareCard(cv, ctx, null); };
+  img.src = petImg();
+}
+function drawShareCard(cv, ctx, img){
+  var g = ctx.createLinearGradient(0, 0, 0, 1080);
+  g.addColorStop(0, "#ffe3ef"); g.addColorStop(1, "#fff7fa");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 1080, 1080);
+  ctx.save();
+  roundRectPath(ctx, 60, 150, 960, 560, 36); ctx.clip();
+  ctx.fillStyle = "#bfe3f2"; ctx.fillRect(60, 150, 960, 390);
+  ctx.fillStyle = "#f2e3c2"; ctx.fillRect(60, 540, 960, 170);
+  ctx.restore();
+  roundRectPath(ctx, 60, 150, 960, 560, 36);
+  ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 8; ctx.stroke();
+  if (img) {
+    var ph = 500, pw = ph * (img.naturalWidth || 1) / (img.naturalHeight || 1);
+    if (pw > 700) { pw = 700; ph = pw * (img.naturalHeight || 1) / (img.naturalWidth || 1); }
+    try { ctx.filter = (S.color && S.stage >= 1) ? "hue-rotate(135deg) saturate(1.3)" : "none"; } catch(e) {}
+    ctx.drawImage(img, 540 - pw / 2, 710 - ph, pw, ph);
+    try { ctx.filter = "none"; } catch(e) {}
+  }
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#e75480";
+  ctx.font = "900 74px sans-serif";
+  ctx.fillText("おせわっち", 540, 108);
+  var label = S.stage === 0 ? "たまご" : (S.name || "なまえなし") + " ・ " + STAGE_NAMES[S.stage] + (S.stage === 4 ? "（" + VARIANT_NAMES[S.finalKind || S.variant] + "）" : S.stage >= 2 ? "（" + VARIANT_NAMES[S.variant] + "）" : "");
+  ctx.fillStyle = "#5b4353";
+  ctx.font = "900 46px sans-serif";
+  ctx.fillText(label, 540, 792);
+  roundRectPath(ctx, 130, 824, 820, 168, 24);
+  ctx.fillStyle = "rgba(255,255,255,.92)"; ctx.fill();
+  ctx.fillStyle = "#5b4353";
+  ctx.font = "700 40px sans-serif";
+  var tr = S.train || { push:0, sit:0, squat:0 };
+  var trTotal = (tr.push||0) + (tr.sit||0) + (tr.squat||0);
+  ctx.fillText("体重 " + S.weight.toFixed(1) + "kg　🍚 " + Math.round(S.hunger) + "　💗 " + Math.round(S.mood), 540, 884);
+  ctx.font = "700 36px sans-serif";
+  ctx.fillText(days() + "日目（" + S.generation + "代目）" + ((S.stepsToday||0) > 0 ? "　🚶 " + S.stepsToday + "歩" : "") + (trTotal > 0 ? "　💪 筋トレ" + trTotal + "回" : ""), 540, 946);
+  ctx.fillStyle = "#c98ba6";
+  ctx.font = "700 26px sans-serif";
+  ctx.fillText("MEGANE NO OSSAN PRODUCE", 540, 1046);
+  function showFallback(){
+    openSheet("<h2>📸 シェア画像</h2><img src='" + cv.toDataURL("image/png") + "' style='width:100%;border-radius:12px;'><p style='text-align:center;font-weight:700;'>画像を長押しで保存して、ThreadsやInstagramに貼ってな</p><button class='closeBtn' id='shClose'>とじる</button>");
+    $("shClose").addEventListener("click", closeSheet);
+  }
+  if (cv.toBlob) {
+    cv.toBlob(function(blob){
+      var file = null;
+      try { file = new File([blob], "osewatchi.png", { type: "image/png" }); } catch(e) {}
+      if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+        navigator.share({ files: [file], title: "おせわっち" }).catch(function(){});
+      } else showFallback();
+    }, "image/png");
+  } else showFallback();
+}
 function toast(text){
   var t=$("toast"); t.textContent=text; t.classList.add("show");
   setTimeout(function(){ t.classList.remove("show"); }, 2400);
@@ -952,6 +1066,9 @@ $("btnStatus").addEventListener("click", function(){
     + "<div class='statLine'><span>🔥 筋トレ連続</span><span>"+(S.trainStreak||0)+" 日</span></div>"
     + (S.stage<4 ? "<div class='statLine'><span>💪 マッチョまで</span><span>"+((S.zukan.finals && S.zukan.finals.macho) ? "もう出会えた！（次からは育て方どおり）" : machoQualified() ? "条件クリア！次の最終形態はマッチョや" : "筋トレ "+(S.trainDaysLife||0)+"日／合計 "+(S.trainRepsLife||0)+"回（5日 or 300回）")+"</span></div>" : "")
     + "</div>";
+  html += "<div class='healthBox'><h3>🖼 部屋の写真</h3>"
+    + "<div class='hRow'><button class='miniBtn' id='btnPhoto'>📷 写真を選ぶ</button> <button class='miniBtn' id='btnPhotoDel'>外す</button></div>"
+    + "<p style='font-size:11px;text-align:center;color:#a35;margin:2px 0;'>選んだ写真が部屋の壁に飾られるで（この端末の中だけに保存）</p></div>";
   html += "<button class='bigBtn' id='stWx'>🌦 天気連動を"+(S.wxOn?"OFF":"ON")+"にする</button>";
   html += "<button class='bigBtn' id='stSound'>🔊 サウンドを"+(settings.sound?"OFF":"ON")+"にする</button>";
   html += "<button class='closeBtn' id='stReset' style='background:#ffe1e1;color:#a03a3a;'>🗑 はじめからやり直す</button>";
@@ -969,6 +1086,8 @@ $("btnStatus").addEventListener("click", function(){
     closeSheet();
     toast(settings.sound ? "🔊 サウンドON！次のタップから鳴るで" : "🔇 サウンドOFFにしたで");
   });
+  var bph = $("btnPhoto"); if (bph) bph.addEventListener("click", function(){ var fi = $("photoFile"); if (fi) fi.click(); });
+  var bpd = $("btnPhotoDel"); if (bpd) bpd.addEventListener("click", function(){ try { localStorage.removeItem(PHOTO_KEY); } catch(e){} renderPhoto(); closeSheet(); toast("写真を外したで"); });
   var bs = $("btnSteps"); if (bs) bs.addEventListener("click", function(){ if (applySteps($("inSteps").value)) closeSheet(); });
   var bp = $("btnPaste"); if (bp) bp.addEventListener("click", function(){
     if (navigator.clipboard && navigator.clipboard.readText){
@@ -979,7 +1098,7 @@ $("btnStatus").addEventListener("click", function(){
   $("stReset").addEventListener("click", function(){
     openSheet("<h2>🗑 ほんまに消す？</h2><p style='text-align:center;font-weight:700;'>今の子の記録も、ずかんも、全部消えて<br>新しい たまご から始まるで。<br>元には戻されへんで。</p><div class='row'><button class='choice' id='rsYes' style='background:#ffe1e1;border-color:#f0b4b4;color:#a03a3a;'>消してやり直す</button><button class='choice' id='rsNo'>やめとく</button></div>");
     $("rsNo").addEventListener("click", closeSheet);
-    $("rsYes").addEventListener("click", function(){ try { localStorage.removeItem(KEY); } catch(e){} location.reload(); });
+    $("rsYes").addEventListener("click", function(){ try { localStorage.removeItem(KEY); localStorage.removeItem(PHOTO_KEY); } catch(e){} location.reload(); });
   });
   var sb = $("stSudachi");
   if (sb) sb.addEventListener("click", function(){
@@ -1131,6 +1250,7 @@ var SHOP = [
   { ic:"🥞", name:"ホットケーキ", price:30, mood:15, hunger:20, weight:0.2, line:"ふわふわや〜、幸せ" },
   { ic:"👑", name:"高級プリン", price:50, mood:35, hunger:5, weight:0.1, line:"これは…高級な味がする…！" }
 ];
+$("btnShare").addEventListener("click", function(){ shareCard(); });
 $("btnShop").addEventListener("click", function(){
   if (S.stage===0){ toast("まだ たまご やで"); return; }
   if (S.sleeping || Date.now()<S.napUntil){ toast("💤 寝てる間は買えへんわ"); return; }
@@ -1160,6 +1280,8 @@ $("btnShop").addEventListener("click", function(){
 });
 
 /* ----------メインループ---------- */
+renderPhoto();
+$("photoFile").addEventListener("change", function(){ if (this.files && this.files[0]) setPhotoFromFile(this.files[0]); this.value = ""; closeSheet(); });
 applyWeather(); checkDateEvents(); fetchWeather();
 tick(); maybeSpawnVisitor(); render(); say((S.fridge && S.stage>0) ? "あれ…冷蔵庫に空のプリンカップが落ちてる。まさか夜中に…？" : currentLine()); save();
 try { var qs = new URLSearchParams(location.search || ""); var qSteps = parseInt(qs.get("steps") || "0", 10); if (qSteps > 0) applySteps(qSteps); } catch(e) {}
