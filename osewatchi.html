@@ -173,7 +173,7 @@
 "use strict";
 var KEY = "osewatchi_v1";
 var PHOTO_KEY = "osewatchi_photo_v1";
-var APP_VERSION = "20251207-9";
+var APP_VERSION = "20251207-10";
 var IMG = {
   egg: "ose-egg.webp",
   baby: { normal:"ose-baby.webp", play:"ose-baby-play.webp", calm:"ose-baby-calm.webp" },
@@ -198,7 +198,7 @@ function freshState(zukan, generation){
     totalCare:0, color:false, fridge:false, diary:[], points:0,
     wxOn:false, wxLat:null, wxLon:null, wxAt:0, wxKind:"", wxMax:null, wxDay:"", heatDay:"",
     streak:0, streakLast:"", rebelSeen:false, panda:false, pandaWhy:"", evtFlags:{}, rareMet:0, animalZukan:{ panda:false, cat:false, bird:false, boss:false }, visitor:null, visitorRollAt:0, items:{},
-    healthDay:"", stepsToday:0, stepsPts:0, walkDone:false, train:{push:0,sit:0,squat:0}, trainPts:0, trainSlim:0, trainDone:false, trainFull:false, trainStreak:0, trainLast:"", trainDaysLife:0, trainRepsLife:0, finalKind:""
+    healthDay:"", stepsToday:0, stepsPts:0, walkDone:false, train:{push:0,sit:0,squat:0}, trainPts:0, trainSlim:0, trainDone:false, trainFull:false, trainStreak:0, trainLast:"", trainDaysLife:0, trainRepsLife:0, finalKind:"", fortuneDay:""
   };
 }
 var S;
@@ -236,6 +236,7 @@ if (S.trainStreak===undefined) S.trainStreak=0;
 if (S.trainLast===undefined) S.trainLast="";
 if (S.trainDaysLife===undefined) S.trainDaysLife=0;
 if (S.trainRepsLife===undefined) S.trainRepsLife=0;
+if (S.fortuneDay===undefined) S.fortuneDay="";
 if (S.zukan){
   if (!S.zukan.finals) S.zukan.finals = { normal:!!S.zukan.final, genki:false, oshare:false, gutara:false, macho:false };
   if (S.zukan.finals.macho===undefined) S.zukan.finals.macho=false;
@@ -270,6 +271,31 @@ function noteTrainDay(){
   S.trainLast = t;
 }
 function machoQualified(){ return (S.trainDaysLife||0) >= 5 || (S.trainRepsLife||0) >= 300; }
+function checkFortuneLink(){
+  var t = dayKey();
+  if (S.fortuneDay === t) return;
+  var raw = null;
+  try { raw = localStorage.getItem("ossanFortuneResult"); } catch(e) {}
+  if (!raw) return;
+  var r = null;
+  try { r = JSON.parse(raw); } catch(e) {}
+  if (!r || r.day !== t) return;
+  var stars = Math.max(0, Math.min(5, Math.floor(Number(r.stars) || 0)));
+  if (stars <= 0) return;
+  S.fortuneDay = t;
+  S.points += stars;
+  var starStr = "★".repeat(stars) + "☆".repeat(5 - stars);
+  if (r.rare) {
+    if (S.stage >= 1 && !S.pendingEvo) S.mood = clamp(S.mood + 10);
+    pushDiary("占いが伝説級やった！（" + starStr + "）おせわっちにも運気が来た");
+    toast("🔮 占いレア日！ " + starStr + " で +" + stars + "pt！");
+    if (S.stage >= 1 && !S.pendingEvo) say("今日は伝説級の運気やで！何でもできる気がする！");
+  } else {
+    pushDiary("占いで " + starStr + " やった（+" + stars + "pt）");
+    toast("🔮 今日の占い " + starStr + "！ +" + stars + "pt入ったで");
+  }
+  save(); render();
+}
 function applySteps(n){
   ensureHealthDay();
   n = Math.floor(Number(n) || 0);
@@ -544,6 +570,7 @@ function currentLine(){
 /* ----------時間経過---------- */
 function tick(){
   ensureHealthDay();
+  checkFortuneLink();
   var now = Date.now();
   var hours = (now - S.lastTick) / 3600000;
   if (hours <= 0) { S.lastTick = now; return; }
@@ -1066,6 +1093,11 @@ $("btnStatus").addEventListener("click", function(){
     + "<div class='statLine'><span>🔥 筋トレ連続</span><span>"+(S.trainStreak||0)+" 日</span></div>"
     + (S.stage<4 ? "<div class='statLine'><span>💪 マッチョまで</span><span>"+((S.zukan.finals && S.zukan.finals.macho) ? "もう出会えた！（次からは育て方どおり）" : machoQualified() ? "条件クリア！次の最終形態はマッチョや" : "筋トレ "+(S.trainDaysLife||0)+"日／合計 "+(S.trainRepsLife||0)+"回（5日 or 300回）")+"</span></div>" : "")
     + "</div>";
+  html += "<div class='healthBox'><h3>🔮 占い連動</h3>"
+    + (S.fortuneDay === dayKey()
+      ? "<p style='text-align:center;font-weight:700;'>今日の占いポイントは受け取り済みやで</p>"
+      : "<div class='hRow'><a class='miniBtn' href='ossan-fortune.html?from=osewatchi' style='text-decoration:none;display:inline-block;'>🔮 占いへ行く</a></div><p style='font-size:11px;text-align:center;color:#a35;margin:2px 0;'>占いアプリで占うと、星の数だけポイントが入るで</p>")
+    + "</div>";
   html += "<div class='healthBox'><h3>🖼 部屋の写真</h3>"
     + "<div class='hRow'><button class='miniBtn' id='btnPhoto'>📷 写真を選ぶ</button> <button class='miniBtn' id='btnPhotoDel'>外す</button></div>"
     + "<p style='font-size:11px;text-align:center;color:#a35;margin:2px 0;'>選んだ写真が部屋の壁に飾られるで（この端末の中だけに保存）</p></div>";
@@ -1104,7 +1136,7 @@ $("btnStatus").addEventListener("click", function(){
   if (sb) sb.addEventListener("click", function(){
     var zk = S.zukan, gen = S.generation+1;
     var oldName = S.name, oldVar = VARIANT_NAMES[S.variant];
-    var owner = { wxOn:S.wxOn, wxLat:S.wxLat, wxLon:S.wxLon, wxAt:S.wxAt, wxKind:S.wxKind, wxMax:S.wxMax, wxDay:S.wxDay, heatDay:S.heatDay, streak:S.streak, streakLast:S.streakLast, panda:S.panda, pandaWhy:S.pandaWhy, evtFlags:S.evtFlags, rareMet:S.rareMet||0, animalZukan:S.animalZukan, items:S.items, healthDay:S.healthDay||"", stepsToday:S.stepsToday||0, stepsPts:S.stepsPts||0, walkDone:!!S.walkDone, train:S.train||{push:0,sit:0,squat:0}, trainPts:S.trainPts||0, trainSlim:S.trainSlim||0, trainDone:!!S.trainDone, trainFull:!!S.trainFull, trainStreak:S.trainStreak||0, trainLast:S.trainLast||"" };
+    var owner = { wxOn:S.wxOn, wxLat:S.wxLat, wxLon:S.wxLon, wxAt:S.wxAt, wxKind:S.wxKind, wxMax:S.wxMax, wxDay:S.wxDay, heatDay:S.heatDay, streak:S.streak, streakLast:S.streakLast, panda:S.panda, pandaWhy:S.pandaWhy, evtFlags:S.evtFlags, rareMet:S.rareMet||0, animalZukan:S.animalZukan, items:S.items, healthDay:S.healthDay||"", stepsToday:S.stepsToday||0, stepsPts:S.stepsPts||0, walkDone:!!S.walkDone, train:S.train||{push:0,sit:0,squat:0}, trainPts:S.trainPts||0, trainSlim:S.trainSlim||0, trainDone:!!S.trainDone, trainFull:!!S.trainFull, trainStreak:S.trainStreak||0, trainLast:S.trainLast||"", fortuneDay:S.fortuneDay||"" };
     var wasGutara = (S.variant === "gutara");
     S = freshState(zk, gen);
     for (var k in owner) S[k] = owner[k];
@@ -1281,6 +1313,7 @@ $("btnShop").addEventListener("click", function(){
 
 /* ----------メインループ---------- */
 renderPhoto();
+checkFortuneLink();
 $("photoFile").addEventListener("change", function(){ if (this.files && this.files[0]) setPhotoFromFile(this.files[0]); this.value = ""; closeSheet(); });
 applyWeather(); checkDateEvents(); fetchWeather();
 tick(); maybeSpawnVisitor(); render(); say((S.fridge && S.stage>0) ? "あれ…冷蔵庫に空のプリンカップが落ちてる。まさか夜中に…？" : currentLine()); save();
