@@ -46,8 +46,10 @@
   #vBubble.vb-panda { left:8px; bottom:132px; }
   #vBubble.vb-bird { left:78px; top:86px; }
   #vBubble.vb-bird::after { bottom:auto; top:-7px; border-top:0; border-bottom:7px solid #fff; }
-  #decorRow { position:absolute; left:4px; right:4px; bottom:136px; display:flex; justify-content:space-evenly; align-items:flex-end; z-index:1; pointer-events:none; }
-  #decorRow img { height:38px; filter:drop-shadow(0 2px 2px rgba(0,0,0,.15)); }
+  .shelf { position:absolute; top:150px; width:98px; display:flex; flex-wrap:wrap; gap:2px; padding:3px 2px 1px; background:rgba(255,255,255,.35); border-bottom:6px solid #c98d5e; border-radius:6px; z-index:1; pointer-events:none; }
+  #decorL { left:5px; }
+  #decorR { right:5px; }
+  .shelf img { width:29px; height:29px; object-fit:contain; filter:drop-shadow(0 1px 1px rgba(0,0,0,.15)); }
   @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-4px)} 75%{transform:translateX(4px)} }
   #pet.shake { animation:shake .18s ease-in-out 8; }
   #bubble { position:absolute; top:16px; right:14px; max-width:56%; background:#fff; border-radius:14px; padding:8px 11px; font-size:14px; font-weight:700; line-height:1.45; box-shadow:0 2px 6px rgba(0,0,0,.15); z-index:5; }
@@ -121,7 +123,8 @@
   <img id="visitorBird" src="ose-bird.webp" alt="">
   <img id="visitorBoss" src="ose-boss.webp" alt="">
   <div id="vBubble"></div>
-  <div id="decorRow"></div>
+  <div id="decorL" class="shelf"></div>
+  <div id="decorR" class="shelf"></div>
   <div id="cupBadge">🍮</div>
   <div id="bubble">……</div>
   <div id="petWrap">
@@ -159,7 +162,7 @@
 <script>
 "use strict";
 var KEY = "osewatchi_v1";
-var APP_VERSION = "20251207-5";
+var APP_VERSION = "20251207-6";
 var IMG = {
   egg: "ose-egg.webp",
   baby: { normal:"ose-baby.webp", play:"ose-baby-play.webp", calm:"ose-baby-calm.webp" },
@@ -977,9 +980,13 @@ function renderDecor(){
   var sig = owned.map(function(it){ return it.key; }).join(",");
   if (sig === decorSig) return;
   decorSig = sig;
-  var html = "";
-  for (var j=0;j<owned.length;j++) html += "<img src='" + owned[j].img + "' alt=''>";
-  var row = $("decorRow"); if (row) row.innerHTML = html;
+  var hl = "", hr = "";
+  for (var j=0;j<owned.length;j++) {
+    var tag = "<img src='" + owned[j].img + "' alt=''>";
+    if (j % 2 === 0) hl += tag; else hr += tag;
+  }
+  var el = $("decorL"); if (el) el.innerHTML = hl;
+  var er = $("decorR"); if (er) er.innerHTML = hr;
 }
 function rollGacha(){
   var r = Math.random();
