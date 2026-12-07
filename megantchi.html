@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#b84a2b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>めがねっち｜おっさん育成ゲーム</title>
+<link rel="icon" href="meg-baby.webp">
+<link rel="apple-touch-icon" href="meg-baby.webp">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif; background:#fdf3e4; color:#4a3226; max-width:480px; margin:0 auto; min-height:100vh; display:flex; flex-direction:column; }
+  header { background:linear-gradient(135deg,#d4693b,#b84a2b); color:#fff; padding:calc(10px + env(safe-area-inset-top)) 14px 10px; position:sticky; top:0; z-index:40; display:flex; justify-content:space-between; align-items:center; box-shadow:0 2px 6px rgba(0,0,0,.12); }
+  header .title { font-size:20px; font-weight:900; letter-spacing:.05em; text-shadow:0 1px 3px rgba(90,30,10,.55); }
+  header .info { font-size:12px; font-weight:800; text-align:right; line-height:1.5; text-shadow:0 1px 3px rgba(90,30,10,.55); }
+  .credit { text-align:center; font-size:10px; letter-spacing:.35em; color:#c99a7a; padding:6px 0 0; }
+  h1.appname { text-align:center; font-size:26px; font-weight:900; color:#b84a2b; padding:2px 0 6px; }
+  #callBanner { display:none; margin:6px 12px 0; background:#fff3cd; border:2px solid #ffc107; color:#7a5b00; border-radius:12px; padding:7px 10px; font-size:14px; font-weight:800; text-align:center; animation:blink 1.2s infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.55} }
+  #room { position:relative; margin:10px 12px 0; border-radius:20px; height:340px; overflow:hidden; background:linear-gradient(#bfe3f2 0 55%, #f7dcae 55% 100%); box-shadow:inset 0 0 0 3px #fff, 0 4px 10px rgba(0,0,0,.10); transition:background .6s; }
+  #room.dark { background:linear-gradient(#2b3a67 0 55%, #4a3f5c 55% 100%); }
+  #room .window { position:absolute; top:22px; left:22px; width:92px; height:92px; border-radius:12px; background:#eaf9ff; border:6px solid #fff; box-shadow:0 2px 5px rgba(0,0,0,.12); }
+  #room.dark .window { background:#1c2440; }
+  #room .window::after { content:"☀️"; position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:38px; }
+  #room.dark .window::after { content:"🌙"; }
+  #bubble { position:absolute; top:16px; right:14px; max-width:56%; background:#fff; border-radius:14px; padding:8px 11px; font-size:14px; font-weight:700; line-height:1.45; box-shadow:0 2px 6px rgba(0,0,0,.15); z-index:5; }
+  #bubble::after { content:""; position:absolute; left:18px; bottom:-8px; border:8px solid transparent; border-top-color:#fff; border-bottom:0; }
+  #petWrap { position:absolute; left:50%; bottom:26px; transform:translateX(-50%); width:210px; text-align:center; z-index:3; }
+  #pet { width:100%; height:298px; object-fit:contain; object-position:bottom; filter:drop-shadow(0 6px 6px rgba(0,0,0,.18)); animation:bob 2.4s ease-in-out infinite; cursor:pointer; transition:scale .45s; }
+  #pet.fat { scale:1.35 .94; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-4px)} 75%{transform:translateX(4px)} }
+  #pet.shake { animation:shake .18s ease-in-out 8; }
+  .heart { position:absolute; font-size:20px; animation:floatUp 1s ease-out forwards; pointer-events:none; z-index:6; }
+  @keyframes floatUp { 0%{opacity:0; transform:translateY(0) scale(.6)} 20%{opacity:1} 100%{opacity:0; transform:translateY(-72px) scale(1.15)} }
+  @keyframes bob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-7px)} }
+  #pet.happy { animation:jump .45s ease 2; }
+  #pet.cocoon { animation:cocoonGlow 1.1s ease-in-out infinite; filter:brightness(1.3) drop-shadow(0 0 20px rgba(255,215,0,.9)); }
+  @keyframes cocoonGlow { 0%,100%{transform:rotate(-3deg) scale(1)} 50%{transform:rotate(3deg) scale(1.06)} }
+  @keyframes jump { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-26px)} }
+  #zzz { position:absolute; top:10px; right:4px; font-size:24px; font-weight:900; color:#7a6ff0; display:none; animation:zzzPulse 1.6s ease-in-out infinite; }
+  @keyframes zzzPulse { 0%,100%{ transform:scale(1); opacity:.8 } 50%{ transform:scale(1.2); opacity:1 } }
+  #sickBadge { position:absolute; top:-8px; left:0; font-size:26px; display:none; }
+  #poopRow { position:absolute; bottom:8px; left:0; right:0; text-align:center; font-size:24px; letter-spacing:6px; z-index:2; }
+  #stageLabel { position:absolute; left:12px; bottom:10px; background:rgba(255,255,255,.85); border-radius:999px; padding:3px 10px; font-size:12px; font-weight:800; color:#b84a2b; z-index:4; }
+  .meters { display:flex; gap:8px; margin:10px 12px 0; }
+  .meter { flex:1; background:#fff; border-radius:12px; padding:6px 9px; box-shadow:0 2px 5px rgba(0,0,0,.07); }
+  .meter .lab { font-size:11px; font-weight:800; color:#a35a2a; display:flex; justify-content:space-between; }
+  .bar { height:10px; background:#f3e2cf; border-radius:99px; overflow:hidden; margin-top:3px; }
+  .bar > div { height:100%; border-radius:99px; transition:width .4s; }
+  #hungerFill { background:linear-gradient(90deg,#ffb347,#ff8c42); }
+  #moodFill { background:linear-gradient(90deg,#ffab7a,#d4693b); }
+  .btnGrid { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:12px; }
+  .btnGrid button { background:#fff; border:2px solid #f3d3ae; border-radius:16px; padding:10px 2px 8px; font-size:12px; font-weight:800; color:#9a4a24; box-shadow:0 3px 0 #f3d3ae; cursor:pointer; font-family:inherit; }
+  .btnGrid button .ic { display:block; font-size:24px; margin-bottom:2px; }
+  .btnGrid button:active { transform:translateY(2px); box-shadow:0 1px 0 #f3d3ae; }
+  .btnGrid button:disabled { opacity:.38; }
+  .btnGrid button.alert { border-color:#ffc107; background:#fff8e1; animation:blink 1.2s infinite; }
+  .btnGrid button.wide { grid-column:span 2; }
+  footer { text-align:center; font-size:11px; color:#c09a7a; padding:4px 16px 20px; line-height:1.6; }
+  /* modal */
+  #overlay { display:none; position:fixed; inset:0; background:rgba(60,35,20,.45); z-index:50; align-items:flex-end; justify-content:center; }
+  #overlay.open { display:flex; }
+  #sheet { background:#fff; width:100%; max-width:480px; border-radius:22px 22px 0 0; padding:18px 18px 26px; max-height:82vh; overflow-y:auto; }
+  #sheet h2 { font-size:18px; color:#b84a2b; margin-bottom:10px; text-align:center; }
+  #sheet h3 { color:#b84a2b; font-size:15px; margin:12px 0 4px; }
+  #sheet p.desc { font-size:13px; line-height:1.7; }
+  #sheet .row { display:flex; gap:10px; margin-top:10px; }
+  #sheet .choice { flex:1; background:#fff8ef; border:2px solid #f3d3ae; border-radius:14px; padding:12px 6px; font-size:15px; font-weight:800; color:#9a4a24; text-align:center; cursor:pointer; font-family:inherit; }
+  #sheet .choice .ic { display:block; font-size:30px; margin-bottom:4px; }
+  #sheet .choice:disabled { opacity:.38; }
+  #sheet .closeBtn { display:block; width:100%; margin-top:14px; background:#f3e2cf; border:0; border-radius:12px; padding:11px; font-size:14px; font-weight:800; color:#7a5240; cursor:pointer; font-family:inherit; }
+  #sheet .statLine { display:flex; justify-content:space-between; font-size:14px; font-weight:700; padding:6px 2px; border-bottom:1px dashed #f3d3ae; }
+  #sheet input[type=text] { width:100%; font-size:17px; padding:11px; border:2px solid #f3d3ae; border-radius:12px; font-family:inherit; }
+  #sheet .bigBtn { display:block; width:100%; margin-top:12px; background:#b84a2b; color:#fff; border:0; border-radius:12px; padding:13px; font-size:16px; font-weight:900; cursor:pointer; font-family:inherit; }
+  #sheet .bigBtn:disabled { opacity:.45; }
+  .zukanGrid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .zukanCell { background:#fff8ef; border-radius:14px; padding:8px; text-align:center; font-size:13px; font-weight:800; color:#9a4a24; }
+  .zukanCell img { width:100%; height:130px; object-fit:contain; }
+  .zukanCell.locked img { filter:brightness(0); }
+  .fareBubble { position:relative; background:#fff8ef; border:2px solid #f3d3ae; border-radius:14px; padding:12px 14px; font-size:16px; font-weight:800; line-height:1.6; color:#7a3c1e; margin:12px 0 4px; }
+  .boardRow { display:flex; gap:10px; padding:9px 2px; border-bottom:1px dashed #f3d3ae; align-items:flex-start; }
+  .boardRow img { width:54px; height:64px; object-fit:contain; flex:none; }
+  .boardRow .bName { font-size:14px; font-weight:900; color:#7a3c1e; }
+  .boardRow .bMeta { font-size:11px; font-weight:700; color:#b08a68; }
+  .boardRow .bCom { font-size:13px; font-weight:700; color:#5b4353; margin-top:2px; }
+  #toast { position:fixed; left:50%; bottom:26px; transform:translateX(-50%) translateY(80px); background:#4a3226; color:#fff; font-size:14px; font-weight:800; padding:10px 18px; border-radius:999px; opacity:0; transition:.35s; z-index:99; white-space:nowrap; }
+  #toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<header>
+  <div class="title">👓 めがねっち</div>
+  <div class="info"><span id="hdrName">たまご</span><br><span id="hdrInfo">1代目 ・ 0日目</span></div>
+</header>
+<div class="credit">MEGANE NO OSSAN PRODUCE</div>
+<h1 class="appname">めがねっち</h1>
+
+<div id="callBanner">📢 よんでるで！</div>
+
+<div id="room">
+  <div class="window"></div>
+  <div id="bubble">……</div>
+  <div id="petWrap">
+    <div id="zzz">💤</div>
+    <div id="sickBadge">🤒</div>
+    <img id="pet" src="meg-egg.webp" alt="めがねっち">
+  </div>
+  <div id="poopRow"></div>
+  <div id="stageLabel">たまご</div>
+</div>
+
+<div class="meters">
+  <div class="meter"><div class="lab"><span>🍚 おなか</span><span id="hungerNum">100</span></div><div class="bar"><div id="hungerFill" style="width:100%"></div></div></div>
+  <div class="meter"><div class="lab"><span>💗 ごきげん</span><span id="moodNum">100</span></div><div class="bar"><div id="moodFill" style="width:100%"></div></div></div>
+</div>
+
+<div class="btnGrid">
+  <button id="btnFood"><span class="ic">🍚</span>ごはん</button>
+  <button id="btnSnack"><span class="ic">🍮</span>おやつ</button>
+  <button id="btnLight"><span class="ic">💡</span>でんき</button>
+  <button id="btnPlay"><span class="ic">🎰</span>あそび</button>
+  <button id="btnMedi"><span class="ic">💊</span>くすり</button>
+  <button id="btnToilet"><span class="ic">🚽</span>トイレ</button>
+  <button id="btnDisc"><span class="ic">📏</span>しつけ</button>
+  <button id="btnStatus"><span class="ic">📊</span>ステータス</button>
+  <button id="btnZukan"><span class="ic">📖</span>ずかん</button>
+  <button id="btnDiary"><span class="ic">📔</span>にっき</button>
+  <button id="btnShop"><span class="ic">🛒</span>ショップ</button>
+  <button id="btnShare"><span class="ic">📸</span>シェア</button>
+  <button id="btnBoard" class="wide"><span class="ic">🌍</span>みんなの記録</button>
+  <button id="btnHelp" class="wide"><span class="ic">❓</span>せつめい</button>
+</div>
+
+<footer>お世話をすると成長ポイントが貯まって進化するで。<br>育て方で、こども・おとな・最後の姿が変わるよ。<br>※このアプリはフィクションのお世話ゲームです。データはこの端末の中だけに保存されます。</footer>
+
+<div id="overlay"><div id="sheet"></div></div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+var KEY = "megantchi_v1";
+var SETTINGS_KEY = "megantchi_settings";
+var APP_VERSION = "20251208-1";
+var API_BASE = "https://megantchi-api.vercel.app";
+var IMG = {
+  egg: "meg-egg.webp",
+  baby: "meg-baby.webp",
+  child: { normal:"meg-child-normal.webp", genki:"meg-child-genki.webp" },
+  adult: { normal:"meg-adult-normal.webp", genki:"meg-adult-genki.webp" },
+  final: { salaryman:"meg-final-salaryman.webp", macho:"meg-final-macho.webp", dandy:"meg-final-dandy.webp", gutara:"meg-final-gutara.webp" }
+};
+var EVO_TH = { 1:50, 2:160, 3:240 };
+var STAGE_NAMES = ["たまご","赤ちゃん","こども","おとな","最終形態"];
+var VARIANT_NAMES = { normal:"ふつう", genki:"元気" };
+var FINAL_NAMES = { salaryman:"サラリーマン", macho:"マッチョ", dandy:"ダンディ", gutara:"ぐーたら大王" };
+var STAGE_BASE = { 0:0.5, 1:3.2, 2:28, 3:65, 4:68 };
+var FAT_MARGIN = { 1:2, 2:6, 3:8, 4:8 };
+var SNACKS = [
+  { key:"senbei", ic:"🍘", name:"せんべい", price:10, mood:8, hunger:8, weight:0.1, line:"バリバリッ…この音、おっさんのテーマ曲や" },
+  { key:"pudding", ic:"🍮", name:"プリン", price:15, mood:14, hunger:5, weight:0.2, line:"プリンはおっさんの燃料やで" },
+  { key:"hpudding", ic:"👑", name:"高級プリン", price:40, mood:30, hunger:5, weight:0.2, line:"なんやこの高級な味…震えるわ" }
+];
+
+function freshZukan(){
+  return { baby:false, child:{ normal:false, genki:false }, adult:{ normal:false, genki:false }, finals:{ salaryman:false, macho:false, dandy:false, gutara:false } };
+}
+function freshState(zukan, generation, points){
+  return {
+    name:"", stage:0, variant:"normal", finalKind:"", pendingEvo:false,
+    hunger:80, mood:80, discipline:30, weight:0.5,
+    growth:0, tendGenki:0, tendGutara:0, tendDandy:0, tendBalance:0,
+    poop:0, sick:false, sleeping:false, napUntil:0,
+    bornAt:Date.now(), stageAt:Date.now(), lastTick:Date.now(),
+    wagamama:false, wagamamaAt:0, hatchTaps:0,
+    generation:generation||1, zukan:zukan||freshZukan(),
+    totalCare:0, diary:[], points:points||0,
+    snackStock:{ senbei:0, pudding:0, hpudding:0 },
+    snackFed:0, nightSnackFed:0, mealCount:0, playCount:0, disciplineCount:0, shopBuys:0,
+    lastCareAt:0, longestNeglectHours:0,
+    pendingComment:"", boardPosted:false
+  };
+}
+var S;
+try { S = JSON.parse(localStorage.getItem(KEY)) || freshState(); }
+catch(e){ S = freshState(); }
+if (typeof S !== "object" || !S || typeof S.stage !== "number") S = freshState();
+(function normalize(){
+  var f = freshState();
+  for (var k in f) if (S[k] === undefined) S[k] = f[k];
+  var zf = freshZukan();
+  if (typeof S.zukan !== "object" || !S.zukan) S.zukan = zf;
+  for (var zk in zf){
+    if (typeof zf[zk] === "object"){ if (typeof S.zukan[zk] !== "object" || !S.zukan[zk]) S.zukan[zk] = zf[zk]; for (var sub in zf[zk]) if (S.zukan[zk][sub] === undefined) S.zukan[zk][sub] = false; }
+    else if (S.zukan[zk] === undefined) S.zukan[zk] = false;
+  }
+  if (typeof S.snackStock !== "object" || !S.snackStock) S.snackStock = { senbei:0, pudding:0, hpudding:0 };
+  for (var si=0; si<SNACKS.length; si++) if (S.snackStock[SNACKS[si].key] === undefined) S.snackStock[SNACKS[si].key] = 0;
+  if (!Array.isArray(S.diary)) S.diary = [];
+  if (S.stage>=1) S.zukan.baby = true;
+  if (S.stage>=2) S.zukan.child[S.variant||"normal"] = true;
+  if (S.stage>=3) S.zukan.adult[S.variant||"normal"] = true;
+  if (S.stage>=4 && S.finalKind) S.zukan.finals[S.finalKind] = true;
+})();
+
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
+function clamp(v){ return Math.max(0, Math.min(100, v)); }
+function pick(a){ return a[Math.floor(Math.random()*a.length)]; }
+function esc(t){ return String(t==null?"":t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function dateStr(){ var d=new Date(); return (d.getMonth()+1)+"/"+d.getDate(); }
+function dayKey(){ var d=new Date(); return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate(); }
+function days(){
+  var a=new Date(S.bornAt); a.setHours(0,0,0,0);
+  var b=new Date(); b.setHours(0,0,0,0);
+  return Math.round((b-a)/86400000);
+}
+function pushDiary(t){ S.diary.push({ d:dateStr(), t:t }); if (S.diary.length>30) S.diary.shift(); }
+function fatLine(){ return (STAGE_BASE[S.stage]||3) + (FAT_MARGIN[S.stage]||6); }
+function slimFloor(){ return S.stage===1 ? 2.5 : Math.max(0.5, (STAGE_BASE[S.stage]||3) - 4); }
+function isFat(){ return S.stage>=1 && S.weight>=fatLine(); }
+function petImg(){
+  if (S.pendingEvo) return IMG.egg;
+  if (S.stage===0) return IMG.egg;
+  if (S.stage===1) return IMG.baby;
+  if (S.stage===2) return IMG.child[S.variant] || IMG.child.normal;
+  if (S.stage===4) return IMG.final[S.finalKind] || IMG.final.salaryman;
+  return IMG.adult[S.variant] || IMG.adult.normal;
+}
+function stageLabelText(){
+  if (S.stage===4) return FINAL_NAMES[S.finalKind] || "";
+  if (S.stage>=2) return VARIANT_NAMES[S.variant] || "";
+  return "";
+}
+
+/* ----------セリフ（関西弁・おっさん）---------- */
+var LINES = {
+  egg: ["……（まだねむい）","コツン、コツン……","中はあったかいわぁ","そろそろ出たい気もする"],
+  idle: {
+    1: ["ばぶ…おっさん、ばぶ言う年ちゃうねんけどな","みるくよりプリンがええねん","おっさん、ねむい…すやぁ","あんよは上手？おっさん歩けへんねん","だっこして〜、おっさん重いけど","おむつ、替えたてがええなぁ","ばぶばぶ（ごきげんなつもり）","メガネ、最初からかけてるねん。生まれつきや"],
+    2: ["おっさん、今日も元気やで！","ねえねえ、あそぼあそぼ！","おそと行きたいな、連れてって","おっさんの走り、見たい？速いで","宿題？おっさんには関係ない話やな","おやつの時間、まだかなぁ","見て見て、おっさんジャンプできるねん","今日はなんかええことありそうや"],
+    3: ["おはようさん。おっさんやで","今日もよろしく頼むわ","おっさんは今日も通常運転や","のんびりいこな、人生長いで","腰は大事にせなあかんで","お茶でも飲んでいきなはれ","若い頃はな…って、まだ現役やけどな","今日もええ日になる予感がするわ"]
+  },
+  finalSalaryman: ["会議、もう終わったんか…長いねん","おっさん、今日も出勤や。えらいやろ","ネクタイ締めると背筋伸びるわ","昼休みのプリンが唯一の楽しみやねん","残業はほどほどにな…おっさんからの忠告や","おつかれさん。おっさんもおつかれや"],
+  finalMacho: ["見よ、この上腕二頭筋！おっさん本気出したで","筋肉は裏切らへん。おっさんの持論や","プロテインはプリン味に限るな","スクワット100回？余裕やで、たぶん","おっさんの体、仕上がってるやろ","筋トレは毎日が本番やで"],
+  finalDandy: ["今日のおっさん、キマってるやろ？","ダンディズムは日々の積み重ねやねん","コーヒーはブラック。おっさんは大人やからな","蝶ネクタイ、曲がってへん？大丈夫？","紳士は余裕が大事やで","おっさんの色気、だだ漏れやろ"],
+  finalGutara: ["動かんのがおっさんの仕事やねん","王冠重い…でも外さへんのが王の意地や","寝るのも実力のうちやで","誰かプリン持ってきて〜、王の命令や","ぐーたらこそ至高。おっさんは悟ったわ","座布団から動く気、さらさらないねん"],
+  hungry: ["おなかすいたぁ…おっさん限界や","ごはん、まだ？おっさん待ってるで","ペコペコやねん…音鳴ってるやろ","おなかと背中がくっつきそうや"],
+  full: ["おなかいっぱい、幸せや〜","さっきのごはん、美味かったな","満腹で眠なってきたわ、おっさんやからな","これ以上は入らん。ほんまにやで"],
+  poop: ["あっ…出てもうた。すまん","トイレ…お願い、おっさん困ってる","なんか臭う…？気のせいちゃうで"],
+  sick: ["しんどい…おっさんダウンや","あたま痛いねん…くすりほしい","今日は無理せず寝かせて…"],
+  wagamama: ["ねーねー！かまってー！","あそんでってば！おっさん寂しいねん","きいてきいて！大事な話…でもないけど"],
+  sleep: ["すやぁ…","おやすみ…","むにゃむにゃ…プリン…"],
+  fat: ["おなか、ぱんぱんや…","最近、鏡が細く見えるねん。気のせいか","走るとおっさんのおなか、揺れるねん","デブやない、幸せ太りや。おっさんの持論やで"],
+  late: ["こんな時間に起きとるん…おっさんと一緒やな","夜中は静かでええなぁ","夜更かしは体に悪いで、ほどほどにな","おっさんも眠いけど起きとるわ"],
+  pet: ["えへへ、くすぐったい","もっとなでて〜","そこそこ！ええ感じ","なでなでは正義やな"],
+  dream: ["夢の中でプリン10個食べてた…","夢の中でおっさんが巨大化してた","夢の中で会議に遅刻した…冷や汗や","夢の中で空飛んでた。落ちたけどな"],
+  review: ["うむ、コクがあるな。星3つや","この味付け、なかなかやるな","毎日食べても飽きひんな。合格や","シェフを呼んでくれ、お礼言いたいねん"],
+  rebel: ["やだ！今は食べたくないねん！","ふーん、知らなーい","今はそういう気分ちゃうねん、おっさんにも事情があるねん"],
+  season: { spring:["桜、きれいやなぁ","ポカポカで眠なるわ"], summer:["夏やなぁ、アイス食べたい","セミうるさいなぁ"], autumn:["涼しなってきたな","食欲の秋やで"], winter:["寒いなぁ、こたつほしい","あったかくしよな"] }
+};
+function seasonKey(){ var m=new Date().getMonth()+1; return (m>=3&&m<=5)?"spring":(m>=6&&m<=8)?"summer":(m>=9&&m<=11)?"autumn":"winter"; }
+function currentLine(){
+  if (S.pendingEvo) return "ピカピカ光ってる…！タップしてみて！";
+  if (S.stage===0) return pick(LINES.egg);
+  if (S.sleeping || Date.now()<S.napUntil) return pick(LINES.sleep);
+  if (S.sick) return pick(LINES.sick);
+  if (S.wagamama) return pick(LINES.wagamama);
+  if (S.poop>0) return pick(LINES.poop);
+  if (S.hunger<30) return pick(LINES.hungry);
+  var mins = new Date().getHours()*60 + new Date().getMinutes();
+  if (mins>=150 && mins<=270 && Math.random()<0.5) return pick(LINES.late);
+  if (isFat() && Math.random()<0.35) return pick(LINES.fat);
+  if (S.hunger>=85 && Math.random()<0.4) return pick(LINES.full);
+  if (S.stage===4 && Math.random()<0.45){
+    var fk = S.finalKind;
+    return pick(fk==="macho"?LINES.finalMacho:fk==="dandy"?LINES.finalDandy:fk==="gutara"?LINES.finalGutara:LINES.finalSalaryman);
+  }
+  if (Math.random()<0.22) return pick(LINES.season[seasonKey()]);
+  return pick(LINES.idle[S.stage] || LINES.idle[3]);
+}
+
+/* ----------サウンド（Web Audio合成・音声ファイルなし）---------- */
+var settings = { sound:true };
+try { var svSet = JSON.parse(localStorage.getItem(SETTINGS_KEY)); if (svSet && typeof svSet.sound==="boolean") settings.sound = svSet.sound; } catch(e){}
+function saveSettings(){ try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch(e){} }
+var AC = null, masterGain = null, bgmGain = null, sfxGain = null, audioStarted = false;
+function noteHz(m){ return 440 * Math.pow(2, (m-69)/12); }
+function tone(freq, t0, dur, type, vol, dest, slideTo){
+  if (!AC) return;
+  var o = AC.createOscillator(), g = AC.createGain();
+  o.type = type || "square";
+  o.frequency.setValueAtTime(freq, t0);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(vol, t0 + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g); g.connect(dest || sfxGain);
+  o.start(t0); o.stop(t0 + dur + 0.05);
+}
+function sfxPlay(seq, type, vol, step){
+  if (!AC || !settings.sound) return;
+  var t = AC.currentTime + 0.01, st = step || 0.09;
+  for (var i=0;i<seq.length;i++){ if (seq[i]) tone(noteHz(seq[i]), t + i*st, st*1.5, type||"square", vol||0.5); }
+}
+var SFX = {
+  tap: function(){ sfxPlay([88], "square", 0.3, 0.07); },
+  knock: function(){ if (!AC || !settings.sound) return; tone(170, AC.currentTime, 0.07, "square", 0.5, sfxGain); },
+  pet: function(){ sfxPlay([76,81], "square", 0.35, 0.08); },
+  eat: function(){ sfxPlay([64,60,64], "triangle", 0.7, 0.09); },
+  happy: function(){ sfxPlay([72,76,79,84], "square", 0.4, 0.09); },
+  sad: function(){ sfxPlay([67,64], "square", 0.3, 0.16); },
+  coin: function(){ sfxPlay([83,88], "square", 0.4, 0.07); },
+  jackpot: function(){ sfxPlay([72,76,79,84,79,84,88], "square", 0.45, 0.09); },
+  evolve: function(){ sfxPlay([60,64,67,72,76,79,84,88], "square", 0.45, 0.1); },
+  hatch: function(){ sfxPlay([72,79,84], "triangle", 0.7, 0.1); },
+  cure: function(){ sfxPlay([79,84], "sine", 0.55, 0.12); },
+  sleep: function(){ sfxPlay([76,72,69], "sine", 0.45, 0.18); },
+  wake: function(){ sfxPlay([69,72,76], "sine", 0.45, 0.12); },
+  flush: function(){ if (!AC || !settings.sound) return; tone(900, AC.currentTime, 0.25, "sine", 0.35, sfxGain, 200); },
+  spin: function(){ if (!AC || !settings.sound) return; for (var i=0;i<7;i++) tone(1250, AC.currentTime + i*0.09, 0.03, "square", 0.15, sfxGain); }
+};
+var MEL = [
+  72,76,79,76, 81,79,76,72, 74,76,77,76, 74,71,74,0,
+  72,76,79,76, 81,79,76,84, 79,76,74,71, 72,0,0,0,
+  77,81,79,77, 76,74,76,72, 74,76,77,81, 79,76,74,0,
+  72,76,79,76, 81,84,81,79, 76,74,71,74, 72,0,0,0
+];
+var BASSROOTS = [48,53,48,55,48,53,55,48];
+var BGM = { playing:false, step:0, nextTime:0, timer:null };
+function scheduleBgm(){
+  if (!BGM.playing || !AC) return;
+  var stepDur = 60/132/2;
+  while (BGM.nextTime < AC.currentTime + 0.22){
+    var st = BGM.step % 64;
+    var m = MEL[st];
+    if (m) tone(noteHz(m), BGM.nextTime, stepDur*0.92, "square", 0.5, bgmGain);
+    var bar = Math.floor(st/8), pos = st % 8, root = BASSROOTS[bar];
+    if (pos===0 || pos===4) tone(noteHz(root), BGM.nextTime, stepDur*1.8, "triangle", 0.85, bgmGain);
+    if (pos===6) tone(noteHz(root+7), BGM.nextTime, stepDur*0.9, "triangle", 0.6, bgmGain);
+    BGM.nextTime += stepDur;
+    BGM.step++;
+  }
+}
+function startBgm(){
+  if (BGM.playing || !AC) return;
+  BGM.playing = true; BGM.step = 0; BGM.nextTime = AC.currentTime + 0.06;
+  BGM.timer = setInterval(scheduleBgm, 90);
+}
+function stopBgm(){
+  BGM.playing = false;
+  if (BGM.timer){ clearInterval(BGM.timer); BGM.timer = null; }
+}
+function ensureAudio(){
+  if (!settings.sound) return;
+  if (!AC){
+    var Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    AC = new Ctx();
+    masterGain = AC.createGain(); masterGain.gain.value = 0.6; masterGain.connect(AC.destination);
+    bgmGain = AC.createGain(); bgmGain.gain.value = 0.13; bgmGain.connect(masterGain);
+    sfxGain = AC.createGain(); sfxGain.gain.value = 0.5; sfxGain.connect(masterGain);
+  }
+  if (AC.state === "suspended") AC.resume();
+  audioStarted = true;
+  if (!BGM.playing) startBgm();
+}
+function setSound(on){
+  settings.sound = on; saveSettings();
+  if (!on){ stopBgm(); if (AC) AC.suspend(); }
+  else ensureAudio();
+}
+document.addEventListener("pointerdown", ensureAudio);
+
+/* ----------時間経過---------- */
+function tick(){
+  var now = Date.now();
+  var hours = (now - S.lastTick) / 3600000;
+  if (hours <= 0) { S.lastTick = now; return; }
+  S.lastTick = now;
+  if (S.stage===0) return;
+  if (S.pendingEvo) return;
+  var sleeping = S.sleeping || now < S.napUntil;
+  if (sleeping){
+    S.hunger = clamp(S.hunger - 2*hours);
+    S.mood = clamp(S.mood + 3*hours);
+  } else {
+    S.hunger = clamp(S.hunger - 6*hours);
+    S.mood = clamp(S.mood - 5*hours);
+    if (S.sick){ S.mood = clamp(S.mood - 4*hours); }
+    var poopChance = hours / 2.5;
+    if (Math.random() < poopChance && S.poop < 3) S.poop++;
+    if (!S.wagamama && Math.random() < hours/6) { S.wagamama = true; S.wagamamaAt = now; }
+    if (S.wagamama && now - S.wagamamaAt > 30*60000) S.wagamama = false;
+    if (!S.sick && ((S.poop>=2 && Math.random() < hours/3) || (S.hunger<=0 && Math.random() < hours/2))) { S.sick = true; pushDiary("今日はしんどかった…くすりほしい"); }
+    var hr = new Date().getHours();
+    if ((hr===13 || hr===14) && Math.random() < hours/2) S.napUntil = now + 30*60000;
+  }
+  S.hunger = clamp(S.hunger); S.mood = clamp(S.mood);
+}
+
+/* ----------進化---------- */
+function branchVariant(){
+  return (S.tendGenki > S.tendGutara && S.tendGenki > S.tendDandy && S.tendGenki > S.tendBalance) ? "genki" : "normal";
+}
+function finalByTendency(){
+  var best = "salaryman", bestVal = S.tendBalance;
+  if (S.tendGenki > bestVal){ best = "macho"; bestVal = S.tendGenki; }
+  if (S.tendGutara > bestVal){ best = "gutara"; bestVal = S.tendGutara; }
+  if (S.tendDandy > bestVal){ best = "dandy"; bestVal = S.tendDandy; }
+  return best;
+}
+function checkEvolution(){
+  if (S.pendingEvo) return;
+  if (S.stage>=1 && S.stage<4 && S.growth >= EVO_TH[S.stage]){
+    S.pendingEvo = true;
+    pushDiary("体がピカピカ光りはじめた…！なにか起こりそう");
+  }
+}
+function revealEvolution(){
+  if (!S.pendingEvo) return;
+  S.pendingEvo = false;
+  var oldStage = S.stage;
+  if (S.stage===1){
+    S.stage=2; S.variant=branchVariant(); S.stageAt=Date.now();
+    S.zukan.child[S.variant]=true;
+    pushDiary("こどもに進化した！おっさん、ちょっと背が伸びた気がする");
+    toast("🎉 こどもに進化したで！"); say("見て見て！おっさん大きくなったで！");
+  } else if (S.stage===2){
+    S.stage=3; S.variant=branchVariant(); S.stageAt=Date.now();
+    S.zukan.adult[S.variant]=true;
+    pushDiary("おとなに進化した！立派なおっさんになった");
+    toast("🎉 おとなに進化したで！"); say("立派なおっさんになったわ！");
+  } else if (S.stage===3){
+    S.stage=4; S.stageAt=Date.now();
+    S.finalKind = finalByTendency();
+    S.zukan.finals[S.finalKind]=true;
+    pushDiary("最終形態になった！（"+FINAL_NAMES[S.finalKind]+"）");
+    toast("✨ 最終形態に進化したで！");
+    say(S.finalKind==="macho" ? "見よ！この筋肉！おっさんの最終形態や！" : S.finalKind==="dandy" ? "おっさん、ダンディに仕上がったで" : S.finalKind==="gutara" ? "ふぁ…最終形態や…寝てええ？" : "おっさん、サラリーマンとして完成したで");
+  }
+  if (S.stage !== oldStage){
+    var surplus = S.weight - (STAGE_BASE[oldStage]||3);
+    if (surplus < -1) surplus = -1;
+    S.weight = Math.round(((STAGE_BASE[S.stage]||3) + surplus)*10)/10;
+  }
+  happy(); spawnHearts(); SFX.evolve();
+  checkEvolution();
+}
+function addGrowth(n){ S.growth += n; checkEvolution(); }
+
+/* ----------ひとこと（飼い主への総評）---------- */
+function computeHitokoto(){
+  var gap = S.lastCareAt ? (Date.now() - S.lastCareAt) / 3600000 : 0;
+  var longest = Math.max(S.longestNeglectHours||0, gap);
+  if ((S.nightSnackFed||0) >= 3) return "ないしょで夜食くれる飼い主やったわ";
+  if ((S.snackFed||0) <= 3) return "あまりおやつくれへん飼い主やったわ";
+  if ((S.snackFed||0) >= 25) return "おやつくれすぎやで、飼い主";
+  if ((S.disciplineCount||0) >= 15) return "しつけは厳しめの飼い主やったわ";
+  if ((S.playCount||0) >= 20) return "よう遊んでくれる飼い主やったわ";
+  if (longest >= 48) return "だいたい寝とった気がするわ";
+  if ((S.mealCount||0) >= 30 && (S.playCount||0) < 10) return "ごはんの時間だけは正確な飼い主やった";
+  if ((S.totalCare||0) >= 120) return "さいごまで大事にしてくれたわ";
+  if ((S.totalCare||0) >= 60) return "ええ飼い主やったで、ほんまに";
+  return "まあまあの飼い主やったわ";
+}
+
+/* ----------表示---------- */
+var $ = function(id){ return document.getElementById(id); };
+function say(text){ $("bubble").textContent = text; }
+function toast(text){
+  var t=$("toast"); t.textContent=text; t.classList.add("show");
+  setTimeout(function(){ t.classList.remove("show"); }, 2400);
+}
+function happy(){ var p=$("pet"); p.classList.remove("happy"); void p.offsetWidth; p.classList.add("happy"); }
+function spawnHearts(){
+  var wrap = $("petWrap");
+  for (var i=0;i<3;i++){
+    var h = document.createElement("span");
+    h.className = "heart"; h.textContent = "💗";
+    h.style.left = (30 + Math.random()*55) + "%";
+    h.style.bottom = (55 + Math.random()*20) + "%";
+    wrap.appendChild(h);
+    (function(el){ setTimeout(function(){ el.remove(); }, 1050); })(h);
+  }
+}
+function render(){
+  var sleeping = S.sleeping || Date.now()<S.napUntil;
+  $("pet").src = petImg();
+  $("pet").classList.toggle("fat", isFat() && !S.pendingEvo);
+  $("pet").classList.toggle("cocoon", !!S.pendingEvo);
+  $("room").classList.toggle("dark", sleeping);
+  $("zzz").style.display = sleeping && S.stage>0 ? "block":"none";
+  $("sickBadge").style.display = S.sick ? "block":"none";
+  $("poopRow").textContent = S.poop>0 ? "💩".repeat(S.poop) : "";
+  var lab = stageLabelText();
+  $("stageLabel").textContent = S.pendingEvo ? (S.name||"なまえなし") + " ・ ✨へんしんちゅう✨" : (S.stage===0 ? "たまご" : (S.name||"なまえなし") + " ・ " + STAGE_NAMES[S.stage] + (lab ? "（"+lab+"）" : "") + (isFat() ? " 🐷デブ" : ""));
+  $("hdrName").textContent = S.stage===0 ? "たまご" : (S.name||"なまえなし");
+  $("hdrInfo").textContent = S.generation + "代目 ・ " + days() + "日目";
+  $("hungerNum").textContent = Math.round(S.hunger);
+  $("moodNum").textContent = Math.round(S.mood);
+  $("hungerFill").style.width = S.hunger + "%";
+  $("moodFill").style.width = S.mood + "%";
+  var calling = S.stage>0 && !sleeping && !S.pendingEvo && (S.hunger<25 || S.poop>0 || S.sick || S.wagamama);
+  $("callBanner").style.display = calling ? "block":"none";
+  $("callBanner").textContent = S.sick ? "📢 しんどそうやで！くすりを！" : S.wagamama ? "📢 わがまま言うてるで！しつけの出番？" : S.poop>0 ? "📢 うんち出てるで！トイレお願い" : "📢 おなかすいたみたいやで！";
+  $("btnMedi").classList.toggle("alert", S.sick);
+  $("btnToilet").classList.toggle("alert", S.poop>0);
+  $("btnDisc").classList.toggle("alert", S.wagamama);
+  var dis = S.stage===0 || sleeping || S.pendingEvo;
+  $("btnFood").disabled = dis; $("btnSnack").disabled = dis; $("btnPlay").disabled = dis;
+  $("btnMedi").disabled = S.stage===0 || S.pendingEvo; $("btnToilet").disabled = S.stage===0 || S.pendingEvo;
+  $("btnDisc").disabled = dis;
+  $("btnLight").disabled = S.stage===0 || S.pendingEvo;
+  $("btnShop").disabled = S.stage===0 || S.pendingEvo;
+}
+
+/* ----------モーダル---------- */
+function openSheet(html){ $("sheet").innerHTML = html; $("overlay").classList.add("open"); }
+function closeSheet(){ $("overlay").classList.remove("open"); render(); save(); }
+$("overlay").addEventListener("click", function(e){ if (e.target===$("overlay")) closeSheet(); });
+
+function openHelp(){
+  var html = "<h2>📖 めがねっちのせつめい</h2>"
+    + "<h3>これは何？</h3>"
+    + "<p class='desc'>たまごから生まれた「おっさん」をお世話して育てるゲームやで。おせわっちの姉妹アプリや。お世話を続けると成長して、姿が変わっていく。死ぬことはない ゆる〜い仕様やから、気楽に遊んでな。</p>"
+    + "<h3>お世話ボタン</h3>"
+    + "<p class='desc'>🍚 ごはん … おなかが空いたら食べさせてあげて<br>🍮 おやつ … ショップで買ったおやつをあげられる（在庫制）<br>💡 でんき … 消すと寝る、点けると起きる<br>🎰 あそび … おやつスロットで遊べる<br>💊 くすり … 病気になったら飲ませてあげて<br>🚽 トイレ … うんちが出たら流してあげて<br>📏 しつけ … わがままを言い出したら</p>"
+    + "<h3>成長について</h3>"
+    + "<p class='desc'>お世話すると成長ポイントが貯まって、たまご→赤ちゃん→こども→おとな→最終形態と姿が変わっていくで。どんな姿になるかは育て方しだい。条件はヒミツ！ いろいろ試してみてな🤫</p>"
+    + "<h3>おやつポイントとショップ</h3>"
+    + "<p class='desc'>お世話やスロットでもらえるポイント。ショップでおやつを買うと在庫になって、「おやつ」ボタンからいつでもあげられるで。</p>"
+    + "<h3>🌍 みんなの記録</h3>"
+    + "<p class='desc'>世界中のプレイヤーが巣立たせた子の記録が見れる掲示板やで。巣立ちの時に「みんなの記録に残す」ボタンを押した時だけ、その子の名前・姿・何代目・育てた日数・体重と、子から飼い主への「ひとこと」が投稿される。それ以外のデータが外に送られることは一切ないで。</p>"
+    + "<h3>巣立ち</h3>"
+    + "<p class='desc'>最終形態まで育つと、ステータス画面から「巣立ち」ができる。巣立ちの時、その子が飼い主への「ひとこと」を残してくれるで。ずかんとポイントは引き継いで、新しい たまご からまた育てられるよ。</p>"
+    + "<h3>データについて</h3>"
+    + "<p class='desc'>育成データはこの端末の中だけに保存されるで。Safariとホーム画面アプリではデータが別々になるから、育てる場所はどっちかに決めるのがおすすめ。はじめからやり直したい時は、ステータスの一番下のボタンから。</p>"
+    + "<button class='closeBtn' id='helpClose'>とじる</button>";
+  openSheet(html);
+  $("helpClose").addEventListener("click", closeSheet);
+}
+
+function openStatus(){
+  var html = "<h2>📊 ステータス</h2>"
+    + "<div class='statLine'><span>なまえ</span><span>"+esc(S.name||"―")+"</span></div>"
+    + "<div class='statLine'><span>段階</span><span>"+STAGE_NAMES[S.stage]+(stageLabelText()?"（"+stageLabelText()+"）":"")+"</span></div>"
+    + "<div class='statLine'><span>年齢</span><span>"+days()+"日目（"+S.generation+"代目）</span></div>"
+    + "<div class='statLine'><span>体重</span><span>"+S.weight.toFixed(1)+" kg</span></div>"
+    + "<div class='statLine'><span>🍚 おなか</span><span>"+Math.round(S.hunger)+" / 100</span></div>"
+    + "<div class='statLine'><span>💗 ごきげん</span><span>"+Math.round(S.mood)+" / 100</span></div>"
+    + "<div class='statLine'><span>📏 しつけ</span><span>"+Math.round(S.discipline)+" / 100</span></div>"
+    + "<div class='statLine'><span>⭐ 成長ポイント</span><span>"+S.growth+"</span></div>"
+    + "<div class='statLine'><span>🎰 おやつポイント</span><span>"+S.points+" pt</span></div>"
+    + "<div class='statLine'><span>🍚 ごはん回数</span><span>"+(S.mealCount||0)+" 回</span></div>"
+    + "<div class='statLine'><span>🍮 おやつ回数</span><span>"+(S.snackFed||0)+" 回</span></div>"
+    + "<div class='statLine'><span>🎰 あそび回数</span><span>"+(S.playCount||0)+" 回</span></div>"
+    + "<div class='statLine'><span>調子</span><span>"+(S.sick?"🤒 病気":(S.sleeping||Date.now()<S.napUntil)?"💤 ねむい":"😊 元気")+"</span></div>";
+  if (S.stage===4 && S.growth>=240){
+    html += "<button class='bigBtn' id='stSudachi'>🌸 巣立ちさせる</button><p style='font-size:12px;text-align:center;margin-top:6px;color:#a35a2a;'>巣立つと ずかんに記録されて、新しい たまご が来るで</p>";
+  }
+  html += "<button class='bigBtn' id='stSound'>🔊 サウンドを"+(settings.sound?"OFF":"ON")+"にする</button>";
+  html += "<button class='closeBtn' id='stReset' style='background:#ffe1e1;color:#a03a3a;'>🗑 はじめからやり直す</button>";
+  html += "<button class='closeBtn' id='stClose'>とじる</button>";
+  openSheet(html);
+  $("stClose").addEventListener("click", closeSheet);
+  $("stSound").addEventListener("click", function(){
+    setSound(!settings.sound);
+    closeSheet();
+    toast(settings.sound ? "🔊 サウンドON！次のタップから鳴るで" : "🔇 サウンドOFFにしたで");
+  });
+  $("stReset").addEventListener("click", function(){
+    openSheet("<h2>🗑 ほんまに消す？</h2><p style='text-align:center;font-weight:700;'>今の子の記録も、ずかんも、全部消えて<br>新しい たまご から始まるで。<br>元には戻されへんで。</p><div class='row'><button class='choice' id='rsYes' style='background:#ffe1e1;border-color:#f0b4b4;color:#a03a3a;'>消してやり直す</button><button class='choice' id='rsNo'>やめとく</button></div>");
+    $("rsNo").addEventListener("click", closeSheet);
+    $("rsYes").addEventListener("click", function(){ try { localStorage.removeItem(KEY); } catch(e){} location.reload(); });
+  });
+  var sb = $("stSudachi");
+  if (sb) sb.addEventListener("click", openFarewell);
+}
+
+function openZukan(){
+  var cells = [];
+  cells.push({ img:IMG.baby, got:!!S.zukan.baby, name:"赤ちゃん" });
+  var vorder = ["normal","genki"];
+  for (var i=0;i<vorder.length;i++) cells.push({ img:IMG.child[vorder[i]], got:!!S.zukan.child[vorder[i]], name:"こども（"+VARIANT_NAMES[vorder[i]]+"）" });
+  for (var j=0;j<vorder.length;j++) cells.push({ img:IMG.adult[vorder[j]], got:!!S.zukan.adult[vorder[j]], name:"おとな（"+VARIANT_NAMES[vorder[j]]+"）" });
+  var forder = ["salaryman","macho","dandy","gutara"];
+  for (var k=0;k<forder.length;k++) cells.push({ img:IMG.final[forder[k]], got:!!S.zukan.finals[forder[k]], name:FINAL_NAMES[forder[k]] });
+  var gotCount = 0;
+  var html = "<h2>📖 ずかん</h2><div class='zukanGrid'>";
+  for (var m=0;m<cells.length;m++){
+    if (cells[m].got) gotCount++;
+    html += "<div class='zukanCell"+(cells[m].got?"":" locked")+"'><img src='"+cells[m].img+"' alt=''><br>"+(cells[m].got?cells[m].name:"？？？")+"</div>";
+  }
+  html += "</div>"
+    + (gotCount===9 ? "<p style='text-align:center;font-weight:900;color:#b84a2b;margin-top:8px;'>🏆 コンプリート！全9種制覇やで！</p>" : "")
+    + "<p style='font-size:12px;text-align:center;margin-top:8px;color:#a35a2a;'>その姿になった瞬間にカラーになるで（"+gotCount+" / 9）</p>"
+    + "<button class='closeBtn' id='zClose'>とじる</button>";
+  openSheet(html);
+  $("zClose").addEventListener("click", closeSheet);
+}
+
+function todayLine(){
+  if (S.sick) return "今日はしんどかった…早く治りたい";
+  if (isFat()) return "今日もいっぱい食べた。幸せ太りってやつやな";
+  if (S.mood>=70) return "今日はごきげんな一日やった！";
+  if (S.hunger<30) return "おなかすいた一日やった…ごはん…";
+  return pick(["今日も平和な一日やった","なんもないけど、ええ日やった","明日はもっと遊びたいな"]);
+}
+function openDiary(){
+  if (S.stage===0){ openSheet("<h2>📔 ひみつ日記</h2><p style='text-align:center;font-weight:700;'>まだ たまご やから日記はないわ…</p><button class='closeBtn' id='dClose'>とじる</button>"); $("dClose").addEventListener("click", closeSheet); return; }
+  if (!S.diary.length || S.diary[S.diary.length-1].d !== dateStr()) { pushDiary(todayLine()); save(); }
+  var html = "<h2>📔 " + esc(S.name||"") + " のひみつ日記</h2><p style='font-size:12px;text-align:center;color:#a35a2a;margin-bottom:6px;'>（こっそりのぞいてるで…）</p>";
+  for (var i=S.diary.length-1;i>=0;i--){
+    html += "<p style='font-size:12px;color:#a35a2a;font-weight:800;margin-top:10px;'>" + esc(S.diary[i].d) + "</p><p style='font-size:14px;font-weight:700;padding:1px 2px 6px;border-bottom:1px dashed #f3d3ae;'>" + esc(S.diary[i].t) + "</p>";
+  }
+  html += "<button class='closeBtn' id='dClose'>とじる</button>";
+  openSheet(html);
+  $("dClose").addEventListener("click", closeSheet);
+}
+
+/* ----------みんなの記録（掲示板）---------- */
+function fmtDate(iso){
+  var d = new Date(iso);
+  if (isNaN(d.getTime())) return "";
+  return (d.getMonth()+1) + "/" + d.getDate();
+}
+function openBoard(){
+  openSheet("<h2>🌍 みんなの記録</h2><div id='boardBody'><p style='text-align:center;font-weight:700;padding:16px 0;'>読み込み中やで…📡</p></div><button class='closeBtn' id='bClose'>とじる</button>");
+  $("bClose").addEventListener("click", closeSheet);
+  fetch(API_BASE + "/api/records").then(function(r){
+    if (!r.ok) throw new Error("http " + r.status);
+    return r.json();
+  }).then(function(j){
+    var body = $("boardBody");
+    if (!body) return;
+    var recs = (j && Array.isArray(j.records)) ? j.records : [];
+    var html = "<p style='text-align:center;font-weight:900;color:#b84a2b;font-size:16px;margin:4px 0 8px;'>世界で巣立った数：" + (j && typeof j.total==="number" ? j.total : recs.length) + "</p>";
+    if (!recs.length){
+      html += "<p style='text-align:center;font-weight:700;padding:10px 0;'>まだ記録がないわ。第一号になってみる？</p>";
+    } else {
+      for (var i=0;i<recs.length;i++){
+        var r = recs[i];
+        var img = IMG.final[r.form] || IMG.final.salaryman;
+        var fname = FINAL_NAMES[r.form] || "？？？";
+        html += "<div class='boardRow'><img src='" + img + "' alt=''><div>"
+          + "<div class='bName'>" + esc(r.name) + " <span class='bMeta'>" + esc(r.gen) + "代目</span></div>"
+          + "<div class='bMeta'>" + fname + " ・ 育てた日数 " + esc(r.days) + "日 ・ " + (Math.round((Number(r.weight)||0)*10)/10) + "kg ・ " + fmtDate(r.created_at) + "</div>"
+          + "<div class='bCom'>「" + esc(r.comment) + "」</div>"
+          + "</div></div>";
+      }
+    }
+    body.innerHTML = html;
+  }).catch(function(){
+    var body = $("boardBody");
+    if (body) body.innerHTML = "<p style='text-align:center;font-weight:700;padding:16px 0;'>📡 つながらへんかった…<br>電波のええとこでもう一回試してみてな</p>";
+  });
+}
+
+/* ----------シェアカード---------- */
+function roundRectPath(ctx, x, y, w, h, r){
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function shareCard(){
+  var cv = document.createElement("canvas");
+  cv.width = 1080; cv.height = 1080;
+  var ctx = null;
+  try { ctx = cv.getContext("2d"); } catch(e) {}
+  if (!ctx) { toast("この環境では画像が作れへんかった…"); return; }
+  toast("📸 シェア画像を作ってるで…");
+  var img = new Image();
+  img.onload = function(){ drawShareCard(cv, ctx, img); };
+  img.onerror = function(){ drawShareCard(cv, ctx, null); };
+  img.src = petImg();
+}
+function drawShareCard(cv, ctx, img){
+  var g = ctx.createLinearGradient(0, 0, 0, 1080);
+  g.addColorStop(0, "#ffe9d2"); g.addColorStop(1, "#fffaf2");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 1080, 1080);
+  ctx.save();
+  roundRectPath(ctx, 60, 150, 960, 560, 36); ctx.clip();
+  ctx.fillStyle = "#bfe3f2"; ctx.fillRect(60, 150, 960, 390);
+  ctx.fillStyle = "#f2e3c2"; ctx.fillRect(60, 540, 960, 170);
+  ctx.restore();
+  roundRectPath(ctx, 60, 150, 960, 560, 36);
+  ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 8; ctx.stroke();
+  if (img) {
+    var ph = 500, pw = ph * (img.naturalWidth || 1) / (img.naturalHeight || 1);
+    if (pw > 700) { pw = 700; ph = pw * (img.naturalHeight || 1) / (img.naturalWidth || 1); }
+    ctx.drawImage(img, 540 - pw / 2, 710 - ph, pw, ph);
+  }
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#b84a2b";
+  ctx.font = "900 74px sans-serif";
+  ctx.fillText("めがねっち", 540, 108);
+  var label = S.stage === 0 ? "たまご" : (S.name || "なまえなし") + " ・ " + STAGE_NAMES[S.stage] + (stageLabelText() ? "（" + stageLabelText() + "）" : "");
+  ctx.fillStyle = "#5b4353";
+  ctx.font = "900 46px sans-serif";
+  ctx.fillText(label, 540, 792);
+  roundRectPath(ctx, 130, 824, 820, 168, 24);
+  ctx.fillStyle = "rgba(255,255,255,.92)"; ctx.fill();
+  ctx.fillStyle = "#5b4353";
+  ctx.font = "700 40px sans-serif";
+  ctx.fillText("体重 " + S.weight.toFixed(1) + "kg　🍚 " + Math.round(S.hunger) + "　💗 " + Math.round(S.mood), 540, 884);
+  ctx.font = "700 36px sans-serif";
+  ctx.fillText(days() + "日目（" + S.generation + "代目）　🎰 " + S.points + "pt", 540, 946);
+  ctx.fillStyle = "#c99a7a";
+  ctx.font = "700 26px sans-serif";
+  ctx.fillText("MEGANE NO OSSAN PRODUCE", 540, 1046);
+  function showFallback(){
+    openSheet("<h2>📸 シェア画像</h2><img src='" + cv.toDataURL("image/png") + "' style='width:100%;border-radius:12px;'><p style='text-align:center;font-weight:700;'>画像を長押しで保存して、ThreadsやInstagramに貼ってな</p><button class='closeBtn' id='shClose'>とじる</button>");
+    $("shClose").addEventListener("click", closeSheet);
+  }
+  if (cv.toBlob) {
+    cv.toBlob(function(blob){
+      var file = null;
+      try { file = new File([blob], "megantchi.png", { type: "image/png" }); } catch(e) {}
+      if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+        navigator.share({ files: [file], title: "めがねっち" }).catch(function(){});
+      } else showFallback();
+    }, "image/png");
+  } else showFallback();
+}
+
+/* ----------お世話アクション---------- */
+function care(n){
+  var now = Date.now();
+  if (S.lastCareAt){
+    var gapH = (now - S.lastCareAt) / 3600000;
+    if (gapH > (S.longestNeglectHours||0)) S.longestNeglectHours = gapH;
+  }
+  S.lastCareAt = now;
+  S.totalCare++;
+  addGrowth(n);
+}
+function checkFatCross(wb){ if (wb < fatLine() && S.weight >= fatLine()){ toast("⚠️ デブになってもうた！"); pushDiary("食べすぎてデブになった…でも幸せ"); } }
+
+$("pet").addEventListener("click", function(){
+  if (S.pendingEvo){ revealEvolution(); render(); save(); return; }
+  if (S.stage===0){
+    S.hatchTaps++;
+    if (S.hatchTaps>=5){ hatchName(); }
+    else { SFX.knock(); say("コツン…！（あと"+(5-S.hatchTaps)+"回タップで ふ化しそう）"); happy(); }
+    save(); return;
+  }
+  var sleepingNow = S.sleeping || Date.now()<S.napUntil;
+  if (sleepingNow){ say("💭 " + pick(LINES.dream)); return; }
+  SFX.pet(); spawnHearts(); S.mood = clamp(S.mood+2); happy();
+  say(Math.random()<0.45 ? pick(LINES.pet) : currentLine());
+  render(); save();
+});
+
+function hatchName(){
+  openSheet("<h2>🥚 ふ化したで！</h2><p style='text-align:center;font-weight:700;margin-bottom:10px;'>赤ちゃんおっさんが生まれたわ！<br>名前をつけてあげてな</p><input type='text' id='nameInput' maxlength='8' placeholder='なまえ（8文字まで）'><button class='bigBtn' id='nameOk'>この名前で育てる</button>");
+  $("nameOk").addEventListener("click", function(){
+    var v = $("nameInput").value.trim();
+    S.name = v || "めがねっち";
+    S.stage = 1; S.stageAt = Date.now(); S.weight = 3.2;
+    S.lastCareAt = Date.now();
+    S.zukan.baby = true;
+    pushDiary("生まれた！名前は「"+S.name+"」。おっさん、これからよろしくな");
+    closeSheet(); happy(); SFX.hatch();
+    say("「"+S.name+"」やな！おっさん、よろしく〜");
+    toast("🎉 "+S.name+" 誕生！");
+    render(); save();
+  });
+}
+
+$("btnFood").addEventListener("click", function(){
+  if (S.stage===2 && Math.random()<0.25){ SFX.sad(); say(pick(LINES.rebel)); render(); save(); return; }
+  if (S.hunger>92){ say("もうおなかいっぱいや…"); render(); save(); return; }
+  var wb = S.weight;
+  S.hunger=clamp(S.hunger+35); S.weight=Math.round((S.weight+0.2)*10)/10;
+  S.mealCount++; S.tendBalance++; care(3);
+  happy(); checkFatCross(wb);
+  S.points += 2; SFX.eat(); say(Math.random()<0.5 ? pick(LINES.review) : "もぐもぐ…おいしい！");
+  render(); save();
+});
+
+function snackOf(key){ for (var i=0;i<SNACKS.length;i++) if (SNACKS[i].key===key) return SNACKS[i]; return null; }
+function openSnack(){
+  var html = "<h2>🍮 おやつをあげる</h2>";
+  var any = false;
+  for (var i=0;i<SNACKS.length;i++){
+    var it = SNACKS[i], n = S.snackStock[it.key]||0;
+    if (n>0) any = true;
+    html += "<button class='choice' id='snackFeed_"+it.key+"' style='display:flex;width:100%;justify-content:space-between;align-items:center;margin-top:8px;text-align:left;"+(n>0?"":"opacity:.38;")+"'><span>"+it.ic+" "+it.name+"</span><span>在庫 "+n+"</span></button>";
+  }
+  if (!any) html += "<p style='text-align:center;font-weight:700;margin-top:10px;'>在庫がないわ…ショップで買ってな</p>";
+  html += "<button class='closeBtn' id='snClose'>やめる</button>";
+  openSheet(html);
+  $("snClose").addEventListener("click", closeSheet);
+  for (var j=0;j<SNACKS.length;j++){
+    (function(it){
+      var b = $("snackFeed_"+it.key);
+      if (b) b.addEventListener("click", function(){ feedSnack(it); });
+    })(SNACKS[j]);
+  }
+}
+function feedSnack(it){
+  if ((S.snackStock[it.key]||0) <= 0){ toast("在庫がないで"); return; }
+  if (S.stage===2 && Math.random()<0.2){ closeSheet(); say(pick(LINES.rebel)); render(); save(); return; }
+  var wb = S.weight;
+  S.snackStock[it.key]--;
+  S.snackFed++;
+  var hr = new Date().getHours();
+  var isNight = (hr>=22 || hr<4);
+  if (isNight) S.nightSnackFed++;
+  S.hunger=clamp(S.hunger+it.hunger); S.mood=clamp(S.mood+it.mood); S.weight=Math.round((S.weight+it.weight)*10)/10;
+  S.tendGutara++; care(2);
+  closeSheet(); happy(); checkFatCross(wb);
+  S.points += 1; SFX.eat();
+  say(isNight ? "夜食…！この背徳感がたまらんわ" : it.line);
+  render(); save();
+}
+$("btnSnack").addEventListener("click", openSnack);
+
+$("btnLight").addEventListener("click", function(){
+  var awakeNow = !S.sleeping && !(Date.now() < S.napUntil);
+  if (awakeNow){ S.sleeping = true; SFX.sleep(); say("おやすみなさーい…"); toast("💤 寝かせたで"); }
+  else { S.sleeping = false; S.napUntil = 0; SFX.wake(); say("おはよう！よく寝たわ"); happy(); }
+  render(); save();
+});
+
+$("btnPlay").addEventListener("click", openSlot);
+function openSlot(){
+  var faces = ["🍮","🍘","🍰","🍓","🍒","⭐"];
+  openSheet("<h2>🎰 おやつスロット</h2>"
+    + "<p style='text-align:center;font-weight:700;'>絵柄を揃えてポイントを貯めよ！<br>2つ揃い=3pt、3つ揃い=20pt、⭐×3=50pt</p>"
+    + "<div style='text-align:center;font-size:52px;letter-spacing:8px;margin:12px 0;' id='slotReels'>🍮🍘🍰</div>"
+    + "<p style='text-align:center;font-weight:800;color:#b84a2b;' id='slotMsg'>所持ポイント：" + S.points + "pt</p>"
+    + "<button class='bigBtn' id='slotGo'>まわす！</button>"
+    + "<button class='closeBtn' id='slotClose'>やめる</button>");
+  $("slotClose").addEventListener("click", closeSheet);
+  var spinning = false;
+  $("slotGo").addEventListener("click", function(){
+    if (spinning) return; spinning = true; SFX.spin();
+    $("slotGo").disabled = true;
+    $("slotMsg").textContent = "まわってるで…";
+    var final = [faces[Math.floor(Math.random()*6)], faces[Math.floor(Math.random()*6)], faces[Math.floor(Math.random()*6)]];
+    if (Math.random()<0.15){ var f = faces[Math.floor(Math.random()*6)]; final = [f,f,f]; }
+    var cur = [0,1,2], stopped = [false,false,false];
+    var iv = setInterval(function(){
+      var txt = "";
+      for (var i=0;i<3;i++){ if (!stopped[i]) cur[i] = Math.floor(Math.random()*6); txt += faces[cur[i]]; }
+      var rel = $("slotReels"); if (rel) rel.textContent = txt;
+    }, 80);
+    setTimeout(function(){ stopped[0]=true; cur[0]=faces.indexOf(final[0]); }, 600);
+    setTimeout(function(){ stopped[1]=true; cur[1]=faces.indexOf(final[1]); }, 1100);
+    setTimeout(function(){
+      stopped[2]=true; cur[2]=faces.indexOf(final[2]); clearInterval(iv);
+      var rel2 = $("slotReels"); if (rel2) rel2.textContent = final[0]+final[1]+final[2];
+      var pts = 0, msg = "";
+      if (final[0]===final[1] && final[1]===final[2]){ pts = final[0]==="⭐" ? 50 : 20; msg = "🎉 3つ揃い！ " + pts + "pt ゲット！"; }
+      else if (final[0]===final[1] || final[1]===final[2] || final[0]===final[2]){ pts = 3; msg = "2つ揃い！ 3pt ゲット"; }
+      else msg = "残念、揃わへんかった…";
+      if (pts>=20) SFX.jackpot(); else if (pts>0) SFX.coin(); else SFX.sad();
+      S.points += pts;
+      S.mood = clamp(S.mood + (pts>0 ? 10 : 4));
+      S.hunger = clamp(S.hunger - 3);
+      slimWeightBy(0.1);
+      S.playCount++; S.tendGenki++; care(2);
+      var sm = $("slotMsg"); if (sm) sm.textContent = msg + "（所持 " + S.points + "pt）";
+      var sg = $("slotGo"); if (sg) sg.disabled = false;
+      spinning = false;
+      render(); save();
+    }, 1600);
+  });
+}
+function slimWeightBy(x){ S.weight = Math.max(slimFloor(), Math.round((S.weight - x) * 10) / 10); }
+
+$("btnMedi").addEventListener("click", function(){
+  if (S.sick){
+    S.sick=false; S.mood=clamp(S.mood+10); care(3); pushDiary("くすり飲んで治った。もう元気や");
+    S.points += 2; SFX.cure(); happy(); say("くすり効いた！元気になったで"); toast("💊 治ったで！");
+  } else { say("今は元気やで、くすりはいらんわ"); }
+  render(); save();
+});
+
+$("btnToilet").addEventListener("click", function(){
+  if (S.poop>0){
+    S.poop=0; S.mood=clamp(S.mood+3); care(2); S.points += 2;
+    SFX.flush(); happy(); say("すっきり！ありがとう");
+  } else { say("トイレはキレイやで"); }
+  render(); save();
+});
+
+$("btnDisc").addEventListener("click", function(){
+  if (S.wagamama){
+    S.wagamama=false; S.discipline=clamp(S.discipline+10); S.mood=clamp(S.mood-3);
+    S.disciplineCount++; S.tendBalance++; care(3);
+    S.points += 3; SFX.tap(); say("ごめんなさい…気をつけるわ"); toast("📏 しつけ成功！");
+  } else {
+    S.mood=clamp(S.mood-5); say("えっ、なんもしてへんのに…");
+  }
+  render(); save();
+});
+
+function openShop(){
+  if (S.sleeping || Date.now()<S.napUntil){ toast("💤 寝てる間は買えへんわ"); return; }
+  var html = "<h2>🛒 おやつショップ</h2><p style='text-align:center;font-weight:800;color:#b84a2b;'>所持ポイント：" + S.points + "pt</p><p style='text-align:center;font-size:12px;color:#a35a2a;'>買ったおやつは在庫になって、「おやつ」ボタンからあげられるで</p>";
+  for (var i=0;i<SNACKS.length;i++){ var it = SNACKS[i];
+    html += "<button class='choice' id='shopBuy"+i+"' style='display:flex;width:100%;justify-content:space-between;align-items:center;margin-top:8px;text-align:left;'><span>" + it.ic + " " + it.name + "</span><span>" + it.price + "pt（在庫 " + (S.snackStock[it.key]||0) + "）</span></button>";
+  }
+  html += "<button class='closeBtn' id='shopClose'>とじる</button>";
+  openSheet(html);
+  $("shopClose").addEventListener("click", closeSheet);
+  for (var j=0;j<SNACKS.length;j++){
+    (function(idx){
+      var b = $("shopBuy"+idx);
+      if (b) b.addEventListener("click", function(){
+        var it = SNACKS[idx];
+        if (S.points < it.price){ toast("ポイントが足りへんで！スロットで貯めてな"); return; }
+        S.points -= it.price;
+        S.snackStock[it.key] = (S.snackStock[it.key]||0) + 1;
+        S.shopBuys++; S.tendDandy++;
+        SFX.coin();
+        toast(it.ic + " " + it.name + " を買ったで（在庫 " + S.snackStock[it.key] + "）");
+        save();
+        openShop();
+      });
+    })(j);
+  }
+}
+$("btnShop").addEventListener("click", openShop);
+$("btnHelp").addEventListener("click", openHelp);
+$("btnStatus").addEventListener("click", openStatus);
+$("btnZukan").addEventListener("click", openZukan);
+$("btnDiary").addEventListener("click", openDiary);
+$("btnBoard").addEventListener("click", openBoard);
+$("btnShare").addEventListener("click", function(){ shareCard(); });
+
+/* ----------巣立ち---------- */
+function openFarewell(){
+  if (!S.pendingComment){
+    S.pendingComment = computeHitokoto();
+    save();
+  }
+  var daysRaised = days() + 1;
+  var html = "<h2>🌸 巣立ち</h2>"
+    + "<div style='text-align:center;'><img src='" + petImg() + "' style='height:170px;object-fit:contain;' alt=''></div>"
+    + "<div class='statLine'><span>なまえ</span><span>"+esc(S.name||"なまえなし")+"</span></div>"
+    + "<div class='statLine'><span>最終形態</span><span>"+(FINAL_NAMES[S.finalKind]||"")+"</span></div>"
+    + "<div class='statLine'><span>育てた日数</span><span>"+daysRaised+" 日（"+S.generation+"代目）</span></div>"
+    + "<div class='statLine'><span>体重</span><span>"+S.weight.toFixed(1)+" kg</span></div>"
+    + "<p style='font-size:12px;font-weight:800;color:#a35a2a;margin-top:12px;'>💬 " + esc(S.name||"この子") + " から飼い主へのひとこと</p>"
+    + "<div class='fareBubble'>「" + esc(S.pendingComment) + "」</div>"
+    + "<div id='frResult'></div>";
+  if (!S.boardPosted){
+    html += "<button class='bigBtn' id='frPost'>🌍 みんなの記録に残す</button>"
+      + "<p style='font-size:11px;text-align:center;margin-top:6px;color:#a35a2a;'>名前・姿・代目・日数・体重・ひとことが、みんなの記録に公開されるで</p>";
+  } else {
+    html += "<p style='text-align:center;font-weight:800;color:#b84a2b;margin-top:10px;'>🌍 みんなの記録に残し済みやで。ありがとう！</p>";
+  }
+  html += "<button class='bigBtn' id='frNext' style='background:#7a9a4d;'>🥚 新しいたまごへ</button>"
+    + "<button class='closeBtn' id='frClose'>まだ巣立たない</button>";
+  openSheet(html);
+  $("frClose").addEventListener("click", closeSheet);
+  $("frNext").addEventListener("click", startNextGen);
+  var pb = $("frPost");
+  if (pb) pb.addEventListener("click", function(){
+    pb.disabled = true;
+    pb.textContent = "送信中やで…📡";
+    var payload = {
+      name: S.name || "なまえなし",
+      form: S.finalKind,
+      gen: S.generation,
+      days: daysRaised,
+      weight: Math.round(S.weight*10)/10,
+      comment: S.pendingComment
+    };
+    fetch(API_BASE + "/api/records", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    }).then(function(r){
+      if (!r.ok) throw new Error("http " + r.status);
+      return r.json();
+    }).then(function(j){
+      S.boardPosted = true; save();
+      var res = $("frResult");
+      if (res) res.innerHTML = "<p style='text-align:center;font-weight:900;color:#b84a2b;margin-top:10px;'>🌍 みんなの記録に残したで！ありがとう！<br>世界で巣立った数：" + (j && typeof j.total==="number" ? j.total : "？") + "</p>";
+      if (pb) pb.style.display = "none";
+      toast("🌍 記録を残したで！");
+    }).catch(function(){
+      var res = $("frResult");
+      if (res) res.innerHTML = "<p style='text-align:center;font-weight:700;color:#a03a3a;margin-top:10px;'>📡 送信できへんかった…電波のええとこでもう一回試してみてな</p>";
+      if (pb) { pb.disabled = false; pb.textContent = "🌍 みんなの記録に残す"; }
+    });
+  });
+}
+function startNextGen(){
+  var zk = S.zukan, gen = S.generation + 1, pts = S.points;
+  var oldName = S.name, oldForm = FINAL_NAMES[S.finalKind] || "";
+  S = freshState(zk, gen, pts);
+  closeSheet(); SFX.happy();
+  say("……（新しい たまご が届いた）");
+  toast("🌸 " + oldName + "（" + oldForm + "）が巣立ったで！");
+  render(); save();
+}
+
+/* ----------メインループ---------- */
+checkEvolution();
+tick(); render(); say(currentLine()); save();
+setInterval(function(){ tick(); render(); save(); }, 20000);
+setInterval(function(){ if (!document.hidden) say(currentLine()); }, 45000);
+document.addEventListener("visibilitychange", function(){
+  if (document.hidden){ if (AC) AC.suspend(); }
+  else { tick(); render(); if (AC && settings.sound && audioStarted) AC.resume(); }
+});
+try {
+  var updLast = parseInt(localStorage.getItem("megUpdAt")||"0",10);
+  if (Date.now() - updLast > 600000) {
+    localStorage.setItem("megUpdAt", ""+Date.now());
+    fetch(location.pathname + "?u=" + Date.now(), { cache:"no-store" }).then(function(r){ return r.text(); }).then(function(t){
+      var m = t.match(/APP_VERSION = "([^"]+)"/);
+      if (m && m[1] !== APP_VERSION) location.reload();
+    }).catch(function(){});
+  }
+} catch(e){}
+</script>
+</body>
+</html>
