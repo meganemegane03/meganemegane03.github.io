@@ -149,7 +149,7 @@
 <script>
 "use strict";
 var KEY = "osewatchi_v1";
-var APP_VERSION = "20251207-2";
+var APP_VERSION = "20251207-3";
 var IMG = {
   egg: "ose-egg.webp",
   baby: { normal:"ose-baby.webp", play:"ose-baby-play.webp", calm:"ose-baby-calm.webp" },
@@ -180,6 +180,8 @@ var S;
 try { S = JSON.parse(localStorage.getItem(KEY)) || freshState(); }
 catch(e){ S = freshState(); }
 if (typeof S.zukan !== "object" || !S.zukan) S = freshState();
+var STAGE_BASE = { 1:3.0, 2:16, 3:48, 4:50 };
+var FAT_MARGIN = { 1:1.5, 2:4, 3:6, 4:6 };
 if (S.color===undefined) S.color=false;
 if (S.rareMet===undefined) S.rareMet = S.color ? 1 : 0;
 if (!S.animalZukan) S.animalZukan = { panda:false, cat:false, bird:false };
@@ -187,6 +189,7 @@ if (S.visitor===undefined) S.visitor = null;
 if (S.visitorRollAt===undefined) S.visitorRollAt = 0;
 if (S.panda) S.animalZukan.panda = true;
 if (!S.items) S.items = {};
+if (S.stage>=2 && S.weight < 12){ S.weight = Math.round(((STAGE_BASE[S.stage]||3) + Math.max(0, S.weight - 3.0))*10)/10; }
 if (S.fridge===undefined) S.fridge=false;
 if (!Array.isArray(S.diary)) S.diary=[];
 if (S.points===undefined) S.points=0;
@@ -206,7 +209,9 @@ checkEvolution(); save();
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
 function dateStr(){ var d=new Date(); return (d.getMonth()+1)+"/"+d.getDate(); }
 function pushDiary(t){ S.diary.push({ d:dateStr(), t:t }); if (S.diary.length>30) S.diary.shift(); }
-function isFat(){ return S.stage>=1 && S.weight>=5.5; }
+function fatLine(){ return (STAGE_BASE[S.stage]||3) + (FAT_MARGIN[S.stage]||6); }
+function slimFloor(){ return S.stage===1 ? 2.5 : (STAGE_BASE[S.stage]||3) - 3; }
+function isFat(){ return S.stage>=1 && S.weight>=fatLine(); }
 function dayKey(){ var d=new Date(); return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate(); }
 function seasonKey(){ var m=new Date().getMonth()+1; return (m>=3&&m<=5)?"spring":(m>=6&&m<=8)?"summer":(m>=9&&m<=11)?"autumn":"winter"; }
 function pandaVisible(){ return !!S.panda || visitorKind()==="panda" || (S.wxOn && S.wxKind==="snow" && S.wxDay===dayKey()); }
@@ -485,6 +490,7 @@ function checkEvolution(){
 function revealEvolution(){
   if (!S.pendingEvo) return;
   S.pendingEvo = false;
+  var oldStage = S.stage;
   if (S.stage===1){
     S.stage=2; S.variant=variantByTendency(); S.stageAt=Date.now();
     pushDiary("こどもに進化した！ちょっと大人になった気分");
@@ -501,6 +507,11 @@ function revealEvolution(){
     pushDiary("最終形態になった！（"+VARIANT_NAMES[S.variant]+"型）");
     toast("✨ 最終形態に進化したで！");
     say(S.variant==="genki" ? "優勝や！最終形態やで！" : S.variant==="oshare" ? "見て！キラキラの最終形態やで！" : S.variant==="gutara" ? "ふぁ…最終形態や…寝てええ？" : "見て見て！ウェディングドレスやで！");
+  }
+  if (S.stage !== oldStage){
+    var surplus = S.weight - (STAGE_BASE[oldStage]||3);
+    if (surplus < -1) surplus = -1;
+    S.weight = Math.round(((STAGE_BASE[S.stage]||3) + surplus)*10)/10;
   }
   happy(); spawnHearts(); SFX.evolve();
   checkEvolution();
@@ -557,7 +568,7 @@ $("overlay").addEventListener("click", function(e){ if (e.target===$("overlay"))
 
 /* ----------お世話アクション---------- */
 function care(n){ S.totalCare++; noteCareDay(); addGrowth(n); }
-function checkFatCross(wb){ if (wb < 5.5 && S.weight >= 5.5){ toast("⚠️ デブになってもうた！"); pushDiary("食べすぎてデブになった…でも幸せ"); } }
+function checkFatCross(wb){ if (wb < fatLine() && S.weight >= fatLine()){ toast("⚠️ デブになってもうた！"); pushDiary("食べすぎてデブになった…でも幸せ"); } }
 function spawnHearts(){
   var wrap = $("petWrap");
   for (var i=0;i<3;i++){
@@ -666,8 +677,8 @@ function openJanken(){
       var wb = S.weight;
       S.mood = clamp(S.mood + (res===2?14:res===0?9:6));
       S.hunger = clamp(S.hunger - 3);
-      S.weight = Math.max(2.5, Math.round((S.weight-0.1)*10)/10);
-      if (wb>=5.5 && S.weight<5.5){ pushDiary("運動がんばって痩せた！"); setTimeout(function(){ toast("🎉 運動で痩せたで！"); }, 400); }
+      S.weight = Math.max(slimFloor(), Math.round((S.weight-0.1)*10)/10);
+      if (wb>=fatLine() && S.weight<fatLine()){ pushDiary("運動がんばって痩せた！"); setTimeout(function(){ toast("🎉 運動で痩せたで！"); }, 400); }
       S.tendPlay++; care(3);
       closeSheet(); happy();
       if (res===2) SFX.happy(); else if (res===1) SFX.sad(); else SFX.tap();
@@ -743,8 +754,8 @@ function openDirection(){
         var wb = S.weight;
         S.mood = clamp(S.mood + (wins>=3 ? 14 : 6));
         S.hunger = clamp(S.hunger - 3);
-        S.weight = Math.max(2.5, Math.round((S.weight-0.1)*10)/10);
-        if (wb>=5.5 && S.weight<5.5) pushDiary("運動がんばって痩せた！");
+        S.weight = Math.max(slimFloor(), Math.round((S.weight-0.1)*10)/10);
+        if (wb>=fatLine() && S.weight<fatLine()) pushDiary("運動がんばって痩せた！");
         S.tendPlay++; care(3);
         closeSheet(); happy();
         if (wins>=3) SFX.happy(); else SFX.sad();
