@@ -97,7 +97,9 @@
     <div class="fld"><label>店名</label><input type="text" id="stName" maxlength="50" placeholder="例：GiGO ○○店"></div>
     <div class="fld"><label>府県</label>
       <select id="stPref"><option>大阪府</option><option>奈良県</option><option>和歌山県</option></select></div>
-    <div class="fld"><label>住所</label><input type="text" id="stAddr" maxlength="120" placeholder="例：大阪府大阪市○○区○○ 1-2-3"></div>
+    <div class="fld"><label>住所（任意・市町村まででOK）</label><input type="text" id="stAddr" maxlength="120" placeholder="例：和歌山県伊都郡かつらぎ町">
+      <button type="button" id="btnGeo" style="margin-top:7px;padding:9px 14px;border:2px solid #cdbcf2;background:#f3edfd;color:#6a3df0;border-radius:999px;font-weight:800;font-size:13px;cursor:pointer;">📍 今いる場所の住所を入れる</button>
+      <div class="photoName">住所がなくても、店名でマップ検索できるで</div></div>
     <button class="submitBtn" id="stSubmit">追加する</button>
     <button class="cancelBtn" data-close="sheetStore">やめる</button>
   </div>
@@ -313,6 +315,27 @@ $("rvSubmit").onclick = function(){
       openStore(curStore.id);
       loadStores();
     }).catch(function(){ toast("投稿できひんかった…"); });
+};
+
+$("btnGeo").onclick = function(){
+  if (!navigator.geolocation){ toast("この端末では位置情報が使えへんかった"); return; }
+  toast("位置を取ってるで…");
+  navigator.geolocation.getCurrentPosition(function(pos){
+    var lat = pos.coords.latitude, lon = pos.coords.longitude;
+    fetch("https://nominatim.openstreetmap.org/reverse?format=json&lat=" + lat + "&lon=" + lon + "&accept-language=ja&zoom=16")
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        var a = j.address || {};
+        var pref = a.state || a.prefecture || "";
+        var city = a.city || a.town || a.village || a.county || "";
+        var town = a.suburb || a.quarter || a.neighbourhood || a.road || "";
+        var addr = (pref + city + town).trim();
+        if (!addr){ toast("住所が取れへんかった…手で入れてな"); return; }
+        $("stAddr").value = addr;
+        if (["大阪府","奈良県","和歌山県"].indexOf(pref) !== -1) $("stPref").value = pref;
+        toast("住所を入れたで📍");
+      }).catch(function(){ toast("住所が取れへんかった…"); });
+  }, function(){ toast("位置情報が取れへんかった（許可してな）"); }, { timeout: 10000 });
 };
 
 $("btnAddStore").onclick = function(){ openSheet("sheetStore"); };
