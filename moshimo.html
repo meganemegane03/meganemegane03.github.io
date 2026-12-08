@@ -62,6 +62,28 @@
   #lockScreen .card{background:#fff;border:1px solid #e5ddcd;border-radius:16px;padding:28px 22px;text-align:center;max-width:340px;width:100%}
   #lockScreen input{width:160px;text-align:center;font-size:22px;letter-spacing:.4em;padding:11px;border:1px solid #d8d0bd;border-radius:9px;background:#fffdf8;margin:12px 0}
   #blankForm{display:none}
+  #pvBar{position:sticky;top:0;z-index:40;background:#2f5d4d;color:#fff;padding:10px 14px;font-size:13px;align-items:center;justify-content:space-between;gap:10px}
+  body.pv .settings,body.pv .notice,body.pv .progressBox,body.pv header p{display:none}
+  body.pv .secBody{display:block}
+  body.pv .fld.pEmpty{display:none}
+  body.pv .sec.pEmptySec{display:none}
+  body.pv .secHead .st,body.pv .secHead .arw,body.pv .savedMsg{display:none}
+  body.pv input,body.pv textarea,body.pv select{border:none;background:none}
+  body.pv .photoBox{border:none}
+  body.pv .mirunaBody .screenOnly{display:none}
+  body.pv .mirunaBody .printOnly{display:block;font-size:13px;color:#666}
+  body.blankMode .wrap{display:none}
+  body.blankMode #blankForm{display:block;background:#fff;padding:18px 14px}
+  body.blankMode .bfTitle{font-size:22px;font-weight:bold;text-align:center;color:#2f5d4d}
+  body.blankMode .bfNote{font-size:12px;color:#555;text-align:center;margin:6px 0 16px}
+  body.blankMode .bfSec{margin-bottom:18px}
+  body.blankMode .bfSec h2{font-size:16px;border-bottom:2px solid #3a7d6b;padding-bottom:3px;margin-bottom:9px;color:#2f5d4d}
+  body.blankMode .bfField{margin-bottom:11px}
+  body.blankMode .bfLabel{font-size:13px;font-weight:bold;margin-bottom:2px}
+  body.blankMode .bfLine{height:27px;border-bottom:1px solid #bbb}
+  body.blankMode .bfChoices{font-size:13px;line-height:1.9}
+  body.blankMode .bfPhoto{border:1.5px dashed #999;height:120px;display:flex;align-items:center;justify-content:center;color:#777;font-size:12px;text-align:center;padding:8px}
+  body.blankMode .bfFoot{font-size:11px;color:#999;text-align:center;margin-top:20px}
   @media print{
     body.blankMode .wrap{display:none!important}
     body.blankMode #blankForm{display:block!important}
@@ -106,6 +128,11 @@
     <p style="font-size:11px;color:#b0a78f;margin-top:8px">PINを忘れた場合は、下のボタンで全データを消して作り直すしかありません。</p>
     <button class="btn btnDanger" id="lockResetBtn" style="font-size:12px;padding:8px 12px">全データを消す</button>
   </div>
+</div>
+
+<div id="pvBar" style="display:none">
+  <span>🖨️ 印刷用の表示です。ブラウザの「共有」→「プリント」で印刷できます。</span>
+  <button class="btn btnMain" id="pvBackBtn" style="padding:8px 14px">戻る</button>
 </div>
 
 <div id="blankForm"></div>
@@ -160,6 +187,7 @@
     <h3>🖨️ 印刷</h3>
     <p>「記入した内容を印刷」は、書いてある項目だけが印刷されます（「これは見るな！」の中身は印刷されません）。</p>
     <p style="margin-top:6px">「手書き用の空白用紙」は、何も書いていない用紙を印刷する機能です。紙に手書きで書きたい方向けで、A4で6枚くらいに分かれます。</p>
+    <p style="margin-top:6px">※ ボタンを押しても反応がない時は、印刷用の画面に切り替わります。その状態で、ブラウザの「共有」ボタン →「プリント」から印刷してください（Safariで開くと確実です）。印刷は、同じWi-Fiにつながった AirPrint対応プリンターでできます。プリンターが無い場合は、印刷画面からPDFで保存して、コンビニのネットプリントも使えます。</p>
     <div class="row">
       <button class="btn btnSub" id="printBtn">記入した内容を印刷する</button>
       <button class="btn btnSub" id="blankPrintBtn">手書き用の空白用紙を印刷する</button>
@@ -177,7 +205,7 @@
 </div>
 
 <script>
-var APP_VERSION = '20261208-4';
+var APP_VERSION = '20261208-5';
 var LS_KEY = 'moshimo_note_v1';
 
 var SECTIONS = [
@@ -533,8 +561,9 @@ function setupSettings(){
     if(!ta.value.trim()){ document.getElementById('backupMsg').textContent = '先にバックアップのテキストを貼り付けてください'; return; }
     importJSON(ta.value);
   });
-  document.getElementById('printBtn').addEventListener('click', function(){ markPrintEmpties(); window.print(); });
+  document.getElementById('printBtn').addEventListener('click', printContent);
   document.getElementById('blankPrintBtn').addEventListener('click', printBlank);
+  document.getElementById('pvBackBtn').addEventListener('click', exitPrintView);
   document.getElementById('wipeBtn').addEventListener('click', wipeAll);
 }
 function exportJSON(){
@@ -641,12 +670,26 @@ function buildBlankForm(){
   html += '<div class="bfFoot">もしもノート（手書き用）</div>';
   document.getElementById('blankForm').innerHTML = html;
 }
+function showPvBar(){ var b = document.getElementById('pvBar'); b.style.display = 'flex'; window.scrollTo(0, 0); }
+function hidePvBar(){ document.getElementById('pvBar').style.display = 'none'; }
+function exitPrintView(){
+  document.body.classList.remove('pv');
+  document.body.classList.remove('blankMode');
+  hidePvBar();
+}
+function printContent(){
+  markPrintEmpties();
+  document.body.classList.add('pv');
+  showPvBar();
+  try{ window.print(); }catch(e){}
+}
 function printBlank(){
   buildBlankForm();
   document.body.classList.add('blankMode');
-  window.print();
+  showPvBar();
+  try{ window.print(); }catch(e){}
 }
-window.addEventListener('afterprint', function(){ document.body.classList.remove('blankMode'); });
+window.addEventListener('afterprint', function(){ document.body.classList.remove('blankMode'); document.body.classList.remove('pv'); hidePvBar(); });
 
 /* 起動時ロック */
 function setupLockScreen(){
@@ -667,7 +710,7 @@ buildSections();
 setupSettings();
 setupLockScreen();
 
-window.__moshimo = { getData:function(){ return data; }, exportJSON:exportJSON, hashPin:hashPin, SECTIONS:SECTIONS, markPrintEmpties:markPrintEmpties, buildBlankForm:buildBlankForm };
+window.__moshimo = { getData:function(){ return data; }, exportJSON:exportJSON, hashPin:hashPin, SECTIONS:SECTIONS, markPrintEmpties:markPrintEmpties, buildBlankForm:buildBlankForm, printContent:printContent, printBlank:printBlank, exitPrintView:exitPrintView };
 </script>
 </body>
 </html>
