@@ -61,6 +61,21 @@
   #lockScreen{position:fixed;inset:0;background:#faf6ef;z-index:50;display:none;align-items:center;justify-content:center;padding:20px}
   #lockScreen .card{background:#fff;border:1px solid #e5ddcd;border-radius:16px;padding:28px 22px;text-align:center;max-width:340px;width:100%}
   #lockScreen input{width:160px;text-align:center;font-size:22px;letter-spacing:.4em;padding:11px;border:1px solid #d8d0bd;border-radius:9px;background:#fffdf8;margin:12px 0}
+  #blankForm{display:none}
+  @media print{
+    body.blankMode .wrap{display:none!important}
+    body.blankMode #blankForm{display:block!important}
+    .bfTitle{font-size:20pt;font-weight:bold;text-align:center;color:#2f5d4d}
+    .bfNote{font-size:10pt;color:#555;text-align:center;margin:6px 0 16px}
+    .bfSec{margin-bottom:18px}
+    .bfSec h2{font-size:13pt;border-bottom:2px solid #3a7d6b;padding-bottom:3px;margin-bottom:9px;color:#2f5d4d}
+    .bfField{margin-bottom:11px;page-break-inside:avoid}
+    .bfLabel{font-size:10.5pt;font-weight:bold;margin-bottom:2px}
+    .bfLine{height:27px;border-bottom:1px solid #bbb}
+    .bfChoices{font-size:10.5pt;line-height:1.9}
+    .bfPhoto{border:1.5px dashed #999;height:120px;display:flex;align-items:center;justify-content:center;color:#777;font-size:10pt;text-align:center;padding:8px}
+    .bfFoot{font-size:9pt;color:#999;text-align:center;margin-top:20px}
+  }
   .printOnly{display:none}
   @media print{
     body.printing .fld.pEmpty{display:none}
@@ -92,6 +107,8 @@
     <button class="btn btnDanger" id="lockResetBtn" style="font-size:12px;padding:8px 12px">全データを消す</button>
   </div>
 </div>
+
+<div id="blankForm"></div>
 
 <div class="wrap">
   <header>
@@ -141,8 +158,12 @@
     <div class="errMsg" id="backupMsg"></div>
 
     <h3>🖨️ 印刷</h3>
-    <p>紙に印刷して残すこともできます（「これは見るな！」の項目は印刷されません）。</p>
-    <div class="row"><button class="btn btnSub" id="printBtn">印刷する</button></div>
+    <p>「記入した内容を印刷」は、書いてある項目だけが印刷されます（「これは見るな！」の中身は印刷されません）。</p>
+    <p style="margin-top:6px">「手書き用の空白用紙」は、何も書いていない用紙を印刷する機能です。紙に手書きで書きたい方向けで、A4で6枚くらいに分かれます。</p>
+    <div class="row">
+      <button class="btn btnSub" id="printBtn">記入した内容を印刷する</button>
+      <button class="btn btnSub" id="blankPrintBtn">手書き用の空白用紙を印刷する</button>
+    </div>
 
     <h3>🗑️ 全データ削除</h3>
     <p>このスマホに保存されたノートの内容を、すべて消します。</p>
@@ -156,7 +177,7 @@
 </div>
 
 <script>
-var APP_VERSION = '20261208-3';
+var APP_VERSION = '20261208-4';
 var LS_KEY = 'moshimo_note_v1';
 
 var SECTIONS = [
@@ -513,6 +534,7 @@ function setupSettings(){
     importJSON(ta.value);
   });
   document.getElementById('printBtn').addEventListener('click', function(){ markPrintEmpties(); window.print(); });
+  document.getElementById('blankPrintBtn').addEventListener('click', printBlank);
   document.getElementById('wipeBtn').addEventListener('click', wipeAll);
 }
 function exportJSON(){
@@ -581,6 +603,51 @@ function clearPrintEmpties(){ document.body.classList.remove('printing'); }
 window.addEventListener('beforeprint', markPrintEmpties);
 window.addEventListener('afterprint', clearPrintEmpties);
 
+/* 手書き用の空白用紙 */
+function bfLines(n){
+  var s = '';
+  for(var i=0;i<n;i++) s += '<div class="bfLine"></div>';
+  return s;
+}
+function buildBlankForm(){
+  var html = '<div class="bfTitle">📒 もしもノート（手書き用）</div>' +
+    '<p class="bfNote">もしもの時に、家族が困らないための終活ノートです。書ける所から、少しずつ書いてください。</p>';
+  for(var i=0;i<SECTIONS.length;i++){
+    var sec = SECTIONS[i];
+    html += '<div class="bfSec"><h2>' + sec.icon + ' ' + sec.title + '</h2>';
+    if(sec.special === 'miruna'){
+      html += '<div class="bfField"><div class="bfLabel">誰にも見せたくないこと</div>' + bfLines(6) + '</div>';
+    } else {
+      for(var j=0;j<sec.fields.length;j++){
+        var f = sec.fields[j];
+        html += '<div class="bfField"><div class="bfLabel">' + f.label + '</div>';
+        if(f.type === 'select'){
+          var ch = '';
+          for(var k=0;k<f.options.length;k++) ch += '□ ' + esc(f.options[k]) + '　';
+          html += '<div class="bfChoices">' + ch + '</div>';
+        } else if(f.type === 'textarea'){
+          html += bfLines(f.rows || 3);
+        } else {
+          html += bfLines(1);
+        }
+        html += '</div>';
+        if(sec.photo && f.id === 'fun_company'){
+          html += '<div class="bfField"><div class="bfLabel">遺影に使う写真</div><div class="bfPhoto">遺影に使ってほしい写真をここに貼るか、<br>写真の保管場所を書いてください</div></div>';
+        }
+      }
+    }
+    html += '</div>';
+  }
+  html += '<div class="bfFoot">もしもノート（手書き用）</div>';
+  document.getElementById('blankForm').innerHTML = html;
+}
+function printBlank(){
+  buildBlankForm();
+  document.body.classList.add('blankMode');
+  window.print();
+}
+window.addEventListener('afterprint', function(){ document.body.classList.remove('blankMode'); });
+
 /* 起動時ロック */
 function setupLockScreen(){
   var ls = document.getElementById('lockScreen');
@@ -600,7 +667,7 @@ buildSections();
 setupSettings();
 setupLockScreen();
 
-window.__moshimo = { getData:function(){ return data; }, exportJSON:exportJSON, hashPin:hashPin, SECTIONS:SECTIONS, markPrintEmpties:markPrintEmpties };
+window.__moshimo = { getData:function(){ return data; }, exportJSON:exportJSON, hashPin:hashPin, SECTIONS:SECTIONS, markPrintEmpties:markPrintEmpties, buildBlankForm:buildBlankForm };
 </script>
 </body>
 </html>
