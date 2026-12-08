@@ -152,7 +152,7 @@
 </div>
 
 <script>
-var APP_VERSION = '20261208-1';
+var APP_VERSION = '20261208-2';
 var LS_KEY = 'moshimo_note_v1';
 
 var SECTIONS = [
@@ -200,6 +200,26 @@ var SECTIONS = [
     { id:'loan', label:'借入・ローン', type:'textarea', rows:2 },
     { id:'money_memo', label:'お金のメモ', type:'textarea', rows:2 }
   ]},
+  { id:'car', icon:'🚗', title:'車のこと', fields:[
+    { id:'car_list', label:'車（車種・台数）', type:'textarea', rows:2, ph:'例：軽自動車 ○○（白）1台' },
+    { id:'car_shaken', label:'車検証の保管場所', type:'text' },
+    { id:'car_insurance', label:'任意保険（会社・証券の保管場所）', type:'text' },
+    { id:'car_wish', label:'車をどうしてほしいか', type:'textarea', rows:2, ph:'例：息子夫婦に譲る、など' },
+    { id:'car_memo', label:'車のメモ', type:'textarea', rows:2 }
+  ]},
+  { id:'house', icon:'🏠', title:'家のこと', fields:[
+    { id:'house_owner', label:'家の名義', type:'text' },
+    { id:'house_loan', label:'ローンの状況', type:'text' },
+    { id:'house_docs', label:'権利証・契約書の保管場所', type:'text' },
+    { id:'house_wish', label:'家をどうしてほしいか', type:'textarea', rows:3 },
+    { id:'house_memo', label:'家のメモ', type:'textarea', rows:2 }
+  ]},
+  { id:'work', icon:'💼', title:'仕事のこと', fields:[
+    { id:'work_company', label:'勤務先（会社名・連絡先）', type:'text' },
+    { id:'work_contact', label:'会社への連絡（誰宛・部署など）', type:'text' },
+    { id:'work_procedure', label:'退職・保険などの手続きメモ', type:'textarea', rows:3 },
+    { id:'work_memo', label:'仕事のメモ', type:'textarea', rows:2 }
+  ]},
   { id:'digital', icon:'📱', title:'デジタルまわり', fields:[
     { id:'phone_unlock', label:'スマホのロック解除方法の保管場所', type:'text', ph:'例：ログイン管理ノートに記載' },
     { id:'mail_list', label:'メールアドレス', type:'textarea', rows:2 },
@@ -224,6 +244,19 @@ var SECTIONS = [
     { id:'pet_vet', label:'かかりつけの獣医', type:'text' },
     { id:'pet_food', label:'ごはん・薬', type:'textarea', rows:2 },
     { id:'pet_note', label:'気をつけること', type:'textarea', rows:3 }
+  ]},
+  { id:'katami', icon:'🎁', title:'形見分け・思い出の品', fields:[
+    { id:'katami_list', label:'形見分けの希望', type:'textarea', rows:6, ph:'「品物 → 誰に」を書いてください\n例：腕時計 → 息子へ' },
+    { id:'katami_memo', label:'形見分けのメモ', type:'textarea', rows:2 }
+  ]},
+  { id:'memory', icon:'📖', title:'わたしの思い出', fields:[
+    { id:'memory_fav', label:'好きなもの（食べ物・音楽・場所）', type:'textarea', rows:3 },
+    { id:'memory_life', label:'人生の記録・思い出', type:'textarea', rows:6, ph:'生い立ちや、思い出に残っていることを自由に書いてください' },
+    { id:'memory_words', label:'座右の銘・好きな言葉', type:'text' }
+  ]},
+  { id:'tsutae', icon:'⚠️', title:'伝えておきたい事', fields:[
+    { id:'tsutae_list', label:'知らせる／知らせないの指定', type:'textarea', rows:4, ph:'例：○○さんには必ず知らせてください\n例：△△さんには知らせないでください' },
+    { id:'tsutae_main', label:'伝えておきたい事', type:'textarea', rows:6, ph:'家族に伝えておきたいお願いや指示を、自由に書いてください' }
   ]},
   { id:'message', icon:'💌', title:'家族へのメッセージ', fields:[
     { id:'message_main', label:'メッセージ', type:'textarea', rows:9, ph:'家族への思いや、伝えておきたいことを自由に書いてください' }
