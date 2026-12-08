@@ -62,6 +62,19 @@
   #lockScreen .card{background:#fff;border:1px solid #e5ddcd;border-radius:16px;padding:28px 22px;text-align:center;max-width:340px;width:100%}
   #lockScreen input{width:160px;text-align:center;font-size:22px;letter-spacing:.4em;padding:11px;border:1px solid #d8d0bd;border-radius:9px;background:#fffdf8;margin:12px 0}
   #blankForm{display:none}
+  #mokurokuForm{display:none}
+  body.mokurokuMode .wrap{display:none}
+  body.mokurokuMode #mokurokuForm{display:block;background:#fff;padding:22px 18px;font-family:"Hiragino Mincho ProN","Yu Mincho",serif;color:#222}
+  body.mokurokuMode .mkTitle{font-size:22px;font-weight:bold;text-align:center;letter-spacing:.3em;margin-bottom:14px}
+  body.mokurokuMode .mkHead{font-size:13px;line-height:2;margin-bottom:10px}
+  body.mokurokuMode .mkSec{margin-bottom:14px}
+  body.mokurokuMode .mkSec h3{font-size:14px;border-bottom:1.5px solid #333;padding-bottom:2px;margin-bottom:6px}
+  body.mokurokuMode .mkItem{font-size:12.5px;margin-bottom:6px}
+  body.mokurokuMode .mkItem .mkLabel{font-weight:bold}
+  body.mokurokuMode .mkItem .mkVal{white-space:pre-wrap;margin-left:1em}
+  body.mokurokuMode .mkLine{height:27px;border-bottom:1px solid #bbb}
+  body.mokurokuMode .mkNote{font-size:11px;color:#555;margin-top:16px;line-height:1.7}
+  body.mokurokuMode .mkSign{margin-top:26px;font-size:13px;line-height:2.4;text-align:right}
   #pvBar{position:sticky;top:0;z-index:40;background:#2f5d4d;color:#fff;padding:10px 14px;font-size:13px;align-items:center;justify-content:space-between;gap:10px}
   body.pv .settings,body.pv .notice,body.pv .progressBox,body.pv header p{display:none}
   body.pv .secBody{display:block}
@@ -97,6 +110,12 @@
     .bfChoices{font-size:10.5pt;line-height:1.9}
     .bfPhoto{border:1.5px dashed #999;height:120px;display:flex;align-items:center;justify-content:center;color:#777;font-size:10pt;text-align:center;padding:8px}
     .bfFoot{font-size:9pt;color:#999;text-align:center;margin-top:20px}
+  }
+  @media print{
+    #pvBar{display:none!important}
+    body.mokurokuMode .wrap{display:none!important}
+    body.mokurokuMode #mokurokuForm{display:block!important;padding:0}
+    body.mokurokuMode .mkItem{page-break-inside:avoid}
   }
   .printOnly{display:none}
   @media print{
@@ -136,6 +155,8 @@
 </div>
 
 <div id="blankForm"></div>
+
+<div id="mokurokuForm"></div>
 
 <div class="wrap">
   <header>
@@ -192,7 +213,9 @@
     <div class="row">
       <button class="btn btnSub" id="printBtn">記入した内容を印刷する</button>
       <button class="btn btnSub" id="blankPrintBtn">手書き用の空白用紙を印刷する</button>
+      <button class="btn btnSub" id="mokurokuBtn">財産目録として印刷する</button>
     </div>
+    <p style="margin-top:6px">「財産目録として印刷」は、お金・契約／家／車の記入内容を財産目録の形にまとめて印刷します。手書きの自筆証書遺言に添付する場合は、各ページへの署名・押印が必要です。</p>
 
     <h3>🗑️ 全データ削除</h3>
     <p>このスマホに保存されたノートの内容を、すべて消します。</p>
@@ -206,7 +229,7 @@
 </div>
 
 <script>
-var APP_VERSION = '20261209-1';
+var APP_VERSION = '20261209-2';
 var LS_KEY = 'moshimo_note_v1';
 
 var SECTIONS = [
@@ -564,6 +587,7 @@ function setupSettings(){
   });
   document.getElementById('printBtn').addEventListener('click', printContent);
   document.getElementById('blankPrintBtn').addEventListener('click', printBlank);
+  document.getElementById('mokurokuBtn').addEventListener('click', printMokuroku);
   document.getElementById('pvBackBtn').addEventListener('click', exitPrintView);
   document.getElementById('wipeBtn').addEventListener('click', wipeAll);
 }
@@ -676,6 +700,7 @@ function hidePvBar(){ document.getElementById('pvBar').style.display = 'none'; }
 function exitPrintView(){
   document.body.classList.remove('pv');
   document.body.classList.remove('blankMode');
+  document.body.classList.remove('mokurokuMode');
   hidePvBar();
 }
 function printContent(){
@@ -690,7 +715,52 @@ function printBlank(){
   showPvBar();
   try{ window.print(); }catch(e){}
 }
-window.addEventListener('afterprint', function(){ document.body.classList.remove('blankMode'); document.body.classList.remove('pv'); hidePvBar(); });
+window.addEventListener('afterprint', function(){ document.body.classList.remove('blankMode'); document.body.classList.remove('pv'); document.body.classList.remove('mokurokuMode'); hidePvBar(); });
+
+/* 財産目録 */
+var MOKU_MAP = [
+  { title:'不動産', fields:[['house_owner','名義'],['house_docs','権利証・契約書の保管場所'],['house_loan','ローンの状況']] },
+  { title:'車両', fields:[['car_list','車（車種・台数）'],['car_shaken','車検証の保管場所'],['car_insurance','任意保険']] },
+  { title:'預貯金', fields:[['bank','銀行口座']] },
+  { title:'保険', fields:[['insurance','加入している保険']] },
+  { title:'年金（参考）', fields:[['pension','年金']] },
+  { title:'負債', fields:[['loan','借入・ローン']] },
+  { title:'契約・手続き（参考）', fields:[['cards','クレジットカード'],['subs','定期的な支払い・サブスク']] }
+];
+function buildMokuroku(){
+  var has = false;
+  var today = new Date();
+  var dateStr = today.getFullYear() + '年' + (today.getMonth()+1) + '月' + today.getDate() + '日';
+  var name = String(data.fields['name'] || '').trim();
+  var html = '<div class="mkTitle">財産目録</div>';
+  html += '<div class="mkHead">作成日：' + dateStr + '<br>氏名：' + (name ? esc(name) : '＿＿＿＿＿＿＿＿＿＿＿＿') + '</div>';
+  for(var i=0;i<MOKU_MAP.length;i++){
+    var cat = MOKU_MAP[i];
+    var items = '';
+    for(var j=0;j<cat.fields.length;j++){
+      var fid = cat.fields[j][0], label = cat.fields[j][1];
+      var v = String(data.fields[fid] || '').trim();
+      if(!v) continue;
+      has = true;
+      items += '<div class="mkItem"><span class="mkLabel">' + label + '</span><div class="mkVal">' + esc(v) + '</div></div>';
+    }
+    if(items) html += '<div class="mkSec"><h3>' + cat.title + '</h3>' + items + '</div>';
+  }
+  html += '<div class="mkSec"><h3>その他（手書き記入欄）</h3><div class="mkLine"></div><div class="mkLine"></div><div class="mkLine"></div><div class="mkLine"></div></div>';
+  html += '<div class="mkNote">※ この目録を自筆証書遺言に添付する場合は、民法968条2項により、各ページへの署名・押印が必要です。<br>※ この目録は「もしもノート」の記入内容（お金・契約／家／車）から作成されました。内容が現在の状況と合っているか、印刷前にご確認ください。</div>';
+  html += '<div class="mkSign">署名：＿＿＿＿＿＿＿＿＿＿＿＿　㊞</div>';
+  document.getElementById('mokurokuForm').innerHTML = html;
+  return has;
+}
+function printMokuroku(){
+  if(!buildMokuroku()){
+    alert('財産目録にできる記入がまだありません。「お金・契約」「家」「車」の項目に記入してからお試しください。');
+    return;
+  }
+  document.body.classList.add('mokurokuMode');
+  showPvBar();
+  try{ window.print(); }catch(e){}
+}
 
 /* 起動時ロック */
 function setupLockScreen(){
@@ -711,7 +781,7 @@ buildSections();
 setupSettings();
 setupLockScreen();
 
-window.__moshimo = { getData:function(){ return data; }, exportJSON:exportJSON, hashPin:hashPin, SECTIONS:SECTIONS, markPrintEmpties:markPrintEmpties, buildBlankForm:buildBlankForm, printContent:printContent, printBlank:printBlank, exitPrintView:exitPrintView };
+window.__moshimo = { getData:function(){ return data; }, exportJSON:exportJSON, hashPin:hashPin, SECTIONS:SECTIONS, markPrintEmpties:markPrintEmpties, buildBlankForm:buildBlankForm, printContent:printContent, printBlank:printBlank, exitPrintView:exitPrintView, buildMokuroku:buildMokuroku, printMokuroku:printMokuroku };
 </script>
 </body>
 </html>
