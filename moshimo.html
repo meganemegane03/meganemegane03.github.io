@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>もしもノート｜もしもの時に家族が困らないための終活ノート</title>
+<meta name="description" content="もしもの時に家族が困らないための終活ノート。データはこのスマホの中にだけ保存され、サーバーには送られません。">
+<link rel="icon" type="image/png" sizes="192x192" href="moshimo-icon-192.png">
+<link rel="apple-touch-icon" href="moshimo-icon-512.png">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;background:#faf6ef;color:#33302a;line-height:1.6;padding:0 14px 48px}
+  .wrap{max-width:640px;margin:0 auto}
+  header{text-align:center;padding:26px 0 6px}
+  header .logo{font-size:44px}
+  h1{font-size:26px;letter-spacing:.04em;color:#2f5d4d}
+  header p{font-size:13px;color:#7a7264;margin-top:4px}
+  .notice{background:#eef6f1;border:1px solid #bcd8c8;border-radius:12px;padding:12px 14px;font-size:13px;margin:14px 0 6px;color:#2f5d4d}
+  .notice b{color:#24503f}
+  .progressBox{background:#fff;border:1px solid #e5ddcd;border-radius:12px;padding:12px 14px;margin:10px 0 16px}
+  .progressBox .lbl{font-size:13px;color:#7a7264;display:flex;justify-content:space-between}
+  .bar{height:10px;background:#efe9db;border-radius:6px;margin-top:8px;overflow:hidden}
+  .bar i{display:block;height:100%;background:#3a7d6b;border-radius:6px;transition:width .3s}
+  .sec{background:#fff;border:1px solid #e5ddcd;border-radius:14px;margin-bottom:12px;overflow:hidden}
+  .secHead{width:100%;display:flex;align-items:center;gap:10px;background:none;border:none;padding:15px 16px;font-size:16px;font-weight:700;color:#33302a;cursor:pointer;text-align:left}
+  .secHead .ic{font-size:21px}
+  .secHead .st{margin-left:auto;font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px;background:#f0ead9;color:#9a8f76;white-space:nowrap}
+  .secHead .st.done{background:#dcefe4;color:#2f7a56}
+  .secHead .arw{color:#b7ad97;font-size:13px}
+  .secBody{display:none;padding:2px 16px 16px}
+  .sec.open .secBody{display:block}
+  .fld{margin-bottom:12px}
+  .fld label{display:block;font-size:13px;font-weight:700;color:#5c5546;margin-bottom:5px}
+  .fld input[type=text],.fld input[type=tel],.fld textarea,.fld select{width:100%;border:1px solid #d8d0bd;border-radius:9px;padding:11px 12px;font-size:16px;background:#fffdf8;color:#33302a;font-family:inherit}
+  .fld textarea{resize:vertical;line-height:1.55}
+  .fld input:focus,.fld textarea:focus,.fld select:focus{outline:2px solid #3a7d6b33;border-color:#3a7d6b}
+  .photoBox{border:1.5px dashed #c9bfa5;border-radius:12px;padding:14px;text-align:center;background:#fffdf8}
+  .photoBox img{max-width:100%;border-radius:8px;margin-bottom:10px}
+  .photoBox .hint{font-size:12px;color:#9a8f76;margin-top:6px}
+  .btn{display:inline-block;border:none;border-radius:9px;padding:11px 18px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit}
+  .btnMain{background:#3a7d6b;color:#fff}
+  .btnSub{background:#f0ead9;color:#5c5546}
+  .btnDanger{background:#f6e3e0;color:#a03d33}
+  .btnBlock{width:100%;margin-top:6px}
+  .savedMsg{font-size:12px;color:#2f7a56;text-align:right;height:16px;margin-top:2px}
+  .lockBox{text-align:center;padding:10px 4px 4px}
+  .lockBox .big{font-size:30px;margin-bottom:6px}
+  .lockBox p{font-size:13px;color:#7a7264;margin-bottom:10px}
+  .lockBox input{width:150px;text-align:center;font-size:20px;letter-spacing:.4em;padding:10px;border:1px solid #d8d0bd;border-radius:9px;background:#fffdf8}
+  .errMsg{font-size:13px;color:#a03d33;min-height:18px;margin-top:6px}
+  .settings{background:#fff;border:1px solid #e5ddcd;border-radius:14px;padding:16px;margin-top:20px}
+  .settings h2{font-size:16px;margin-bottom:10px;color:#2f5d4d}
+  .settings h3{font-size:14px;margin:18px 0 6px;color:#5c5546}
+  .settings p{font-size:13px;color:#7a7264}
+  .settings .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .settings input[type=password]{border:1px solid #d8d0bd;border-radius:9px;padding:10px 12px;font-size:16px;background:#fffdf8;width:170px;letter-spacing:.3em}
+  .settings textarea{width:100%;border:1px solid #d8d0bd;border-radius:9px;padding:10px;font-size:12px;background:#fffdf8;margin-top:8px;font-family:monospace}
+  .checkRow{display:flex;align-items:center;gap:8px;font-size:14px;margin-top:8px}
+  .checkRow input{width:20px;height:20px}
+  footer{text-align:center;font-size:11px;color:#b0a78f;margin-top:26px}
+  #lockScreen{position:fixed;inset:0;background:#faf6ef;z-index:50;display:none;align-items:center;justify-content:center;padding:20px}
+  #lockScreen .card{background:#fff;border:1px solid #e5ddcd;border-radius:16px;padding:28px 22px;text-align:center;max-width:340px;width:100%}
+  #lockScreen input{width:160px;text-align:center;font-size:22px;letter-spacing:.4em;padding:11px;border:1px solid #d8d0bd;border-radius:9px;background:#fffdf8;margin:12px 0}
+  .printOnly{display:none}
+  @media print{
+    body{background:#fff;padding:0}
+    .noprint,#lockScreen{display:none!important}
+    .sec{border:none;border-bottom:1px solid #ccc;border-radius:0;page-break-inside:avoid}
+    .secBody{display:block!important}
+    .secHead .st,.secHead .arw{display:none}
+    .mirunaBody .screenOnly{display:none!important}
+    .printOnly{display:block;font-size:13px;color:#666}
+    .photoBox{border:none}
+    input,textarea,select{border:none!important;background:none!important;padding:2px 0!important}
+  }
+</style>
+</head>
+<body>
+<div id="lockScreen">
+  <div class="card">
+    <div style="font-size:36px">🔒</div>
+    <div style="font-weight:700;font-size:17px;margin-top:6px">もしもノート</div>
+    <p style="font-size:13px;color:#7a7264">PIN（4桁）を入力してください</p>
+    <input type="password" id="lockPin" inputmode="numeric" maxlength="4" autocomplete="off">
+    <button class="btn btnMain btnBlock" id="lockOpenBtn">開く</button>
+    <div class="errMsg" id="lockErr"></div>
+    <p style="font-size:11px;color:#b0a78f;margin-top:8px">PINを忘れた場合は、下のボタンで全データを消して作り直すしかありません。</p>
+    <button class="btn btnDanger" id="lockResetBtn" style="font-size:12px;padding:8px 12px">全データを消す</button>
+  </div>
+</div>
+
+<div class="wrap">
+  <header>
+    <div class="logo">📒</div>
+    <h1>もしもノート</h1>
+    <p>もしもの時に、家族が困らないための終活ノート</p>
+  </header>
+
+  <div class="notice">
+    🔒 このノートの内容は、<b>このスマホの中にだけ</b>保存されます。サーバーに送られることはありません。<br>
+    ⚠️ パスワードそのものは書かず、「どこに保管してあるか」だけを書いてください。
+  </div>
+
+  <div class="progressBox">
+    <div class="lbl"><span>記入の進み具合</span><span id="progText">0 / 11</span></div>
+    <div class="bar"><i id="progBar" style="width:0%"></i></div>
+  </div>
+
+  <div id="sections"></div>
+
+  <div class="settings noprint">
+    <h2>⚙️ 設定・バックアップ</h2>
+
+    <h3>🔑 PIN（4桁の数字）</h3>
+    <p id="pinState">PINは未設定です。設定すると「これは見るな！」の項目が守られます。</p>
+    <div class="row">
+      <input type="password" id="pinNew" inputmode="numeric" maxlength="4" placeholder="新しいPIN" autocomplete="off">
+      <input type="password" id="pinConf" inputmode="numeric" maxlength="4" placeholder="もう一度" autocomplete="off">
+      <button class="btn btnMain" id="pinSaveBtn">PINを設定する</button>
+    </div>
+    <div class="errMsg" id="pinMsg"></div>
+    <label class="checkRow"><input type="checkbox" id="appLockChk"> アプリを開く時にもPINを聞く</label>
+    <p style="margin-top:6px">※ これは「うっかり見られるのを防ぐ」ための簡易ロックです。本格的な暗号化ではないので、スマホ自体のロックと合わせて使ってください。</p>
+
+    <h3>💾 バックアップ</h3>
+    <p>スマホの買い替えや故障に備えて、ときどき保存しておいてください。バックアップには「これは見るな！」の中身と遺影の写真も含まれます。ファイルの扱いにはご注意ください。</p>
+    <div class="row">
+      <button class="btn btnMain" id="expFileBtn">ファイルで保存する</button>
+      <button class="btn btnSub" id="expTextBtn">テキストで表示する</button>
+    </div>
+    <textarea id="backupText" rows="4" placeholder="ここにバックアップのテキストが表示されます。読み込む時は、ここに貼り付けてから下の「読み込む」を押してください。" style="display:none"></textarea>
+    <div class="row">
+      <label class="btn btnSub" for="impFile">ファイルから読み込む</label>
+      <input type="file" id="impFile" accept=".json,application/json" style="display:none">
+      <button class="btn btnSub" id="impTextBtn">テキストから読み込む</button>
+    </div>
+    <div class="errMsg" id="backupMsg"></div>
+
+    <h3>🖨️ 印刷</h3>
+    <p>紙に印刷して残すこともできます（「これは見るな！」の項目は印刷されません）。</p>
+    <div class="row"><button class="btn btnSub" id="printBtn">印刷する</button></div>
+
+    <h3>🗑️ 全データ削除</h3>
+    <p>このスマホに保存されたノートの内容を、すべて消します。</p>
+    <div class="row"><button class="btn btnDanger" id="wipeBtn">全データを消す</button></div>
+  </div>
+
+  <footer>
+    <div>もしもノート <span id="ver"></span></div>
+    <div style="margin-top:4px">データはこの端末の中にのみ保存されます</div>
+  </footer>
+</div>
+
+<script>
+var APP_VERSION = '20261208-1';
+var LS_KEY = 'moshimo_note_v1';
+
+var SECTIONS = [
+  { id:'basic', icon:'👤', title:'わたしのこと', fields:[
+    { id:'name', label:'名前', type:'text' },
+    { id:'birth', label:'生年月日', type:'text', ph:'例：1975年1月1日' },
+    { id:'address', label:'住所', type:'textarea', rows:2 },
+    { id:'honseki', label:'本籍地', type:'text' },
+    { id:'phone', label:'連絡先（携帯電話）', type:'tel' },
+    { id:'mynumber_place', label:'マイナンバーカードの保管場所', type:'text', ph:'例：机の一番上の引き出し' },
+    { id:'hoken_place', label:'健康保険証の保管場所', type:'text' }
+  ]},
+  { id:'contacts', icon:'📞', title:'もしもの時の連絡先', fields:[
+    { id:'contacts_main', label:'知らせてほしい人', type:'textarea', rows:5, ph:'名前・関係・電話番号を書いてください\n例：長男 ○○（090-0000-0000）' },
+    { id:'contacts_note', label:'連絡についての希望・注意', type:'textarea', rows:2, ph:'例：○○さんには知らせなくてよい、など' }
+  ]},
+  { id:'medical', icon:'🏥', title:'医療・介護の希望', fields:[
+    { id:'hospital', label:'かかりつけ医（病院名・電話）', type:'text' },
+    { id:'disease', label:'持病', type:'textarea', rows:2 },
+    { id:'medicine', label:'飲んでいる薬', type:'textarea', rows:2 },
+    { id:'allergy', label:'アレルギー', type:'textarea', rows:2 },
+    { id:'enmei', label:'延命治療の希望', type:'select', options:['まだ決めていない','できるだけ延命してほしい','延命は望まない','家族に任せる'] },
+    { id:'organ', label:'臓器提供の意思', type:'select', options:['まだ決めていない','提供したい','提供しない','家族に任せる'] },
+    { id:'kaigo', label:'介護の希望メモ', type:'textarea', rows:3 }
+  ]},
+  { id:'funeral', icon:'🌸', title:'葬儀の希望', photo:true, fields:[
+    { id:'fun_form', label:'形式の希望', type:'select', options:['家族葬','一般葬','直葬（火葬のみ）','こだわらない・家族に任せる'] },
+    { id:'fun_religion', label:'宗教・宗派', type:'text' },
+    { id:'fun_chief', label:'喪主をお願いしたい人', type:'text' },
+    { id:'fun_company', label:'葬儀社（決まっていれば）', type:'text' },
+    { id:'fun_memo', label:'流してほしい曲・その他の希望', type:'textarea', rows:3 }
+  ]},
+  { id:'grave', icon:'🙏', title:'お墓・供養', fields:[
+    { id:'temple', label:'菩提寺（名前・連絡先）', type:'text' },
+    { id:'grave_place', label:'お墓の場所', type:'text' },
+    { id:'nokotsu', label:'納骨の希望', type:'text', ph:'例：お墓に納骨／一部を分骨して高野山へ' },
+    { id:'grave_memo', label:'法事などの希望メモ', type:'textarea', rows:2 }
+  ]},
+  { id:'money', icon:'💰', title:'お金・契約', fields:[
+    { id:'bank', label:'銀行口座', type:'textarea', rows:3, ph:'銀行名・支店名・口座番号の下4桁まで\n例：○○銀行 ○○支店 普通 下4桁 1234' },
+    { id:'insurance', label:'加入している保険', type:'textarea', rows:3, ph:'保険会社・種類・証券の保管場所' },
+    { id:'pension', label:'年金', type:'textarea', rows:2 },
+    { id:'cards', label:'クレジットカード', type:'textarea', rows:2, ph:'カード会社・枚数など（番号は書かない）' },
+    { id:'subs', label:'定期的な支払い・サブスク', type:'textarea', rows:2 },
+    { id:'loan', label:'借入・ローン', type:'textarea', rows:2 },
+    { id:'money_memo', label:'お金のメモ', type:'textarea', rows:2 }
+  ]},
+  { id:'digital', icon:'📱', title:'デジタルまわり', fields:[
+    { id:'phone_unlock', label:'スマホのロック解除方法の保管場所', type:'text', ph:'例：ログイン管理ノートに記載' },
+    { id:'mail_list', label:'メールアドレス', type:'textarea', rows:2 },
+    { id:'sns_list', label:'SNS・よく使うアカウント', type:'textarea', rows:3, ph:'サービス名とIDまで（パスワードは書かない）' },
+    { id:'cancel_list', label:'解約してほしいサービス', type:'textarea', rows:2 },
+    { id:'pass_place', label:'パスワードの保管場所', type:'text', ph:'例：紙のノート○ページ目／パスワード管理アプリ' },
+    { id:'digital_memo', label:'デジタルのメモ', type:'textarea', rows:2 }
+  ]},
+  { id:'storage', icon:'🔑', title:'大事なものの保管場所', fields:[
+    { id:'jitsuin', label:'実印', type:'text' },
+    { id:'ginkoin', label:'銀行印', type:'text' },
+    { id:'tsucho', label:'通帳', type:'text' },
+    { id:'kenri', label:'権利証・登記書類', type:'text' },
+    { id:'docs', label:'戸籍・保険証券などの書類', type:'text' },
+    { id:'valuables', label:'貴重品', type:'text' },
+    { id:'keys', label:'鍵（スペアキーなど）', type:'text' },
+    { id:'storage_memo', label:'保管場所のメモ', type:'textarea', rows:2 }
+  ]},
+  { id:'pet', icon:'🐱', title:'ペットのこと', fields:[
+    { id:'pet_names', label:'ペットの名前・種類', type:'textarea', rows:2 },
+    { id:'pet_person', label:'引き継ぎをお願いしたい人', type:'text' },
+    { id:'pet_vet', label:'かかりつけの獣医', type:'text' },
+    { id:'pet_food', label:'ごはん・薬', type:'textarea', rows:2 },
+    { id:'pet_note', label:'気をつけること', type:'textarea', rows:3 }
+  ]},
+  { id:'message', icon:'💌', title:'家族へのメッセージ', fields:[
+    { id:'message_main', label:'メッセージ', type:'textarea', rows:9, ph:'家族への思いや、伝えておきたいことを自由に書いてください' }
+  ]},
+  { id:'miruna', icon:'🔒', title:'これは見るな！', special:'miruna' }
+];
+
+var data = loadData();
+var mirunaOpen = false;
+
+function loadData(){
+  try{
+    var raw = localStorage.getItem(LS_KEY);
+    if(raw){ var d = JSON.parse(raw); if(d && d.fields) return d; }
+  }catch(e){}
+  return { fields:{}, photo:null, pinHash:null, appLock:false };
+}
+function saveData(){
+  try{ localStorage.setItem(LS_KEY, JSON.stringify(data)); }catch(e){}
+}
+function hashPin(pin){
+  var h1 = 0xdeadbeef, h2 = 0x41c6ce57, s = 'moshimo:' + pin;
+  for(var i=0;i<s.length;i++){ var c = s.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
+  h1 = Math.imul(h1 ^ (h1>>>16), 2246822507) ^ Math.imul(h2 ^ (h2>>>13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2>>>16), 2246822507) ^ Math.imul(h1 ^ (h1>>>13), 3266489909);
+  return (h2>>>0).toString(16) + (h1>>>0).toString(16);
+}
+function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+function sectionFilled(sec){
+  if(sec.special === 'miruna'){ return !!String(data.fields['miruna_text']||'').trim(); }
+  for(var i=0;i<sec.fields.length;i++){
+    if(String(data.fields[sec.fields[i].id]||'').trim()) return true;
+  }
+  if(sec.photo && data.photo) return true;
+  return false;
+}
+function renderProgress(){
+  var done = 0;
+  for(var i=0;i<SECTIONS.length;i++) if(sectionFilled(SECTIONS[i])) done++;
+  document.getElementById('progText').textContent = done + ' / ' + SECTIONS.length;
+  document.getElementById('progBar').style.width = Math.round(done / SECTIONS.length * 100) + '%';
+  for(var j=0;j<SECTIONS.length;j++){
+    var el = document.getElementById('st_' + SECTIONS[j].id);
+    if(el){
+      var f = sectionFilled(SECTIONS[j]);
+      el.textContent = f ? '記入済み' : 'まだ';
+      el.className = 'st' + (f ? ' done' : '');
+    }
+  }
+}
+
+function buildSections(){
+  var html = '';
+  for(var i=0;i<SECTIONS.length;i++){
+    var sec = SECTIONS[i];
+    html += '<div class="sec" id="sec_' + sec.id + '">';
+    html += '<button class="secHead" data-sec="' + sec.id + '"><span class="ic">' + sec.icon + '</span>' + sec.title +
+            '<span class="st" id="st_' + sec.id + '">まだ</span><span class="arw">▼</span></button>';
+    html += '<div class="secBody' + (sec.special==='miruna' ? ' mirunaBody' : '') + '">';
+    if(sec.special === 'miruna'){
+      html += '<div class="printOnly">この項目は非公開のため、印刷されません。</div>';
+      html += '<div class="screenOnly" id="mirunaBody"></div>';
+    } else {
+      for(var j=0;j<sec.fields.length;j++){
+        var f = sec.fields[j];
+        var v = data.fields[f.id] || '';
+        html += '<div class="fld"><label>' + f.label + '</label>';
+        if(f.type === 'textarea'){
+          html += '<textarea id="f_' + f.id + '" rows="' + (f.rows||3) + '" placeholder="' + esc(f.ph||'') + '">' + esc(v) + '</textarea>';
+        } else if(f.type === 'select'){
+          html += '<select id="f_' + f.id + '">';
+          for(var k=0;k<f.options.length;k++){
+            html += '<option value="' + esc(f.options[k]) + '"' + (v===f.options[k]?' selected':'') + '>' + esc(f.options[k]) + '</option>';
+          }
+          html += '</select>';
+        } else {
+          html += '<input type="' + f.type + '" id="f_' + f.id + '" value="' + esc(v) + '" placeholder="' + esc(f.ph||'') + '">';
+        }
+        html += '</div>';
+        if(sec.photo && f.id === 'fun_company'){
+          html += '<div class="fld"><label>遺影に使う写真（これを使ってください）</label><div class="photoBox" id="photoBox"></div></div>';
+        }
+      }
+      html += '<div class="savedMsg" id="saved_' + sec.id + '"></div>';
+    }
+    html += '</div></div>';
+  }
+  document.getElementById('sections').innerHTML = html;
+
+  var heads = document.querySelectorAll('.secHead');
+  for(var h=0;h<heads.length;h++){
+    heads[h].addEventListener('click', function(){
+      var secEl = document.getElementById('sec_' + this.getAttribute('data-sec'));
+      if(secEl) secEl.classList.toggle('open');
+    });
+  }
+  var inputs = document.querySelectorAll('#sections input, #sections textarea, #sections select');
+  for(var n=0;n<inputs.length;n++){
+    inputs[n].addEventListener('input', onFieldInput);
+    inputs[n].addEventListener('change', onFieldInput);
+  }
+  renderPhoto();
+  renderMiruna();
+  renderProgress();
+}
+
+function onFieldInput(){
+  var id = this.id.replace(/^f_/, '');
+  data.fields[id] = this.value;
+  saveData();
+  renderProgress();
+  var sec = findSectionByField(id);
+  if(sec){
+    var msg = document.getElementById('saved_' + sec.id);
+    if(msg){ msg.textContent = '保存しました ✓'; setTimeout(function(){ msg.textContent=''; }, 1500); }
+  }
+}
+function findSectionByField(fid){
+  for(var i=0;i<SECTIONS.length;i++){
+    var sec = SECTIONS[i];
+    if(sec.fields) for(var j=0;j<sec.fields.length;j++) if(sec.fields[j].id===fid) return sec;
+    if(sec.special==='miruna' && fid==='miruna_text') return sec;
+  }
+  return null;
+}
+
+/* 遺影写真 */
+function renderPhoto(){
+  var box = document.getElementById('photoBox');
+  if(!box) return;
+  if(data.photo){
+    box.innerHTML = '<img src="' + data.photo + '" alt="遺影に使う写真">' +
+      '<div><button class="btn btnSub" id="photoDelBtn">写真を消す</button></div>' +
+      '<div class="hint">家族へ：この写真を遺影に使ってください。長押しで保存できます。</div>';
+    document.getElementById('photoDelBtn').addEventListener('click', function(){
+      if(confirm('遺影の写真を消しますか？')){ data.photo = null; saveData(); renderPhoto(); renderProgress(); }
+    });
+  } else {
+    box.innerHTML = '<div style="font-size:30px">🖼️</div>' +
+      '<label class="btn btnMain" for="photoFile">写真を選ぶ</label>' +
+      '<input type="file" id="photoFile" accept="image/*" style="display:none">' +
+      '<div class="hint">葬儀の時に使ってほしい写真を、ここに登録しておけます。写真はこのスマホの中にだけ保存されます。</div>';
+    document.getElementById('photoFile').addEventListener('change', onPhotoFile);
+  }
+}
+function onPhotoFile(){
+  var file = this.files && this.files[0];
+  if(!file) return;
+  var reader = new FileReader();
+  reader.onload = function(){
+    var img = new Image();
+    img.onload = function(){
+      var max = 1200, w = img.width, h = img.height;
+      var scale = Math.min(1, max / Math.max(w, h));
+      var cw = Math.round(w * scale), ch = Math.round(h * scale);
+      var canvas = document.createElement('canvas');
+      canvas.width = cw; canvas.height = ch;
+      canvas.getContext('2d').drawImage(img, 0, 0, cw, ch);
+      data.photo = canvas.toDataURL('image/jpeg', 0.82);
+      saveData(); renderPhoto(); renderProgress();
+    };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+/* これは見るな */
+function renderMiruna(){
+  var box = document.getElementById('mirunaBody');
+  if(!box) return;
+  if(mirunaOpen){
+    box.innerHTML = '<div class="fld"><label>誰にも見せたくないこと（本音・処分してほしいもの・内緒のメモなど）</label>' +
+      '<textarea id="f_miruna_text" rows="7" placeholder="ここに書いた内容は、PINを入れるまで表示されません">' + esc(data.fields['miruna_text']||'') + '</textarea></div>' +
+      '<div class="savedMsg" id="saved_miruna"></div>' +
+      '<button class="btn btnSub btnBlock" id="mirunaCloseBtn">閉じる（隠す）</button>';
+    var ta = document.getElementById('f_miruna_text');
+    ta.addEventListener('input', onFieldInput);
+    ta.addEventListener('change', onFieldInput);
+    document.getElementById('mirunaCloseBtn').addEventListener('click', function(){ mirunaOpen = false; renderMiruna(); });
+  } else if(!data.pinHash){
+    box.innerHTML = '<div class="lockBox"><div class="big">🔒</div>' +
+      '<p>この項目を使うには、先に下の「設定・バックアップ」で<br>PIN（4桁）を設定してください。</p></div>';
+  } else {
+    box.innerHTML = '<div class="lockBox"><div class="big">🔒</div>' +
+      '<p>この項目は隠されています。開くにはPINを入力してください。</p>' +
+      '<input type="password" id="mirunaPin" inputmode="numeric" maxlength="4" autocomplete="off"><br>' +
+      '<button class="btn btnMain" id="mirunaOpenBtn" style="margin-top:10px">開く</button>' +
+      '<div class="errMsg" id="mirunaErr"></div></div>';
+    document.getElementById('mirunaOpenBtn').addEventListener('click', function(){
+      var pin = document.getElementById('mirunaPin').value;
+      if(hashPin(pin) === data.pinHash){ mirunaOpen = true; renderMiruna(); }
+      else { document.getElementById('mirunaErr').textContent = 'PINが違います'; }
+    });
+  }
+}
+
+/* 設定まわり */
+function renderPinState(){
+  var el = document.getElementById('pinState');
+  el.textContent = data.pinHash ? 'PINは設定済みです。変更する時は新しいPINを入力してください。' : 'PINは未設定です。設定すると「これは見るな！」の項目が守られます。';
+  document.getElementById('appLockChk').checked = !!data.appLock;
+}
+function setupSettings(){
+  document.getElementById('ver').textContent = 'ver ' + APP_VERSION;
+  renderPinState();
+  document.getElementById('pinSaveBtn').addEventListener('click', function(){
+    var a = document.getElementById('pinNew').value, b = document.getElementById('pinConf').value;
+    var msg = document.getElementById('pinMsg');
+    if(!/^\d{4}$/.test(a)){ msg.textContent = 'PINは4桁の数字で入力してください'; return; }
+    if(a !== b){ msg.textContent = '確認用のPINが一致しません'; return; }
+    data.pinHash = hashPin(a); saveData();
+    document.getElementById('pinNew').value = ''; document.getElementById('pinConf').value = '';
+    msg.style.color = '#2f7a56'; msg.textContent = 'PINを設定しました ✓';
+    renderPinState(); renderMiruna();
+  });
+  document.getElementById('appLockChk').addEventListener('change', function(){
+    if(this.checked && !data.pinHash){
+      alert('先にPINを設定してください');
+      this.checked = false; return;
+    }
+    data.appLock = this.checked; saveData();
+  });
+
+  document.getElementById('expFileBtn').addEventListener('click', function(){
+    var blob = new Blob([exportJSON()], { type:'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'moshimo-note-backup.json';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+  });
+  document.getElementById('expTextBtn').addEventListener('click', function(){
+    var ta = document.getElementById('backupText');
+    ta.style.display = 'block';
+    ta.value = exportJSON();
+    ta.select();
+  });
+  document.getElementById('impFile').addEventListener('change', function(){
+    var file = this.files && this.files[0];
+    if(!file) return;
+    var reader = new FileReader();
+    reader.onload = function(){ importJSON(String(reader.result)); };
+    reader.readAsText(file);
+  });
+  document.getElementById('impTextBtn').addEventListener('click', function(){
+    var ta = document.getElementById('backupText');
+    ta.style.display = 'block';
+    if(!ta.value.trim()){ document.getElementById('backupMsg').textContent = '先にバックアップのテキストを貼り付けてください'; return; }
+    importJSON(ta.value);
+  });
+  document.getElementById('printBtn').addEventListener('click', function(){ window.print(); });
+  document.getElementById('wipeBtn').addEventListener('click', wipeAll);
+}
+function exportJSON(){
+  return JSON.stringify({ app:'moshimo-note', version:APP_VERSION, exportedAt:new Date().toISOString(), data:data }, null, 2);
+}
+function importJSON(text){
+  var msg = document.getElementById('backupMsg');
+  try{
+    var obj = JSON.parse(text);
+    var d = obj && obj.data ? obj.data : obj;
+    if(!d || typeof d !== 'object' || !d.fields) throw new Error('bad format');
+    if(!confirm('今の内容を、読み込んだバックアップで上書きします。よろしいですか？')) return;
+    data = { fields:d.fields||{}, photo:d.photo||null, pinHash:d.pinHash||null, appLock:!!d.appLock };
+    saveData();
+    location.reload();
+  }catch(e){
+    msg.textContent = '読み込めませんでした。バックアップの内容を確認してください。';
+  }
+}
+function wipeAll(){
+  if(!confirm('このスマホに保存されたノートの内容を、すべて消します。本当によろしいですか？')) return;
+  if(!confirm('元に戻せません。もう一度確認します。本当に消しますか？')) return;
+  localStorage.removeItem(LS_KEY);
+  location.reload();
+}
+
+/* 起動時ロック */
+function setupLockScreen(){
+  var ls = document.getElementById('lockScreen');
+  if(!(data.appLock && data.pinHash)){ ls.style.display = 'none'; return; }
+  ls.style.display = 'flex';
+  document.getElementById('lockOpenBtn').addEventListener('click', tryUnlock);
+  document.getElementById('lockPin').addEventListener('keydown', function(e){ if(e.key === 'Enter') tryUnlock(); });
+  document.getElementById('lockResetBtn').addEventListener('click', wipeAll);
+  function tryUnlock(){
+    var pin = document.getElementById('lockPin').value;
+    if(hashPin(pin) === data.pinHash){ ls.style.display = 'none'; }
+    else { document.getElementById('lockErr').textContent = 'PINが違います'; }
+  }
+}
+
+buildSections();
+setupSettings();
+setupLockScreen();
+
+window.__moshimo = { getData:function(){ return data; }, exportJSON:exportJSON, hashPin:hashPin, SECTIONS:SECTIONS };
+</script>
+</body>
+</html>
