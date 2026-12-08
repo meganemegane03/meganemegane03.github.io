@@ -63,6 +63,10 @@
   #lockScreen input{width:160px;text-align:center;font-size:22px;letter-spacing:.4em;padding:11px;border:1px solid #d8d0bd;border-radius:9px;background:#fffdf8;margin:12px 0}
   .printOnly{display:none}
   @media print{
+    body.printing .fld.pEmpty{display:none}
+    body.printing .sec.pEmptySec{display:none}
+  }
+  @media print{
     body{background:#fff;padding:0}
     .noprint,#lockScreen{display:none!important}
     .sec{border:none;border-bottom:1px solid #ccc;border-radius:0;page-break-inside:avoid}
@@ -152,7 +156,7 @@
 </div>
 
 <script>
-var APP_VERSION = '20261208-2';
+var APP_VERSION = '20261208-3';
 var LS_KEY = 'moshimo_note_v1';
 
 var SECTIONS = [
@@ -508,7 +512,7 @@ function setupSettings(){
     if(!ta.value.trim()){ document.getElementById('backupMsg').textContent = '先にバックアップのテキストを貼り付けてください'; return; }
     importJSON(ta.value);
   });
-  document.getElementById('printBtn').addEventListener('click', function(){ window.print(); });
+  document.getElementById('printBtn').addEventListener('click', function(){ markPrintEmpties(); window.print(); });
   document.getElementById('wipeBtn').addEventListener('click', wipeAll);
 }
 function exportJSON(){
@@ -535,6 +539,48 @@ function wipeAll(){
   location.reload();
 }
 
+/* 印刷時：空欄の項目は出さない */
+function fieldIsEmpty(f, v){
+  v = String(v == null ? '' : v);
+  if(f.type === 'select'){
+    if(f.options && f.options[0] === 'まだ決めていない') return v === '' || v === f.options[0];
+    return v === '';
+  }
+  return v.trim() === '';
+}
+function markPrintEmpties(){
+  document.body.classList.add('printing');
+  for(var i=0;i<SECTIONS.length;i++){
+    var sec = SECTIONS[i];
+    var secEl = document.getElementById('sec_' + sec.id);
+    if(!secEl) continue;
+    var filled = false;
+    if(sec.special === 'miruna'){
+      filled = !!String(data.fields['miruna_text']||'').trim();
+    } else {
+      for(var j=0;j<sec.fields.length;j++){
+        var f = sec.fields[j];
+        var el = document.getElementById('f_' + f.id);
+        if(!el) continue;
+        var empty = fieldIsEmpty(f, el.value);
+        var wrap = el.closest ? el.closest('.fld') : null;
+        if(wrap) wrap.classList.toggle('pEmpty', empty);
+        if(!empty) filled = true;
+      }
+      if(sec.photo){
+        var box = document.getElementById('photoBox');
+        var pwrap = box && box.closest ? box.closest('.fld') : null;
+        if(pwrap) pwrap.classList.toggle('pEmpty', !data.photo);
+        if(data.photo) filled = true;
+      }
+    }
+    secEl.classList.toggle('pEmptySec', !filled);
+  }
+}
+function clearPrintEmpties(){ document.body.classList.remove('printing'); }
+window.addEventListener('beforeprint', markPrintEmpties);
+window.addEventListener('afterprint', clearPrintEmpties);
+
 /* 起動時ロック */
 function setupLockScreen(){
   var ls = document.getElementById('lockScreen');
@@ -554,7 +600,7 @@ buildSections();
 setupSettings();
 setupLockScreen();
 
-window.__moshimo = { getData:function(){ return data; }, exportJSON:exportJSON, hashPin:hashPin, SECTIONS:SECTIONS };
+window.__moshimo = { getData:function(){ return data; }, exportJSON:exportJSON, hashPin:hashPin, SECTIONS:SECTIONS, markPrintEmpties:markPrintEmpties };
 </script>
 </body>
 </html>
