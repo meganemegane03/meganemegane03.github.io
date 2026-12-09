@@ -4,8 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>てまりっち</title>
-<link rel="apple-touch-icon" href="tem-icon-192.png">
-<link rel="icon" type="image/png" href="tem-icon-512.png">
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   body { font-family:"Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif; background:#f3ead8; color:#4a3524; max-width:480px; margin:0 auto; min-height:100vh; }
@@ -15,6 +13,8 @@
   #room { position:relative; height:340px; background:#e8dcc3 center/cover no-repeat; overflow:hidden; }
   #scrollLabel { position:absolute; top:14px; right:16px; writing-mode:vertical-rl; background:rgba(250,246,235,.92); border:1px solid #c9b896; padding:10px 5px; font-size:17px; letter-spacing:4px; color:#5a4632; border-radius:2px; box-shadow:0 1px 3px rgba(0,0,0,.15); }
   #seasonChip { position:absolute; top:10px; left:10px; background:rgba(90,62,38,.75); color:#fdf6e3; font-size:12px; padding:4px 10px; border-radius:999px; }
+  #eventChip { position:absolute; top:40px; left:10px; background:rgba(163,59,59,.88); color:#fff6e0; font-size:12px; padding:4px 10px; border-radius:999px; display:none; }
+  .bigImg { width:100%; border-radius:12px; margin-top:8px; }
   #pet { position:absolute; bottom:6px; left:50%; transform:translateX(-50%); height:262px; filter:drop-shadow(0 4px 5px rgba(60,35,15,.25)); }
   #guest { position:absolute; bottom:6px; right:2%; height:172px; display:none; filter:drop-shadow(0 3px 4px rgba(60,35,15,.25)); }
   #bubble { position:absolute; top:44px; left:10px; max-width:62%; background:rgba(255,253,247,.96); border:1.5px solid #b98d5e; border-radius:14px; padding:8px 11px; font-size:13.5px; line-height:1.5; display:none; box-shadow:0 2px 6px rgba(0,0,0,.12); }
@@ -53,6 +53,7 @@
 <header><h1>🧵 てまりっち</h1><span class="ver" id="verLabel"></span></header>
 <div id="room">
   <div id="seasonChip"></div>
+  <div id="eventChip"></div>
   <div id="scrollLabel">待</div>
   <div id="bubble"></div>
   <img id="pet" alt="てまりさん">
@@ -77,12 +78,13 @@
   <button id="btnStatus">📊 様子</button>
   <button id="btnManual">❓ せつめい</button>
   <button id="btnSound">🔇 おと</button>
+  <button id="btnWeather">🌦 天気</button>
 </div>
 <div id="sheetWrap"><div id="sheet"></div></div>
 <div id="toast"></div>
 <script>
 "use strict";
-var APP_VERSION = "20261210-1";
+var APP_VERSION = "20261210-2";
 var SAVE_KEY = "temaritchi_v1";
 var SET_KEY = "temaritchi_settings";
 
@@ -91,8 +93,12 @@ var IMG = {
   komari:"tem-komari.webp", nemui:"tem-nemui.webp",
   spring:"tem-kimono-spring.webp", summer:"tem-kimono-summer.webp",
   autumn:"tem-kimono-autumn.webp", winter:"tem-kimono-winter.webp",
-  room:"tem-room.jpg"
+  room:"tem-room.jpg",
+  roomSpring:"tem-room-spring.jpg", roomSummer:"tem-room-summer.jpg",
+  roomAutumn:"tem-room-autumn.jpg", roomWinter:"tem-room-winter.jpg",
+  memorial:"tem-memorial.jpg", treasure:"tem-treasure.jpg"
 };
+function roomImg(){ var s = seasonNow(); return IMG["room" + s.charAt(0).toUpperCase() + s.slice(1)] || IMG.room; }
 var KIMONOS = [
   { id:"aka", name:"赤の花柄", desc:"いつもの着物" },
   { id:"spring", name:"桜の着物", desc:"春の柄" },
@@ -122,20 +128,63 @@ var GUESTS = {
   kokeshi:{ name:"こけしさん", img:"tem-guest-kokeshi.webp", lines:["まあ、てまりさん。お元気そうで何よりです","わたくし、ここに座っているだけで十分ですの","お茶の香りが、とても良いですわね"] },
   washi:{ name:"和紙さん", img:"tem-guest-washi.webp", lines:["……（紙が、かさりと鳴りました）","……（静かに、こちらを見ているようです）","……（風に、少しだけ揺れました）"] },
   mizuhiki:{ name:"水引さん", img:"tem-guest-mizuhiki.webp", lines:["結び目が、今日もきれいに決まりました","ご縁というのは、結ぶものではなく、結ばれるものですわ","お祝いの心で、参りました"] },
-  sensu:{ name:"扇子さん", img:"tem-guest-sensu.webp", lines:["ごめんなさ〜い！ お待たせしました♡","やっぱり急いでも、美しくありたいですもの〜！","ふぅ〜、間に合いましたわ（間に合っていません）"] }
+  sensu:{ name:"扇子さん", img:"tem-guest-sensu.webp", lines:["ごめんなさ〜い！ お待たせしました♡","やっぱり急いでも、美しくありたいですもの〜！","ふぅ〜、間に合いましたわ（間に合っていません）"] },
+  pome:{ name:"黒ポメちゃん", img:"tem-guest-pome.webp", lines:["（しっぽを、ぶんぶん振っています）","（てまりさんの周りを、うれしそうに回っています）","（手毬に鼻をくっつけて、くんくんしています）","わんっ！（元気いっぱいです）"] }
 };
 var LINES = {
-  idle:["待つ時間は、嫌いじゃありませんの","お茶の湯気が、ゆっくり立っていますね","今日も、良い日になりますように","糸の結び目を、数えていましたの","窓の外は、どんな空でしょうね"],
+  idle:["待つ時間は、嫌いじゃありませんの","お茶の湯気が、ゆっくり立っていますね","今日も、良い日になりますように","糸の結び目を、数えていましたの","窓の外は、どんな空でしょうね","障子の向こうで、風が鳴っていますね","手毬の模様は、見るたびに新しい発見がありますの","静かな部屋は、心が整いますわ","今日の糸は、よく撚れていますの","あなたの足音が聞こえると、嬉しくなりますの"],
   tea:["まあ、ありがとうございます","温かいお茶は、心まで温まりますの","一服、いただきますね"],
   snack:["まあ、お菓子まで……いただきます","甘いものは、待つ時間のお供ですわ","おいしゅうございます"],
   thread:["ありがとうございます。糸が、整いました","手入れをしていただくと、心が落ち着きますの","ほつれは、早めに直すのが一番ですわね"],
-  talk:["ええ、聞いていますわ","あなたの声は、落ち着きますの","……ふふ、そうですね","待つ時間も、誰かと一緒なら短いものです"],
-  wait:["一緒に、待ちましょう","風の音が、聞こえますね","急がなくて、いいのです"],
+  talk:["ええ、聞いていますわ","あなたの声は、落ち着きますの","……ふふ、そうですね","待つ時間も、誰かと一緒なら短いものです","もっと、聞かせてくださいな","その話、なんだか温かい気持ちになりますわ"],
+  wait:["一緒に、待ちましょう","風の音が、聞こえますね","急がなくて、いいのです","待つ時間も、贈り物ですわ","時計の針も、今日はゆっくりですこと"],
   hungry:["少し、お腹が空いてきましたわ","お茶かお菓子が、あると嬉しいですの"],
   hotsure:["糸が、少しほつれてきました……","手入れを、お願いできますか"],
   sleepy:["少し、眠くなってきましたわ","お昼寝の時間かしら……"],
   happy:["ふふ、今日は良い日ですわ","あなたが来てくれて、嬉しいですの","心が、ほどけるようです"]
 };
+var TEAS = {
+  spring:["桜茶","新茶","よもぎ茶"], summer:["冷やし抹茶","麦茶","しそ茶"],
+  autumn:["ほうじ茶","玄米茶","金木犀のお茶"], winter:["生姜茶","ゆず茶","甘酒"]
+};
+var SWEETS = {
+  spring:["桜餅","草餅","いちご大福"], summer:["水ようかん","わらび餅","冷やし白玉"],
+  autumn:["栗きんとん","月見団子","芋ようかん"], winter:["椿餅","干し柿の甘露煮","雪のような落雁"]
+};
+var EVENTS = [
+  { m:1, d:[1,2,3], name:"お正月", emoji:"🎍", sweet:"花びら餅", line:"あけましておめでとうございます。今年も、よろしくお願いいたしますね" },
+  { m:2, d:[3], name:"節分", emoji:"👹", sweet:"福豆の甘納豆", line:"鬼は外、福は内。……福が、たくさん来ますように" },
+  { m:3, d:[3], name:"ひな祭り", emoji:"🎎", sweet:"ひなあられ", line:"今日はひな祭り。お雛様も、嬉しそうですね" },
+  { m:5, d:[5], name:"端午の節句", emoji:"🎏", sweet:"柏餅", line:"鯉のぼりが、空を泳いでいますね" },
+  { m:7, d:[7], name:"七夕", emoji:"🎋", sweet:"星の形のゼリー", line:"今夜は七夕。短冊に、何を書きましょうか" },
+  { m:9, d:[15], name:"お月見", emoji:"🌕", sweet:"月見団子", line:"今夜はお月見。まんまるのお月様が、出るといいですね" },
+  { m:11, d:[15], name:"七五三", emoji:"👘", sweet:"千歳飴", line:"七五三ですね。着物が、よく映える日です" },
+  { m:12, d:[21], name:"冬至", emoji:"🍊", sweet:"かぼちゃの甘煮", line:"今日は冬至。温かくして、過ごしましょうね" },
+  { m:12, d:[31], name:"大晦日", emoji:"🔔", sweet:"年越しのお菓子", line:"今年も、ありがとうございました。良いお年を" }
+];
+function todayEvent(){
+  var n = new Date();
+  for (var i=0;i<EVENTS.length;i++){ var e = EVENTS[i]; if (e.m === n.getMonth()+1 && e.d.indexOf(n.getDate()) >= 0) return e; }
+  return null;
+}
+var ACCESSORIES = [
+  { id:"sakura", name:"桜のかんざし", how:"春に、お客さんと会うと" },
+  { id:"furin", name:"風鈴の帯留め", how:"夏に「待つ」を5回すると" },
+  { id:"momiji", name:"紅葉のかんざし", how:"秋に、お茶を10回出すと" },
+  { id:"yuki", name:"雪うさぎの帯留め", how:"冬に、糸の手入れを5回すると" },
+  { id:"tsuru", name:"鶴の帯留め", how:"お客さん全員と会うと" },
+  { id:"temari", name:"手毬の根付", how:"絆が「心の友」に深まると" },
+  { id:"ougi", name:"金の扇子", how:"扇子さんと3回会うと" },
+  { id:"tsuki", name:"月の帯留め", how:"お月見の日に、お世話すると" }
+];
+var WX_LINES = {
+  "晴れ":["今日は良いお天気ですね。障子が明るいですわ","青空が見えますね。心まで晴れるようです"],
+  "くもり":["曇り空の日は、部屋が静かに感じますね","雲の流れを、ぼんやり眺めていましたの"],
+  "雨":["雨の音が、聞こえますね。静かで、好きですの","雨の日は、糸がしっとり落ち着きますわ"],
+  "雪":["雪が降っていますね。音のない世界ですこと","雪見障子から、白い庭が見えますね"]
+};
+function dayIndex(){ var n = new Date(); return Math.floor(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()) / 86400000); }
+function pickDaily(list, salt){ return list[(dayIndex() + (salt || 0)) % list.length]; }
 function $(id){ return document.getElementById(id); }
 function clamp(v){ return Math.max(0, Math.min(100, Math.round(v))); }
 function pick(a){ return a[Math.floor(Math.random()*a.length)]; }
@@ -146,7 +195,9 @@ function freshState(){
     mood:70, belly:70, thread:90, bond:0, kimono:"aka",
     kimonoGot:{ aka:true, spring:false, summer:false, autumn:false, winter:false },
     guestsMet:{}, diary:[], days:0, firstDay:todayStr(), lastDay:"", lastTick:Date.now(),
-    sleeping:false, napUntil:0, visitor:null, visitorUntil:0, careToday:0, careDay:"", omikujiDay:""
+    sleeping:false, napUntil:0, visitor:null, visitorUntil:0, careToday:0, careDay:"", omikujiDay:"",
+    counts:{ tea:0, snack:0, thread:0, talk:0, wait:0 }, accessories:{}, mankai:false, treasure:false, memorial:false,
+    pendingSensu:0, eventDay:""
   };
 }
 var S;
@@ -195,6 +246,9 @@ function tick(){
   }
   if (S.sleeping && now > S.napUntil) { S.sleeping = false; S.mood = clamp(S.mood + 12); say("よく眠れました。ありがとうございます"); }
   if (S.visitor && now > S.visitorUntil) { S.visitor = null; }
+  if (S.pendingSensu && now >= S.pendingSensu && !S.visitor) { S.pendingSensu = 0; arriveGuest("sensu"); }
+  var ev = todayEvent();
+  if (ev && S.eventDay !== todayStr()) { S.eventDay = todayStr(); pushDiary(ev.emoji + " 今日は" + ev.name + "です"); }
   seasonKimonoUnlock();
   save();
 }
@@ -229,8 +283,11 @@ function toast(text){
 function render(){
   tick();
   var sea = SEASONS[seasonNow()];
-  $("room").style.backgroundImage = "url('" + IMG.room + "')";
+  $("room").style.backgroundImage = "url('" + roomImg() + "')";
   $("seasonChip").textContent = sea.name + "・" + sea.flower + "の季節";
+  var evR = todayEvent();
+  $("eventChip").style.display = evR ? "block" : "none";
+  if (evR) $("eventChip").textContent = evR.emoji + " 今日は" + evR.name;
   $("scrollLabel").textContent = bondLevel() >= 4 ? "心" : sea.scroll;
   $("pet").src = currentImg();
   var g = S.visitor ? GUESTS[S.visitor] : null;
@@ -245,9 +302,11 @@ function render(){
     "<span class='chip'>😊 きぶん " + S.mood + "</span>" +
     "<span class='chip'>🍵 おなか " + S.belly + "</span>" +
     "<span class='chip'>🧵 糸の調子 " + S.thread + "</span>" +
-    "<span class='chip'>📅 " + (S.days+1) + "日目</span>";
+    "<span class='chip'>📅 " + (S.days+1) + "日目</span>" +
+    (settings.weatherOn && settings.wx && settings.wx.date === todayStr() ? "<span class='chip'>🌦 天気：" + settings.wx.cond + "</span>" : "");
   $("bondLine").textContent = "💗 絆 Lv." + (bondLevel()+1) + "「" + BOND_LEVELS[bondLevel()].title + "」（絆 " + S.bond + "）";
   $("btnSound").textContent = settings.sound ? "🔊 おと" : "🔇 おと";
+  $("btnWeather").textContent = settings.weatherOn ? "🌦 天気ON" : "🌦 天気";
 }
 function addBond(n, silent){
   var before = bondLevel();
@@ -258,9 +317,51 @@ function addBond(n, silent){
     toast("💗 絆が深まったよ：「" + BOND_LEVELS[after].title + "」");
     sfxLevel();
     seasonKimonoUnlock();
+    if (after >= 3) awardAcc("temari");
+    if (after >= BOND_LEVELS.length-1) mankaiGrant(false);
   }
 }
 function care(n){ S.careToday += (n||1); }
+function awardAcc(id){
+  if (S.accessories[id]) return;
+  S.accessories[id] = true;
+  var a = null;
+  for (var i=0;i<ACCESSORIES.length;i++) if (ACCESSORIES[i].id === id) a = ACCESSORIES[i];
+  if (a) { pushDiary("小物をいただきました：「" + a.name + "」"); toast("🎀 小物が増えたよ：「" + a.name + "」"); }
+}
+function checkAccessories(){
+  var sea = seasonNow();
+  if (sea === "summer" && S.counts.wait >= 5) awardAcc("furin");
+  if (sea === "autumn" && S.counts.tea >= 10) awardAcc("momiji");
+  if (sea === "winter" && S.counts.thread >= 5) awardAcc("yuki");
+  var ev = todayEvent();
+  if (ev && ev.name === "お月見") awardAcc("tsuki");
+}
+var MANKAI_PAGES = [
+  "……あの、聞いてくださいますか。わたくし、ずっと、待っていましたの。",
+  "誰を待っていたのか、自分でも、よく分からなかったのです。でも、違いました。待っていたのは、決まった「誰か」では、なかったのです。",
+  "何度でも会いに来てくれる人。お茶を淹れて、糸を整えて、ただ一緒に待ってくれる人。……わたくしは、あなたを待っていたのです。",
+  "あなたが来てくれた日から、待つ時間は寂しいものではなくなりましたの。これは、わたくしの手作りの手毬です。どうか、受け取ってくださいな。"
+];
+function mankaiGrant(showNow){
+  if (S.mankai) return;
+  S.mankai = true; S.treasure = true; S.memorial = true;
+  pushDiary("🌸 満開の日。てまりさんから、手作りの手毬をいただきました");
+  save();
+  if (showNow) showMankai(); else setTimeout(showMankai, 900);
+}
+function showMankai(){
+  var page = 0;
+  function draw(){
+    var last = page === MANKAI_PAGES.length-1;
+    var html = "<h2>🌸 満開の日</h2><p style='font-size:14.5px;line-height:1.9;padding:4px 2px;'>" + MANKAI_PAGES[page] + "</p>";
+    if (last) html += "<img class='bigImg' src='" + IMG.treasure + "' alt='手作りの手毬'><p style='font-size:13px;text-align:center;color:#96754d;margin-top:6px;'>宝物「手作りの手毬」を受け取りました。<br>みんなで撮った記念の絵も、ずかんに飾られます。</p>";
+    html += "<button class='linkBtn' id='mankaiNext'>" + (last ? "ありがとう" : "つぎへ") + "</button>";
+    openSheet(html);
+    $("mankaiNext").addEventListener("click", function(){ if (last) closeSheet(); else { page++; draw(); } });
+  }
+  draw();
+}
 var guestLine = "";
 var guestBubbleTimer = 0;
 function guestSay(text){
@@ -270,11 +371,7 @@ function guestSay(text){
   clearTimeout(guestBubbleTimer);
   guestBubbleTimer = setTimeout(function(){ b.style.display = "none"; }, 6000);
 }
-function maybeVisitor(force){
-  if (S.visitor) return;
-  if (!force && Math.random() > 0.35) return;
-  var keys = Object.keys(GUESTS);
-  var id = pick(keys);
+function arriveGuest(id){
   S.visitor = id;
   S.visitorUntil = Date.now() + 10 * 60 * 1000;
   var first = !S.guestsMet[id];
@@ -282,6 +379,28 @@ function maybeVisitor(force){
   if (first) pushDiary(GUESTS[id].name + "が、初めて訪ねてきました");
   guestSay(pick(GUESTS[id].lines));
   sfxChime();
+  if (seasonNow() === "spring") awardAcc("sakura");
+  if (id === "sensu" && S.guestsMet.sensu >= 3) awardAcc("ougi");
+  var all = true, ks = Object.keys(GUESTS);
+  for (var i=0;i<ks.length;i++) if (!S.guestsMet[ks[i]]) all = false;
+  if (all) awardAcc("tsuru");
+  if (id === "pome") {
+    S.mood = clamp(S.mood + 8);
+    say("まあ、黒ポメちゃん。今日も元気いっぱいですね");
+  }
+}
+function maybeVisitor(force){
+  if (S.visitor || S.pendingSensu) return;
+  if (!force && Math.random() > 0.35) return;
+  var keys = Object.keys(GUESTS).concat(["pome"]);
+  var id = pick(keys);
+  if (id === "sensu" && !force) {
+    S.pendingSensu = Date.now() + 150000;
+    toast("……どこからか、扇の香りがします");
+    save();
+    return;
+  }
+  arriveGuest(id);
 }
 $("guest").addEventListener("click", function(){
   if (S.visitor) guestSay(guestLine || pick(GUESTS[S.visitor].lines));
@@ -289,28 +408,40 @@ $("guest").addEventListener("click", function(){
 function idleLine(){
   if (S.thread < 30) return pick(LINES.hotsure);
   if (S.belly < 25) return pick(LINES.hungry);
+  var ev = todayEvent();
+  if (ev && Math.random() < 0.4) return ev.line;
+  if (settings.weatherOn && settings.wx && settings.wx.date === todayStr() && WX_LINES[settings.wx.cond] && Math.random() < 0.3) return pick(WX_LINES[settings.wx.cond]);
   if (S.mood >= 80) return pick(LINES.happy);
   return pick(LINES.idle);
 }
 $("btnTea").addEventListener("click", function(){
   S.belly = clamp(S.belly + 15); S.mood = clamp(S.mood + 8); addBond(1); care(1);
-  say(pick(LINES.tea)); sfxPluck(); render(); save();
+  S.counts.tea++; checkAccessories();
+  say(pick(LINES.tea)); toast("🍵 今日のお茶は「" + pickDaily(TEAS[seasonNow()], S.counts.tea) + "」です");
+  sfxPluck(); render(); save();
 });
 $("btnSnack").addEventListener("click", function(){
   S.belly = clamp(S.belly + 8); S.mood = clamp(S.mood + 15); addBond(1); care(1);
-  say(pick(LINES.snack)); sfxPluck(); render(); save();
+  S.counts.snack++; checkAccessories();
+  var ev = todayEvent();
+  var sweet = ev ? ev.sweet : pickDaily(SWEETS[seasonNow()], S.counts.snack);
+  say(pick(LINES.snack)); toast("🍡 今日のお菓子は「" + sweet + "」です");
+  sfxPluck(); render(); save();
 });
 $("btnThread").addEventListener("click", function(){
   S.thread = clamp(S.thread + 30); S.mood = clamp(S.mood + 5); addBond(2); care(1);
+  S.counts.thread++; checkAccessories();
   say(pick(LINES.thread)); sfxPluck(); render(); save();
 });
 $("btnTalk").addEventListener("click", function(){
   S.mood = clamp(S.mood + 5); addBond(1); care(1);
+  S.counts.talk++; checkAccessories();
   say(pick(LINES.talk)); sfxPluck(); render(); save();
 });
 $("btnWait").addEventListener("click", function(){
   S.lastTick = Date.now() - 2 * 3600000;
   tick();
+  S.counts.wait++; checkAccessories();
   say(pick(LINES.wait));
   maybeVisitor(false);
   render(); save();
@@ -352,7 +483,15 @@ $("btnZukan").addEventListener("click", function(){
     var id = keys[i], g = GUESTS[id], met = S.guestsMet[id] || 0;
     html += "<div class='zukanCell" + (met ? "" : " locked") + "'><img src='" + g.img + "' alt=''><br>" + (met ? g.name : "？？？") + (met ? "<br><small>" + met + "回 会いました</small>" : "") + "</div>";
   }
-  html += "</div><h2 style='margin-top:18px;'>👘 着物の柄</h2><div class='zukanGrid'>";
+  html += "</div><h2 style='margin-top:18px;'>🎀 小物コレクション</h2><div class='zukanGrid'>";
+  for (var a=0;a<ACCESSORIES.length;a++){
+    var ac = ACCESSORIES[a], gotA = !!S.accessories[ac.id];
+    html += "<div class='zukanCell" + (gotA ? "" : " locked") + "'><div style='font-size:30px;padding:10px 0;'>" + (gotA ? "🎀" : "？") + "</div>" + (gotA ? ac.name : "？？？") + "<br><small>" + ac.how + "もらえます</small></div>";
+  }
+  html += "</div>";
+  if (S.treasure) html += "<h2 style='margin-top:18px;'>🌸 宝物</h2><img class='bigImg' src='" + IMG.treasure + "' alt='手作りの手毬'><p style='font-size:13px;text-align:center;color:#96754d;margin-top:6px;'>てまりさん手作りの手毬（満開の日にいただきました）</p>";
+  if (S.memorial) html += "<h2 style='margin-top:18px;'>📷 記念の絵</h2><img class='bigImg' src='" + IMG.memorial + "' alt='記念の絵'><p style='font-size:13px;text-align:center;color:#96754d;margin-top:6px;'>満開の日、みんなで撮った記念の絵</p>";
+  html += "<h2 style='margin-top:18px;'>👘 着物の柄</h2><div class='zukanGrid'>";
   var faceImgs = { aka:IMG.normal, spring:IMG.spring, summer:IMG.summer, autumn:IMG.autumn, winter:IMG.winter };
   for (var j=0;j<KIMONOS.length;j++){
     var k = KIMONOS[j], got2 = !!S.kimonoGot[k.id];
@@ -380,6 +519,8 @@ $("btnStatus").addEventListener("click", function(){
     "<div class='statRow'><span>今日のお世話</span><b>" + S.careToday + "回</b></div>" +
     "<div class='statRow'><span>会ったお客さん</span><b>" + met + " / " + Object.keys(GUESTS).length + "人</b></div>" +
     "<div class='statRow'><span>着ている着物</span><b>" + (KIMONOS.filter(function(k){ return k.id===S.kimono; })[0] || {}).name + "</b></div>" +
+    (todayEvent() ? "<div class='statRow'><span>今日の行事</span><b>" + todayEvent().emoji + " " + todayEvent().name + "</b></div>" : "") +
+    "<div class='statRow'><span>🎀 小物</span><b>" + Object.keys(S.accessories).length + " / " + ACCESSORIES.length + " 個</b></div>" +
     "<div class='statRow'><span>🔮 おみくじ連動</span><b>" + omikujiStatus() + "</b></div>" +
     "<button class='linkBtn' onclick='goOmikuji()'>🔮 めがね神社のおみくじを引く</button>");
 });
@@ -390,9 +531,45 @@ $("btnManual").addEventListener("click", function(){
     "<p>「🎐 待つ」を押すと、時間が少し進みます。お客さんが訪ねてくることもあります。扇子さんは、いつも遅れてきます。</p>" +
     "<p>糸の調子が悪くなると、てまりさんが困った顔になります。「🧵 糸の手入れ」で直してあげてください。倒れたりはしませんので、ゆっくりで大丈夫です。</p>" +
     "<p>記録はこの端末の中だけに保存されます。</p>" +
+    "<p>お茶とお菓子は、季節や日によって中身が変わります。和の行事の日には、特別なお菓子と挨拶があります。</p>" +
+    "<p>お世話を続けると、てまりさんから小物（かんざしや帯留め）をいただけることがあります。ずかんで集められます。</p>" +
+    "<p>黒ポメちゃんが遊びに来ることもあります。扇子さんは、気配がしてから少し遅れて到着します。</p>" +
+    "<p>「🌦 天気」をONにすると、今いる場所の天気で部屋の会話が少し変わります（天気は1日1回だけ取得します）。</p>" +
+    "<p>絆が一番深まると、特別な日が訪れます。</p>" +
     "<p>🔮 めがね神社のおみくじと連動しています。その日の最初のおみくじの結果が、こちらにも福として届きます（絆が深まります）。</p>" +
     "<p>※キャラクター「てまりさん」は、原作者さまの作品です。許可をいただいて公開しています。</p>" +
     "</div>");
+});
+
+/* ---------- 天気連動 ---------- */
+function wxFetch(){
+  if (!settings.weatherOn) return;
+  if (typeof fetch === "undefined") return;
+  if (settings.wx && settings.wx.date === todayStr()) return;
+  function go(lat, lon){
+    fetch("https://api.open-meteo.com/v1/forecast?latitude=" + lat + "&longitude=" + lon + "&current=weather_code").then(function(r){ return r.json(); }).then(function(j){
+      var c = j.current.weather_code, cond;
+      if (c === 0) cond = "晴れ";
+      else if (c <= 3) cond = "くもり";
+      else if ((c >= 71 && c <= 77) || c === 85 || c === 86) cond = "雪";
+      else cond = "雨";
+      settings.wx = { date: todayStr(), cond: cond };
+      saveSettings(); render();
+    }).catch(function(){});
+  }
+  if (settings.lat) { go(settings.lat, settings.lon); return; }
+  if (navigator.geolocation) navigator.geolocation.getCurrentPosition(function(p){
+    settings.lat = Math.round(p.coords.latitude * 100) / 100;
+    settings.lon = Math.round(p.coords.longitude * 100) / 100;
+    saveSettings(); go(settings.lat, settings.lon);
+  }, function(){});
+}
+$("btnWeather").addEventListener("click", function(){
+  settings.weatherOn = !settings.weatherOn;
+  saveSettings();
+  if (settings.weatherOn) { wxFetch(); toast("🌦 天気連動をONにしました"); }
+  else toast("🌦 天気連動をOFFにしました");
+  render();
 });
 
 /* ---------- おみくじ連動 ---------- */
@@ -476,6 +653,8 @@ if (!localStorage.getItem(SAVE_KEY)) {
 }
 render();
 claimOmikuji();
+if (bondLevel() >= BOND_LEVELS.length-1 && !S.mankai) mankaiGrant(true);
+wxFetch();
 if (Math.random() < 0.4) maybeVisitor(false);
 render();
 say(idleLine());
