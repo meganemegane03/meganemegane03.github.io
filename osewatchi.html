@@ -175,26 +175,26 @@
 "use strict";
 var KEY = "osewatchi_v1";
 var PHOTO_KEY = "osewatchi_photo_v1";
-var APP_VERSION = "20251209-1";
+var APP_VERSION = "20251209-2";
 var IMG = {
   egg: "ose-egg.webp",
   baby: { normal:"ose-baby.webp", play:"ose-baby-play.webp", calm:"ose-baby-calm.webp" },
-  child: { normal:"ose-child.webp", genki:"ose-child-genki.webp", oshare:"ose-child-oshare.webp", gutara:"ose-child-gutara.webp" },
-  adult: { normal:"ose-adult.webp", genki:"ose-adult-genki.webp", oshare:"ose-adult-oshare.webp", gutara:"ose-adult-gutara.webp" },
-  final: { normal:"ose-final.webp", genki:"ose-final-genki.webp", oshare:"ose-final-oshare.webp", gutara:"ose-final-gutara.webp", macho:"ose-final-macho.webp" }
+  child: { normal:"ose-child.webp", genki:"ose-child-genki.webp", oshare:"ose-child-oshare.webp", gutara:"ose-child-gutara.webp", kuishinbo:"ose-child-kuishinbo.webp" },
+  adult: { normal:"ose-adult.webp", genki:"ose-adult-genki.webp", oshare:"ose-adult-oshare.webp", gutara:"ose-adult-gutara.webp", kuishinbo:"ose-adult-kuishinbo.webp" },
+  final: { normal:"ose-final.webp", genki:"ose-final-genki.webp", oshare:"ose-final-oshare.webp", gutara:"ose-final-gutara.webp", macho:"ose-final-macho.webp", kuishinbo:"ose-final-kuishinbo.webp" }
 };
 var BABY_TYPES = { normal:{ name:"ふつう", fav:"プリン" }, play:{ name:"あそび好き", fav:"アイス" }, calm:{ name:"おっとり", fav:"ホットケーキ" } };
 /* 画像ごとの表示倍率（余白の差を吸収して、成長するほど大きく見えるように調整） */
 var PET_SCALE = {
   "ose-egg.webp":0.70,
   "ose-baby.webp":0.83, "ose-baby-play.webp":0.60, "ose-baby-calm.webp":0.60,
-  "ose-child.webp":1.09, "ose-child-genki.webp":1.00, "ose-child-oshare.webp":0.96, "ose-child-gutara.webp":1.03,
-  "ose-adult.webp":1.15, "ose-adult-genki.webp":1.07, "ose-adult-oshare.webp":1.10, "ose-adult-gutara.webp":1.14,
-  "ose-final.webp":1.13, "ose-final-genki.webp":0.90, "ose-final-oshare.webp":0.90, "ose-final-gutara.webp":0.90, "ose-final-macho.webp":0.90
+  "ose-child.webp":1.09, "ose-child-genki.webp":1.00, "ose-child-oshare.webp":0.96, "ose-child-gutara.webp":1.03, "ose-child-kuishinbo.webp":0.91,
+  "ose-adult.webp":1.15, "ose-adult-genki.webp":1.07, "ose-adult-oshare.webp":1.10, "ose-adult-gutara.webp":1.14, "ose-adult-kuishinbo.webp":1.10,
+  "ose-final.webp":1.13, "ose-final-genki.webp":0.90, "ose-final-oshare.webp":0.90, "ose-final-gutara.webp":0.90, "ose-final-macho.webp":0.90, "ose-final-kuishinbo.webp":0.90
 };
 var EVO_TH = { 1:50, 2:160, 3:240 };
 var STAGE_NAMES = ["たまご","赤ちゃん","こども","おとな","最終形態"];
-var VARIANT_NAMES = { normal:"ふつう", genki:"元気", oshare:"おしゃれ", gutara:"ぐーたら", macho:"マッチョ" };
+var VARIANT_NAMES = { normal:"ふつう", genki:"元気", oshare:"おしゃれ", gutara:"ぐーたら", macho:"マッチョ", kuishinbo:"くいしんぼう" };
 
 var API_BASE = "https://megantchi-api.vercel.app";
 function escHtml(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]; }); }
@@ -481,11 +481,11 @@ function freshState(zukan, generation){
   return {
     name:"", stage:0, variant:"normal", babyType:"normal", pendingEvo:false,
     hunger:80, mood:80, discipline:30, weight:0.3,
-    growth:0, tendPlay:0, tendCare:0, tendNeglect:0,
+    growth:0, tendPlay:0, tendCare:0, tendNeglect:0, tendFood:0,
     poop:0, sick:false, sleeping:false, napUntil:0,
     bornAt:Date.now(), stageAt:Date.now(), lastTick:Date.now(),
     wagamama:false, wagamamaAt:0, hatchTaps:0,
-    generation:generation||1, zukan:zukan||{ normal:false, genki:false, oshare:false, gutara:false, finals:{ normal:false, genki:false, oshare:false, gutara:false, macho:false }, babies:{ normal:false, play:false, calm:false } },
+    generation:generation||1, zukan:zukan||{ normal:false, genki:false, oshare:false, gutara:false, kuishinbo:false, finals:{ normal:false, genki:false, oshare:false, gutara:false, macho:false, kuishinbo:false }, babies:{ normal:false, play:false, calm:false }, children:{ normal:false, genki:false, oshare:false, gutara:false, kuishinbo:false } },
     totalCare:0, color:false, fridge:false, diary:[], points:0,
     wxOn:false, wxLat:null, wxLon:null, wxAt:0, wxKind:"", wxMax:null, wxDay:"", heatDay:"",
     streak:0, streakLast:"", rebelSeen:false, panda:false, pandaWhy:"", evtFlags:{}, rareMet:0, animalZukan:{ panda:false, cat:false, bird:false, boss:false }, visitor:null, visitorRollAt:0, items:{},
@@ -528,11 +528,16 @@ if (S.trainLast===undefined) S.trainLast="";
 if (S.trainDaysLife===undefined) S.trainDaysLife=0;
 if (S.trainRepsLife===undefined) S.trainRepsLife=0;
 if (S.fortuneDay===undefined) S.fortuneDay="";
+if (S.tendFood===undefined) S.tendFood=0;
 if (S.zukan){
-  if (!S.zukan.finals) S.zukan.finals = { normal:!!S.zukan.final, genki:false, oshare:false, gutara:false, macho:false };
+  if (!S.zukan.finals) S.zukan.finals = { normal:!!S.zukan.final, genki:false, oshare:false, gutara:false, macho:false, kuishinbo:false };
   if (S.zukan.finals.macho===undefined) S.zukan.finals.macho=false;
+  if (S.zukan.finals.kuishinbo===undefined) S.zukan.finals.kuishinbo=false;
+  if (S.zukan.kuishinbo===undefined) S.zukan.kuishinbo=false;
   if (!S.zukan.babies) S.zukan.babies = { normal:false, play:false, calm:false };
+  if (!S.zukan.children) S.zukan.children = { normal:false, genki:false, oshare:false, gutara:false, kuishinbo:false };
   if (S.stage>=1) S.zukan.babies[S.babyType||"normal"]=true;
+  if (S.stage>=2) S.zukan.children[S.variant]=true;
   if (S.stage>=3) S.zukan[S.variant]=true;
   if (S.stage>=4 && !S.finalKind) S.finalKind = S.variant;
   if (S.stage>=4) S.zukan.finals[S.finalKind || S.variant]=true;
@@ -730,6 +735,7 @@ var LINES = {
   finalOshare: ["今日の衣装、キマってるやろ？","ステージのライト、眩しいわぁ","ファンのみんな、ありがとうやで","キラキラは正義やな","アンコール、もう一曲いく？"],
   finalGutara: ["動かんのが仕事やねん","王冠重い…でも外さへん","寝るのも実力のうちやで","誰かプリン持ってきて〜","ぐーたらこそ至高やな"],
   finalMacho: ["筋肉は裏切らへん！","見よ、この上腕二頭筋！","プロテイン、持ってこい","あたし、最強やろ？","筋トレは毎日が本番や","お前も一緒に鍛えよ！"],
+  finalKuishinbo: ["大食いチャンピオンは、あたしや！","ごはんは飲み物やと思ってる","おかわり、まだいけるで！","食べることは生きることや","デザートは別腹って、ほんまやで","次の丼、持ってきて〜"],
   babyType: {
     play: ["あそぼあそぼー！","じっとしてるの苦手やねん","かけっこしよ！","退屈は敵やで"],
     calm: ["のんびりいこな〜","お昼寝は正義やで","ゆっくりでええねん","ほわほわ〜"]
@@ -852,7 +858,7 @@ function currentLine(){
   if (mins>=150 && mins<=270 && Math.random()<0.5) return pick(LINES.late);
   if (isFat() && Math.random()<0.35) return pick(LINES.fat);
   if (S.hunger>=85 && Math.random()<0.4) return pick(LINES.full);
-  if (S.stage===4 && Math.random()<0.45) { var fk = S.finalKind||S.variant; return pick(fk==="macho"?LINES.finalMacho:fk==="genki"?LINES.finalGenki:fk==="oshare"?LINES.finalOshare:fk==="gutara"?LINES.finalGutara:LINES.wedding); }
+  if (S.stage===4 && Math.random()<0.45) { var fk = S.finalKind||S.variant; return pick(fk==="macho"?LINES.finalMacho:fk==="genki"?LINES.finalGenki:fk==="oshare"?LINES.finalOshare:fk==="gutara"?LINES.finalGutara:fk==="kuishinbo"?LINES.finalKuishinbo:LINES.wedding); }
   if (Math.random()<0.22) return pick(LINES.season[seasonKey()]);
   if (S.stage>=1 && S.babyType && S.babyType!=="normal" && Math.random()<0.18) return pick(LINES.babyType[S.babyType]);
   return pick(LINES.idle[S.stage] || LINES.idle[3]);
@@ -901,9 +907,10 @@ function tick(){
 
 /* ----------進化---------- */
 function variantByTendency(){
-  var p=S.tendPlay, c=S.tendCare, n=S.tendNeglect;
+  var p=S.tendPlay, c=S.tendCare, n=S.tendNeglect, f=S.tendFood||0;
   if (S.babyType==="play"){ p = p*1.3 + 1; }
   if (S.babyType==="calm"){ n = n*1.3 + 1; }
+  if (f>=3 && f>p && f>c && f>=n) return "kuishinbo";
   if (n>=6 && n>=p && n>=c) return "gutara";
   if (p>c && p>=2) return "genki";
   if (c>p && c>=2) return "oshare";
@@ -922,6 +929,7 @@ function revealEvolution(){
   var oldStage = S.stage;
   if (S.stage===1){
     S.stage=2; S.variant=variantByTendency(); S.stageAt=Date.now();
+    if (S.zukan && S.zukan.children) S.zukan.children[S.variant]=true;
     pushDiary("こどもに進化した！ちょっと大人になった気分");
     toast("🎉 こどもに進化したで！"); say("見て見て！大きくなったで！");
   } else if (S.stage===2){
@@ -936,7 +944,7 @@ function revealEvolution(){
     S.zukan.finals[S.finalKind]=true;
     pushDiary("最終形態になった！（"+VARIANT_NAMES[S.finalKind]+"型）");
     toast("✨ 最終形態に進化したで！");
-    say(S.finalKind==="macho" ? "見よ！この筋肉！最終形態やで！" : S.variant==="genki" ? "優勝や！最終形態やで！" : S.variant==="oshare" ? "見て！キラキラの最終形態やで！" : S.variant==="gutara" ? "ふぁ…最終形態や…寝てええ？" : "見て見て！ウェディングドレスやで！");
+    say(S.finalKind==="macho" ? "見よ！この筋肉！最終形態やで！" : S.variant==="genki" ? "優勝や！最終形態やで！" : S.variant==="oshare" ? "見て！キラキラの最終形態やで！" : S.variant==="gutara" ? "ふぁ…最終形態や…寝てええ？" : S.variant==="kuishinbo" ? "見て！大食いチャンピオンの誕生やで！" : "見て見て！ウェディングドレスやで！");
   }
   if (S.stage !== oldStage){
     var surplus = S.weight - (STAGE_BASE[oldStage]||3);
@@ -1201,7 +1209,7 @@ $("btnFood").addEventListener("click", function(){
     if (S.stage===2 && Math.random()<0.25){ closeSheet(); S.rebelSeen = true; say(pick(LINES.rebel)); render(); save(); return; }
     if (S.hunger>92){ say("もうおなかいっぱいや…"); closeSheet(); return; }
     var wb = S.weight;
-    S.hunger=clamp(S.hunger+35); S.weight=Math.round((S.weight+0.2)*10)/10; care(3);
+    S.hunger=clamp(S.hunger+35); S.weight=Math.round((S.weight+0.2)*10)/10; S.tendFood++; care(3);
     closeSheet(); happy(); checkFatCross(wb);
     S.points += 2; SFX.eat(); say(Math.random()<0.5 ? pick(LINES.review) : "もぐもぐ…おいしい！");
     render(); save();
@@ -1209,7 +1217,7 @@ $("btnFood").addEventListener("click", function(){
   $("fSnack").addEventListener("click", function(){
     if (S.stage===2 && Math.random()<0.25){ closeSheet(); S.rebelSeen = true; say(pick(LINES.rebel)); render(); save(); return; }
     var wb = S.weight;
-    S.hunger=clamp(S.hunger+10); S.mood=clamp(S.mood+8); S.weight=Math.round((S.weight+0.3)*10)/10; care(2);
+    S.hunger=clamp(S.hunger+10); S.mood=clamp(S.mood+8); S.weight=Math.round((S.weight+0.3)*10)/10; S.tendFood++; care(2);
     closeSheet(); happy(); checkFatCross(wb);
     S.points += 1; SFX.eat(); say(Math.random()<0.4 ? pick(LINES.review) : "おやつ大好き！");
     render(); save();
@@ -1479,10 +1487,11 @@ $("btnStatus").addEventListener("click", function(){
 });
 
 $("btnZukan").addEventListener("click", function(){
-  var order=["normal","genki","oshare","gutara"];
+  var order=["normal","genki","oshare","gutara","kuishinbo"];
   var btOrder=["normal","play","calm"];
-  var forder=["normal","genki","oshare","gutara","macho"];
-  var allGot = order.every(function(v){ return S.zukan[v]; }) && forder.every(function(v){ return S.zukan.finals[v]; });
+  var forder=["normal","genki","oshare","gutara","macho","kuishinbo"];
+  var childrenGot = S.zukan.children && order.every(function(v){ return S.zukan.children[v]; });
+  var allGot = order.every(function(v){ return S.zukan[v]; }) && forder.every(function(v){ return S.zukan.finals[v]; }) && !!childrenGot;
   var babiesGot = btOrder.every(function(b){ return S.zukan.babies[b]; });
   var html="<h2>📖 ずかん</h2><p style='text-align:center;font-weight:900;color:#a35;margin:4px 0 6px;'>👶 あかちゃん（生まれつき）</p><div class='zukanGrid'>";
   for (var b=0;b<btOrder.length;b++){
@@ -1490,6 +1499,12 @@ $("btnZukan").addEventListener("click", function(){
     html += "<div class='zukanCell"+(bgot?"":" locked")+"'><img src='"+IMG.baby[bk]+"' alt=''><br>"+(bgot?BABY_TYPES[bk].name:"？？？")+"</div>";
   }
   html += "</div>" + (babiesGot ? "<p style='text-align:center;font-weight:900;color:#e75480;margin-top:8px;'>👶 あかちゃん全種コンプリート！</p>" : "");
+  html += "<p style='text-align:center;font-weight:900;color:#a35;margin:12px 0 6px;'>🌿 こども</p><div class='zukanGrid'>";
+  for (var c2=0;c2<order.length;c2++){
+    var cv=order[c2], cgot=S.zukan.children ? S.zukan.children[cv] : false;
+    html += "<div class='zukanCell"+(cgot?"":" locked")+"'><img src='"+IMG.child[cv]+"' alt=''><br>"+(cgot?VARIANT_NAMES[cv]+"型":"？？？")+"</div>";
+  }
+  html += "</div>" + (childrenGot ? "<p style='text-align:center;font-weight:900;color:#e75480;margin-top:8px;'>🌿 こども全種コンプリート！</p>" : "");
   html += "<p style='text-align:center;font-weight:900;color:#a35;margin:12px 0 6px;'>🌱 おとな</p><div class='zukanGrid'>";
   for (var i=0;i<order.length;i++){
     var v=order[i], got=S.zukan[v];
@@ -1637,7 +1652,7 @@ $("btnShop").addEventListener("click", function(){
     S.points -= priceOf(it);
     S.mood = clamp(S.mood + it.mood + (isFav ? 8 : 0)); S.hunger = clamp(S.hunger + it.hunger);
     S.weight = Math.round((S.weight + it.weight)*10)/10;
-    S.tendCare++; care(2);
+    S.tendFood++; care(2);
     closeSheet(); happy(); checkFatCross(wb); SFX.coin();
     say(isFav ? "これ、大好きなやつやー！（好物ボーナス）" : it.line);
     render(); save();
