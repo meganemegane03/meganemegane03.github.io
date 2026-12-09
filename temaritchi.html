@@ -84,7 +84,7 @@
 <div id="toast"></div>
 <script>
 "use strict";
-var APP_VERSION = "20261210-2";
+var APP_VERSION = "20261210-3";
 var SAVE_KEY = "temaritchi_v1";
 var SET_KEY = "temaritchi_settings";
 
@@ -197,7 +197,7 @@ function freshState(){
     guestsMet:{}, diary:[], days:0, firstDay:todayStr(), lastDay:"", lastTick:Date.now(),
     sleeping:false, napUntil:0, visitor:null, visitorUntil:0, careToday:0, careDay:"", omikujiDay:"",
     counts:{ tea:0, snack:0, thread:0, talk:0, wait:0 }, accessories:{}, mankai:false, treasure:false, memorial:false,
-    pendingSensu:0, eventDay:""
+    pendingSensu:0, eventDay:"", bondDay:"", bondToday:0
   };
 }
 var S;
@@ -308,9 +308,15 @@ function render(){
   $("btnSound").textContent = settings.sound ? "🔊 おと" : "🔇 おと";
   $("btnWeather").textContent = settings.weatherOn ? "🌦 天気ON" : "🌦 天気";
 }
+var BOND_DAILY_CAP = 10;
 function addBond(n, silent){
+  if (S.bondDay !== todayStr()) { S.bondDay = todayStr(); S.bondToday = 0; }
+  var room = BOND_DAILY_CAP - S.bondToday;
+  if (room <= 0) return;
+  var gain = Math.min(n, room);
+  S.bondToday += gain;
   var before = bondLevel();
-  S.bond += n;
+  S.bond += gain;
   var after = bondLevel();
   if (after > before) {
     pushDiary("絆が深まりました：「" + BOND_LEVELS[after].title + "」");
@@ -521,6 +527,7 @@ $("btnStatus").addEventListener("click", function(){
     "<div class='statRow'><span>着ている着物</span><b>" + (KIMONOS.filter(function(k){ return k.id===S.kimono; })[0] || {}).name + "</b></div>" +
     (todayEvent() ? "<div class='statRow'><span>今日の行事</span><b>" + todayEvent().emoji + " " + todayEvent().name + "</b></div>" : "") +
     "<div class='statRow'><span>🎀 小物</span><b>" + Object.keys(S.accessories).length + " / " + ACCESSORIES.length + " 個</b></div>" +
+    "<div class='statRow'><span>今日深まった絆</span><b>+" + (S.bondDay === todayStr() ? S.bondToday : 0) + " / " + 10 + "</b></div>" +
     "<div class='statRow'><span>🔮 おみくじ連動</span><b>" + omikujiStatus() + "</b></div>" +
     "<button class='linkBtn' onclick='goOmikuji()'>🔮 めがね神社のおみくじを引く</button>");
 });
@@ -535,6 +542,7 @@ $("btnManual").addEventListener("click", function(){
     "<p>お世話を続けると、てまりさんから小物（かんざしや帯留め）をいただけることがあります。ずかんで集められます。</p>" +
     "<p>黒ポメちゃんが遊びに来ることもあります。扇子さんは、気配がしてから少し遅れて到着します。</p>" +
     "<p>「🌦 天気」をONにすると、今いる場所の天気で部屋の会話が少し変わります（天気は1日1回だけ取得します）。</p>" +
+    "<p>絆は、1日に深まる量に限りがあります（1日+10まで）。連打しても増えませんので、ゆっくり毎日会いに来てくださいな。</p>" +
     "<p>絆が一番深まると、特別な日が訪れます。</p>" +
     "<p>🔮 めがね神社のおみくじと連動しています。その日の最初のおみくじの結果が、こちらにも福として届きます（絆が深まります）。</p>" +
     "<p>※キャラクター「てまりさん」は、原作者さまの作品です。許可をいただいて公開しています。</p>" +
