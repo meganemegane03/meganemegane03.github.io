@@ -84,7 +84,7 @@
 <div id="toast"></div>
 <script>
 "use strict";
-var APP_VERSION = "20261210-6";
+var APP_VERSION = "20261210-7";
 var SAVE_KEY = "temaritchi_v1";
 var SET_KEY = "temaritchi_settings";
 
@@ -421,7 +421,7 @@ function maybeVisitor(force){
   arriveGuest(id);
 }
 $("guest").addEventListener("click", function(){
-  if (S.visitor) guestSay(guestLine || pick(GUESTS[S.visitor].lines));
+  if (S.visitor) guestSay(pick(GUESTS[S.visitor].lines));
 });
 function idleLine(){
   if (S.blue) return pick(LINES.blue);
