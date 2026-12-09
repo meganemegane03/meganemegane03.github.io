@@ -175,7 +175,7 @@
 "use strict";
 var KEY = "osewatchi_v1";
 var PHOTO_KEY = "osewatchi_photo_v1";
-var APP_VERSION = "20251209-2";
+var APP_VERSION = "20251209-3";
 var IMG = {
   egg: "ose-egg.webp",
   baby: { normal:"ose-baby.webp", play:"ose-baby-play.webp", calm:"ose-baby-calm.webp" },
@@ -486,7 +486,7 @@ function freshState(zukan, generation){
     bornAt:Date.now(), stageAt:Date.now(), lastTick:Date.now(),
     wagamama:false, wagamamaAt:0, hatchTaps:0,
     generation:generation||1, zukan:zukan||{ normal:false, genki:false, oshare:false, gutara:false, kuishinbo:false, finals:{ normal:false, genki:false, oshare:false, gutara:false, macho:false, kuishinbo:false }, babies:{ normal:false, play:false, calm:false }, children:{ normal:false, genki:false, oshare:false, gutara:false, kuishinbo:false } },
-    totalCare:0, color:false, fridge:false, diary:[], points:0,
+    totalCare:0, color:false, fridge:false, fridgeAt:0, diary:[], points:0,
     wxOn:false, wxLat:null, wxLon:null, wxAt:0, wxKind:"", wxMax:null, wxDay:"", heatDay:"",
     streak:0, streakLast:"", rebelSeen:false, panda:false, pandaWhy:"", evtFlags:{}, rareMet:0, animalZukan:{ panda:false, cat:false, bird:false, boss:false }, visitor:null, visitorRollAt:0, items:{},
     healthDay:"", stepsToday:0, stepsPts:0, walkDone:false, train:{push:0,sit:0,squat:0}, trainPts:0, trainSlim:0, trainDone:false, trainFull:false, trainStreak:0, trainLast:"", trainDaysLife:0, trainRepsLife:0, finalKind:"", fortuneDay:""
@@ -529,6 +529,7 @@ if (S.trainDaysLife===undefined) S.trainDaysLife=0;
 if (S.trainRepsLife===undefined) S.trainRepsLife=0;
 if (S.fortuneDay===undefined) S.fortuneDay="";
 if (S.tendFood===undefined) S.tendFood=0;
+if (S.fridgeAt===undefined) S.fridgeAt=0;
 if (S.zukan){
   if (!S.zukan.finals) S.zukan.finals = { normal:!!S.zukan.final, genki:false, oshare:false, gutara:false, macho:false, kuishinbo:false };
   if (S.zukan.finals.macho===undefined) S.zukan.finals.macho=false;
@@ -897,8 +898,13 @@ function tick(){
   }
   /* 冷蔵庫あさり：留守や就寝中に勝手に食べる */
   if (S.stage>=1 && !S.fridge && hours>=0.5 && Math.random() < Math.min(0.5, hours*0.12)) {
-    S.fridge = true; S.weight = Math.round((S.weight+0.2)*10)/10; S.hunger = clamp(S.hunger+15);
+    S.fridge = true; S.fridgeAt = now; S.weight = Math.round((S.weight+0.2)*10)/10; S.hunger = clamp(S.hunger+15);
     pushDiary("夜中に冷蔵庫のプリン食べちゃった。おいしかった");
+  }
+  /* つまみ食い：しつけされずに3時間たつと、バレずに済む */
+  if (S.fridge){
+    if (!S.fridgeAt) S.fridgeAt = now;
+    else if (now - S.fridgeAt > 3*3600000) { S.fridge = false; S.fridgeAt = 0; pushDiary("プリンの件は、バレずに済んだみたい"); }
   }
   /* ほったらかし傾向 */
   if (S.hunger<25 || S.mood<25) S.tendNeglect += hours;
@@ -1107,12 +1113,12 @@ function render(){
   $("moodNum").textContent = Math.round(S.mood);
   $("hungerFill").style.width = S.hunger + "%";
   $("moodFill").style.width = S.mood + "%";
-  var calling = S.stage>0 && !sleeping && !S.pendingEvo && (S.hunger<25 || S.poop>0 || S.sick || S.wagamama);
+  var calling = S.stage>0 && !sleeping && !S.pendingEvo && (S.hunger<25 || S.poop>0 || S.sick || S.wagamama || S.fridge);
   $("callBanner").style.display = calling ? "block":"none";
-  $("callBanner").textContent = S.sick ? "📢 しんどそうやで！くすりを！" : S.wagamama ? "📢 わがまま言うてるで！しつけの出番？" : S.poop>0 ? "📢 うんち出てるで！トイレお願い" : "📢 おなかすいたみたいやで！";
+  $("callBanner").textContent = S.sick ? "📢 しんどそうやで！くすりを！" : S.fridge ? "📢 冷蔵庫のプリンが消えてる！しつけの出番？" : S.wagamama ? "📢 わがまま言うてるで！しつけの出番？" : S.poop>0 ? "📢 うんち出てるで！トイレお願い" : "📢 おなかすいたみたいやで！";
   $("btnMedi").classList.toggle("alert", S.sick);
   $("btnToilet").classList.toggle("alert", S.poop>0);
-  $("btnDisc").classList.toggle("alert", S.wagamama);
+  $("btnDisc").classList.toggle("alert", S.wagamama || S.fridge);
   var dis = S.stage===0 || sleeping || S.pendingEvo;
   $("btnFood").disabled = dis; $("btnPlay").disabled = dis;
   $("btnMedi").disabled = S.stage===0 || S.pendingEvo; $("btnToilet").disabled = S.stage===0 || S.pendingEvo;
@@ -1128,7 +1134,7 @@ function openHelp(){
     + "<h3 style='color:#e75480;font-size:15px;margin:12px 0 4px;'>これは何？</h3>"
     + "<p style='font-size:13px;line-height:1.7;'>たまごから生まれた子をお世話して育てるゲームやで。お世話を続けると成長して、姿が変わっていく。死ぬことはない ゆる〜い仕様やから、気楽に遊んでな。</p>"
     + "<h3 style='color:#e75480;font-size:15px;margin:12px 0 4px;'>お世話ボタン</h3>"
-    + "<p style='font-size:13px;line-height:1.7;'>🍚 ごはん … おなかが空いたら食べさせてあげて<br>💡 でんき … 消すと寝る、点けると起きる<br>🎾 あそび … ミニゲームで遊べる<br>💊 くすり … 病気になったら飲ませてあげて<br>🚽 トイレ … うんちが出たら流してあげて<br>📏 しつけ … わがままを言い出したら</p>"
+    + "<p style='font-size:13px;line-height:1.7;'>🍚 ごはん … おなかが空いたら食べさせてあげて<br>💡 でんき … 消すと寝る、点けると起きる<br>🎾 あそび … ミニゲームで遊べる<br>💊 くすり … 病気になったら飲ませてあげて<br>🚽 トイレ … うんちが出たら流してあげて<br>📏 しつけ … わがままを言い出したり、プリンのつまみ食いがバレたら</p>"
     + "<h3 style='color:#e75480;font-size:15px;margin:12px 0 4px;'>成長について</h3>"
     + "<p style='font-size:13px;line-height:1.7;'>お世話すると成長ポイントが貯まって、たまご→赤ちゃん→こども→おとな→…と姿が変わっていくで。どんな姿になるかは育て方しだい。条件はヒミツ！ いろいろ試してみてな🤫</p>"
     + "<h3 style='color:#e75480;font-size:15px;margin:12px 0 4px;'>おやつポイント</h3>"
@@ -1173,7 +1179,7 @@ $("pet").addEventListener("click", function(){
   }
   var sleepingNow = S.sleeping || Date.now()<S.napUntil;
   if (sleepingNow){ say("💭 " + pick(LINES.dream)); return; }
-  if (S.fridge){ S.fridge=false; say("あっ…バレた？冷蔵庫のプリン、ワシが食べた"); render(); save(); return; }
+  if (S.fridge){ say(pick(["な、なんのこと？（口元にクリームが…）","ワシは寝てたで。ほんまやで（目が泳いでる）","プリン？ 知らんなぁ…（空のカップを後ろに隠した）"])); render(); save(); return; }
   SFX.pet(); spawnHearts(); S.mood = clamp(S.mood+2); happy();
   say(Math.random()<0.45 ? pick(LINES.pet) : currentLine());
   render(); save();
@@ -1374,8 +1380,12 @@ $("btnToilet").addEventListener("click", function(){
 });
 
 $("btnDisc").addEventListener("click", function(){
-  if (S.wagamama && S.stage===2 && Math.random()<0.3){ say("やだ！まだ遊びたいの！（反抗期）"); render(); save(); return; }
-  if (S.wagamama){
+  if (S.fridge){
+    S.fridge=false; S.fridgeAt=0; S.discipline=clamp(S.discipline+10); S.mood=clamp(S.mood-3); S.tendCare++; care(3);
+    S.points += 3; SFX.tap(); say("ごめんなさい…プリン、ワシが食べました"); toast("📏 しつけ成功！");
+    pushDiary("プリンのつまみ食いがバレて、しつけされた");
+  } else if (S.wagamama && S.stage===2 && Math.random()<0.3){ say("やだ！まだ遊びたいの！（反抗期）"); render(); save(); return; }
+  else if (S.wagamama){
     S.wagamama=false; S.discipline=clamp(S.discipline+10); S.mood=clamp(S.mood-3); S.tendCare++; care(3);
     S.points += 3; SFX.tap(); say("ごめんなさい…気をつけるわ"); toast("📏 しつけ成功！");
   } else {
