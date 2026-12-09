@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>てまりっち</title>
+<link rel="apple-touch-icon" href="tem-icon-192.png">
+<link rel="icon" type="image/png" href="tem-icon-512.png">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { font-family:"Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif; background:#f3ead8; color:#4a3524; max-width:480px; margin:0 auto; min-height:100vh; }
+  header { background:linear-gradient(135deg,#a33b3b,#c96f4a); color:#fff; padding:10px 14px; display:flex; justify-content:space-between; align-items:center; }
+  header h1 { font-size:19px; letter-spacing:2px; }
+  header .ver { font-size:11px; opacity:.85; }
+  #room { position:relative; height:340px; background:#e8dcc3 center/cover no-repeat; overflow:hidden; }
+  #scrollLabel { position:absolute; top:14px; right:16px; writing-mode:vertical-rl; background:rgba(250,246,235,.92); border:1px solid #c9b896; padding:10px 5px; font-size:17px; letter-spacing:4px; color:#5a4632; border-radius:2px; box-shadow:0 1px 3px rgba(0,0,0,.15); }
+  #seasonChip { position:absolute; top:10px; left:10px; background:rgba(90,62,38,.75); color:#fdf6e3; font-size:12px; padding:4px 10px; border-radius:999px; }
+  #pet { position:absolute; bottom:6px; left:50%; transform:translateX(-50%); height:262px; filter:drop-shadow(0 4px 5px rgba(60,35,15,.25)); }
+  #guest { position:absolute; bottom:6px; right:2%; height:172px; display:none; filter:drop-shadow(0 3px 4px rgba(60,35,15,.25)); }
+  #bubble { position:absolute; top:44px; left:10px; max-width:62%; background:rgba(255,253,247,.96); border:1.5px solid #b98d5e; border-radius:14px; padding:8px 11px; font-size:13.5px; line-height:1.5; display:none; box-shadow:0 2px 6px rgba(0,0,0,.12); }
+  #bubble::after { content:""; position:absolute; bottom:-8px; left:34px; border:8px solid transparent; border-top-color:#b98d5e; border-bottom:0; }
+  #guestBubble { position:absolute; bottom:208px; right:6px; max-width:38%; background:rgba(255,248,235,.96); border:1.5px solid #8d6e4c; border-radius:14px; padding:7px 10px; font-size:12.5px; line-height:1.5; display:none; box-shadow:0 2px 6px rgba(0,0,0,.12); z-index:5; }
+  #guestName { position:absolute; bottom:182px; right:4%; background:rgba(90,62,38,.8); color:#fff; font-size:11px; padding:2px 8px; border-radius:999px; display:none; }
+  #statusLine { display:flex; gap:6px; flex-wrap:wrap; padding:8px 10px 2px; font-size:12.5px; }
+  #statusLine .chip { background:#fff8ec; border:1px solid #ddc9a3; border-radius:999px; padding:3px 9px; }
+  #bondLine { padding:4px 12px 8px; font-size:12.5px; color:#8a5a2b; font-weight:700; }
+  .btnGrid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; padding:6px 10px; }
+  .btnGrid button, .subGrid button { font-family:inherit; border:none; border-radius:14px; padding:12px 4px; font-size:15px; font-weight:700; color:#5a3a1e; background:#ffe9c9; box-shadow:0 2px 0 #d9b078; cursor:pointer; }
+  .btnGrid button:active, .subGrid button:active { transform:translateY(2px); box-shadow:none; }
+  .subGrid { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; padding:2px 10px 14px; }
+  .subGrid button { font-size:13px; padding:10px 2px; background:#f1e3cb; box-shadow:0 2px 0 #cbb58f; }
+  #sheetWrap { position:fixed; inset:0; background:rgba(50,32,16,.45); display:none; z-index:50; }
+  #sheet { position:absolute; left:0; right:0; bottom:0; max-width:480px; margin:0 auto; background:#fffaf0; border-radius:20px 20px 0 0; max-height:82vh; overflow-y:auto; padding:18px 16px 26px; }
+  #sheet h2 { font-size:17px; text-align:center; margin-bottom:10px; color:#8a4b2a; }
+  #sheetClose { display:block; margin:14px auto 0; background:#a33b3b; color:#fff; border:none; padding:10px 34px; border-radius:999px; font-size:15px; font-weight:700; font-family:inherit; }
+  .zukanGrid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  .zukanCell { background:#fdf3df; border:1px solid #e3cfa5; border-radius:12px; padding:8px 4px; text-align:center; font-size:12px; font-weight:700; }
+  .zukanCell img { height:96px; max-width:100%; object-fit:contain; }
+  .zukanCell.locked img { filter:brightness(0) opacity(.28); }
+  .zukanCell.locked { color:#a08b6d; }
+  .diaryItem { border-bottom:1px dashed #d9c49a; padding:7px 2px; font-size:13.5px; line-height:1.55; }
+  .diaryItem .d { color:#a3805a; font-size:11.5px; }
+  .kimonoBtn { display:block; width:100%; text-align:left; margin:6px 0; padding:10px 12px; border-radius:12px; border:1.5px solid #ddc9a3; background:#fff; font-family:inherit; font-size:14.5px; font-weight:700; color:#5a3a1e; }
+  .kimonoBtn small { font-weight:400; color:#96754d; }
+  .kimonoBtn.now { background:#ffe9c9; border-color:#c98d4b; }
+  .statRow { display:flex; justify-content:space-between; border-bottom:1px dashed #d9c49a; padding:7px 2px; font-size:14px; }
+  .linkBtn { display:block; width:100%; margin-top:10px; padding:11px; border:none; border-radius:10px; background:#a52a1e; color:#fff7e6; font-size:14px; font-weight:700; cursor:pointer; }
+  #toast { position:fixed; left:50%; transform:translateX(-50%); bottom:26px; background:rgba(74,48,26,.92); color:#fff; padding:10px 18px; border-radius:999px; font-size:14px; display:none; z-index:80; max-width:88vw; text-align:center; }
+  .manual p { font-size:13.5px; line-height:1.75; margin-bottom:8px; }
+</style>
+</head>
+<body>
+<header><h1>🧵 てまりっち</h1><span class="ver" id="verLabel"></span></header>
+<div id="room">
+  <div id="seasonChip"></div>
+  <div id="scrollLabel">待</div>
+  <div id="bubble"></div>
+  <img id="pet" alt="てまりさん">
+  <div id="guestName"></div>
+  <div id="guestBubble"></div>
+  <img id="guest" alt="お客さん">
+</div>
+<div id="statusLine"></div>
+<div id="bondLine"></div>
+<div class="btnGrid">
+  <button id="btnTea">🍵 お茶</button>
+  <button id="btnSnack">🍡 お菓子</button>
+  <button id="btnThread">🧵 糸の手入れ</button>
+  <button id="btnTalk">💬 話しかける</button>
+  <button id="btnWait">🎐 待つ</button>
+  <button id="btnNap">🌙 休む</button>
+</div>
+<div class="subGrid">
+  <button id="btnKimono">👘 お着替え</button>
+  <button id="btnZukan">📖 ずかん</button>
+  <button id="btnDiary">📔 にっき</button>
+  <button id="btnStatus">📊 様子</button>
+  <button id="btnManual">❓ せつめい</button>
+  <button id="btnSound">🔇 おと</button>
+</div>
+<div id="sheetWrap"><div id="sheet"></div></div>
+<div id="toast"></div>
+<script>
+"use strict";
+var APP_VERSION = "20261210-1";
+var SAVE_KEY = "temaritchi_v1";
+var SET_KEY = "temaritchi_settings";
+
+var IMG = {
+  normal:"tem-normal.webp", hohomi:"tem-hohomi.webp", egao:"tem-egao.webp",
+  komari:"tem-komari.webp", nemui:"tem-nemui.webp",
+  spring:"tem-kimono-spring.webp", summer:"tem-kimono-summer.webp",
+  autumn:"tem-kimono-autumn.webp", winter:"tem-kimono-winter.webp",
+  room:"tem-room.jpg"
+};
+var KIMONOS = [
+  { id:"aka", name:"赤の花柄", desc:"いつもの着物" },
+  { id:"spring", name:"桜の着物", desc:"春の柄" },
+  { id:"summer", name:"朝顔の着物", desc:"夏の柄" },
+  { id:"autumn", name:"紅葉の着物", desc:"秋の柄" },
+  { id:"winter", name:"雪と椿の着物", desc:"冬の柄" }
+];
+var SEASONS = {
+  spring:{ name:"春", flower:"桜", scroll:"花", kimono:"spring" },
+  summer:{ name:"夏", flower:"朝顔", scroll:"涼", kimono:"summer" },
+  autumn:{ name:"秋", flower:"菊", scroll:"月", kimono:"autumn" },
+  winter:{ name:"冬", flower:"椿", scroll:"雪", kimono:"winter" }
+};
+function seasonNow(){
+  var m = new Date().getMonth()+1;
+  if (m>=3 && m<=5) return "spring";
+  if (m>=6 && m<=8) return "summer";
+  if (m>=9 && m<=11) return "autumn";
+  return "winter";
+}
+var BOND_LEVELS = [
+  { at:0, title:"出会ったばかり" }, { at:15, title:"少し打ち解けて" }, { at:40, title:"お茶のみ友達" },
+  { at:90, title:"心の友" }, { at:180, title:"かけがえのない人" }
+];
+var GUESTS = {
+  otsuru:{ name:"お鶴さん", img:"tem-guest-otsuru.webp", lines:["ふわりと、寄せていただきますね","折り紙の羽が、今日はよく折れていますの","待つ時間は、羽を休める時間ですわ"] },
+  kokeshi:{ name:"こけしさん", img:"tem-guest-kokeshi.webp", lines:["まあ、てまりさん。お元気そうで何よりです","わたくし、ここに座っているだけで十分ですの","お茶の香りが、とても良いですわね"] },
+  washi:{ name:"和紙さん", img:"tem-guest-washi.webp", lines:["……（紙が、かさりと鳴りました）","……（静かに、こちらを見ているようです）","……（風に、少しだけ揺れました）"] },
+  mizuhiki:{ name:"水引さん", img:"tem-guest-mizuhiki.webp", lines:["結び目が、今日もきれいに決まりました","ご縁というのは、結ぶものではなく、結ばれるものですわ","お祝いの心で、参りました"] },
+  sensu:{ name:"扇子さん", img:"tem-guest-sensu.webp", lines:["ごめんなさ〜い！ お待たせしました♡","やっぱり急いでも、美しくありたいですもの〜！","ふぅ〜、間に合いましたわ（間に合っていません）"] }
+};
+var LINES = {
+  idle:["待つ時間は、嫌いじゃありませんの","お茶の湯気が、ゆっくり立っていますね","今日も、良い日になりますように","糸の結び目を、数えていましたの","窓の外は、どんな空でしょうね"],
+  tea:["まあ、ありがとうございます","温かいお茶は、心まで温まりますの","一服、いただきますね"],
+  snack:["まあ、お菓子まで……いただきます","甘いものは、待つ時間のお供ですわ","おいしゅうございます"],
+  thread:["ありがとうございます。糸が、整いました","手入れをしていただくと、心が落ち着きますの","ほつれは、早めに直すのが一番ですわね"],
+  talk:["ええ、聞いていますわ","あなたの声は、落ち着きますの","……ふふ、そうですね","待つ時間も、誰かと一緒なら短いものです"],
+  wait:["一緒に、待ちましょう","風の音が、聞こえますね","急がなくて、いいのです"],
+  hungry:["少し、お腹が空いてきましたわ","お茶かお菓子が、あると嬉しいですの"],
+  hotsure:["糸が、少しほつれてきました……","手入れを、お願いできますか"],
+  sleepy:["少し、眠くなってきましたわ","お昼寝の時間かしら……"],
+  happy:["ふふ、今日は良い日ですわ","あなたが来てくれて、嬉しいですの","心が、ほどけるようです"]
+};
+function $(id){ return document.getElementById(id); }
+function clamp(v){ return Math.max(0, Math.min(100, Math.round(v))); }
+function pick(a){ return a[Math.floor(Math.random()*a.length)]; }
+function todayStr(){ var d=new Date(); return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate(); }
+
+function freshState(){
+  return {
+    mood:70, belly:70, thread:90, bond:0, kimono:"aka",
+    kimonoGot:{ aka:true, spring:false, summer:false, autumn:false, winter:false },
+    guestsMet:{}, diary:[], days:0, firstDay:todayStr(), lastDay:"", lastTick:Date.now(),
+    sleeping:false, napUntil:0, visitor:null, visitorUntil:0, careToday:0, careDay:"", omikujiDay:""
+  };
+}
+var S;
+try { S = JSON.parse(localStorage.getItem(SAVE_KEY) || "null"); } catch(e){ S = null; }
+if (!S || typeof S !== "object") S = freshState();
+(function migrate(){
+  var f = freshState();
+  for (var k in f) if (S[k] === undefined) S[k] = f[k];
+  for (var k2 in f.kimonoGot) if (S.kimonoGot[k2] === undefined) S.kimonoGot[k2] = f.kimonoGot[k2];
+})();
+var settings = { sound:false };
+try { settings = Object.assign(settings, JSON.parse(localStorage.getItem(SET_KEY) || "{}")); } catch(e){}
+function save(){ try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch(e){} }
+function saveSettings(){ try { localStorage.setItem(SET_KEY, JSON.stringify(settings)); } catch(e){} }
+function bondLevel(){
+  var lv = 0;
+  for (var i=0;i<BOND_LEVELS.length;i++) if (S.bond >= BOND_LEVELS[i].at) lv = i;
+  return lv;
+}
+function pushDiary(text){
+  S.diary.unshift({ d: todayStr(), text: text });
+  if (S.diary.length > 60) S.diary.length = 60;
+}
+function seasonKimonoUnlock(){
+  var sk = SEASONS[seasonNow()].kimono;
+  if (!S.kimonoGot[sk]) {
+    S.kimonoGot[sk] = true;
+    pushDiary(SEASONS[seasonNow()].name + "の着物が、たんすに届きました");
+    toast("👘 " + SEASONS[seasonNow()].name + "の着物が届いたよ");
+  }
+  if (bondLevel() >= 2) for (var i=0;i<KIMONOS.length;i++) S.kimonoGot[KIMONOS[i].id] = true;
+}
+function tick(){
+  var now = Date.now();
+  var hours = Math.min(12, (now - S.lastTick) / 3600000);
+  if (hours > 0.05) {
+    S.belly = clamp(S.belly - hours * 4);
+    S.mood = clamp(S.mood - hours * 2);
+    S.thread = clamp(S.thread - hours * 3);
+    S.lastTick = now;
+  }
+  if (S.careDay !== todayStr()) { S.careDay = todayStr(); S.careToday = 0; }
+  if (S.lastDay !== todayStr()) {
+    if (S.lastDay) { S.days++; pushDiary("新しい一日が始まりました（" + (S.days+1) + "日目）"); }
+    S.lastDay = todayStr();
+  }
+  if (S.sleeping && now > S.napUntil) { S.sleeping = false; S.mood = clamp(S.mood + 12); say("よく眠れました。ありがとうございます"); }
+  if (S.visitor && now > S.visitorUntil) { S.visitor = null; }
+  seasonKimonoUnlock();
+  save();
+}
+function faceKey(){
+  if (S.sleeping) return "nemui";
+  if (S.thread < 30) return "komari";
+  if (S.belly < 25) return "komari";
+  if (S.mood >= 75 && bondLevel() >= 3) return "egao";
+  if (S.mood >= 45) return "hohomi";
+  return "normal";
+}
+function currentImg(){
+  if (S.kimono !== "aka" && IMG[S.kimono]) {
+    if (S.sleeping) return IMG.nemui;
+    if (S.thread < 30) return IMG.komari;
+    return IMG[S.kimono];
+  }
+  return IMG[faceKey()];
+}
+var bubbleTimer = 0;
+function say(text){
+  var b = $("bubble");
+  b.textContent = text; b.style.display = "block";
+  clearTimeout(bubbleTimer);
+  bubbleTimer = setTimeout(function(){ b.style.display = "none"; }, 6000);
+}
+function toast(text){
+  var t = $("toast");
+  t.textContent = text; t.style.display = "block";
+  setTimeout(function(){ t.style.display = "none"; }, 3200);
+}
+function render(){
+  tick();
+  var sea = SEASONS[seasonNow()];
+  $("room").style.backgroundImage = "url('" + IMG.room + "')";
+  $("seasonChip").textContent = sea.name + "・" + sea.flower + "の季節";
+  $("scrollLabel").textContent = bondLevel() >= 4 ? "心" : sea.scroll;
+  $("pet").src = currentImg();
+  var g = S.visitor ? GUESTS[S.visitor] : null;
+  $("guest").style.display = g ? "block" : "none";
+  $("guestName").style.display = g ? "block" : "none";
+  if (!g) $("guestBubble").style.display = "none";
+  if (g) {
+    $("guest").src = g.img;
+    $("guestName").textContent = g.name;
+  }
+  $("statusLine").innerHTML =
+    "<span class='chip'>😊 きぶん " + S.mood + "</span>" +
+    "<span class='chip'>🍵 おなか " + S.belly + "</span>" +
+    "<span class='chip'>🧵 糸の調子 " + S.thread + "</span>" +
+    "<span class='chip'>📅 " + (S.days+1) + "日目</span>";
+  $("bondLine").textContent = "💗 絆 Lv." + (bondLevel()+1) + "「" + BOND_LEVELS[bondLevel()].title + "」（絆 " + S.bond + "）";
+  $("btnSound").textContent = settings.sound ? "🔊 おと" : "🔇 おと";
+}
+function addBond(n, silent){
+  var before = bondLevel();
+  S.bond += n;
+  var after = bondLevel();
+  if (after > before) {
+    pushDiary("絆が深まりました：「" + BOND_LEVELS[after].title + "」");
+    toast("💗 絆が深まったよ：「" + BOND_LEVELS[after].title + "」");
+    sfxLevel();
+    seasonKimonoUnlock();
+  }
+}
+function care(n){ S.careToday += (n||1); }
+var guestLine = "";
+var guestBubbleTimer = 0;
+function guestSay(text){
+  guestLine = text;
+  var b = $("guestBubble");
+  b.textContent = text; b.style.display = "block";
+  clearTimeout(guestBubbleTimer);
+  guestBubbleTimer = setTimeout(function(){ b.style.display = "none"; }, 6000);
+}
+function maybeVisitor(force){
+  if (S.visitor) return;
+  if (!force && Math.random() > 0.35) return;
+  var keys = Object.keys(GUESTS);
+  var id = pick(keys);
+  S.visitor = id;
+  S.visitorUntil = Date.now() + 10 * 60 * 1000;
+  var first = !S.guestsMet[id];
+  S.guestsMet[id] = (S.guestsMet[id] || 0) + 1;
+  if (first) pushDiary(GUESTS[id].name + "が、初めて訪ねてきました");
+  guestSay(pick(GUESTS[id].lines));
+  sfxChime();
+}
+$("guest").addEventListener("click", function(){
+  if (S.visitor) guestSay(guestLine || pick(GUESTS[S.visitor].lines));
+});
+function idleLine(){
+  if (S.thread < 30) return pick(LINES.hotsure);
+  if (S.belly < 25) return pick(LINES.hungry);
+  if (S.mood >= 80) return pick(LINES.happy);
+  return pick(LINES.idle);
+}
+$("btnTea").addEventListener("click", function(){
+  S.belly = clamp(S.belly + 15); S.mood = clamp(S.mood + 8); addBond(1); care(1);
+  say(pick(LINES.tea)); sfxPluck(); render(); save();
+});
+$("btnSnack").addEventListener("click", function(){
+  S.belly = clamp(S.belly + 8); S.mood = clamp(S.mood + 15); addBond(1); care(1);
+  say(pick(LINES.snack)); sfxPluck(); render(); save();
+});
+$("btnThread").addEventListener("click", function(){
+  S.thread = clamp(S.thread + 30); S.mood = clamp(S.mood + 5); addBond(2); care(1);
+  say(pick(LINES.thread)); sfxPluck(); render(); save();
+});
+$("btnTalk").addEventListener("click", function(){
+  S.mood = clamp(S.mood + 5); addBond(1); care(1);
+  say(pick(LINES.talk)); sfxPluck(); render(); save();
+});
+$("btnWait").addEventListener("click", function(){
+  S.lastTick = Date.now() - 2 * 3600000;
+  tick();
+  say(pick(LINES.wait));
+  maybeVisitor(false);
+  render(); save();
+});
+$("btnNap").addEventListener("click", function(){
+  S.sleeping = true; S.napUntil = Date.now() + 3 * 60 * 1000;
+  say(pick(LINES.sleepy)); render(); save();
+});
+$("pet").addEventListener("click", function(){ say(idleLine()); sfxPluck(); });
+
+function openSheet(html){
+  $("sheet").innerHTML = html + "<button id='sheetClose'>とじる</button>";
+  $("sheetWrap").style.display = "block";
+  $("sheetClose").addEventListener("click", closeSheet);
+}
+function closeSheet(){ $("sheetWrap").style.display = "none"; }
+$("sheetWrap").addEventListener("click", function(e){ if (e.target === $("sheetWrap")) closeSheet(); });
+
+$("btnKimono").addEventListener("click", function(){
+  var html = "<h2>👘 お着替え</h2><p style='font-size:13px;text-align:center;color:#96754d;'>顔はそのまま、着物だけ着替えます。<br>季節の着物は、その季節が来ると届きます。絆が深まると他の季節も着られます。</p>";
+  for (var i=0;i<KIMONOS.length;i++){
+    var k = KIMONOS[i];
+    var got = !!S.kimonoGot[k.id];
+    html += "<button class='kimonoBtn" + (S.kimono===k.id ? " now" : "") + "' data-kimono='" + k.id + "'" + (got ? "" : " disabled style='opacity:.45;'") + ">" +
+      (got ? k.name : "？？？") + " <small>" + (got ? k.desc : "まだ届いていません") + "</small>" + (S.kimono===k.id ? " ＜ 着ています" : "") + "</button>";
+  }
+  openSheet(html);
+  var btns = document.querySelectorAll("[data-kimono]");
+  for (var j=0;j<btns.length;j++) btns[j].addEventListener("click", function(){
+    S.kimono = this.getAttribute("data-kimono");
+    save(); closeSheet(); render();
+    say("まあ、ありがとうございます。……似合いますか？");
+  });
+});
+$("btnZukan").addEventListener("click", function(){
+  var html = "<h2>📖 お客さんずかん</h2><div class='zukanGrid'>";
+  var keys = Object.keys(GUESTS);
+  for (var i=0;i<keys.length;i++){
+    var id = keys[i], g = GUESTS[id], met = S.guestsMet[id] || 0;
+    html += "<div class='zukanCell" + (met ? "" : " locked") + "'><img src='" + g.img + "' alt=''><br>" + (met ? g.name : "？？？") + (met ? "<br><small>" + met + "回 会いました</small>" : "") + "</div>";
+  }
+  html += "</div><h2 style='margin-top:18px;'>👘 着物の柄</h2><div class='zukanGrid'>";
+  var faceImgs = { aka:IMG.normal, spring:IMG.spring, summer:IMG.summer, autumn:IMG.autumn, winter:IMG.winter };
+  for (var j=0;j<KIMONOS.length;j++){
+    var k = KIMONOS[j], got2 = !!S.kimonoGot[k.id];
+    html += "<div class='zukanCell" + (got2 ? "" : " locked") + "'><img src='" + faceImgs[k.id] + "' alt=''><br>" + (got2 ? k.name : "？？？") + "</div>";
+  }
+  html += "</div>";
+  openSheet(html);
+});
+$("btnDiary").addEventListener("click", function(){
+  var html = "<h2>📔 にっき</h2>";
+  if (!S.diary.length) html += "<p style='text-align:center;font-size:13.5px;'>まだ何も書かれていません。</p>";
+  for (var i=0;i<S.diary.length;i++) html += "<div class='diaryItem'><span class='d'>" + S.diary[i].d + "</span><br>" + S.diary[i].text + "</div>";
+  openSheet(html);
+});
+$("btnStatus").addEventListener("click", function(){
+  var lv = bondLevel();
+  var next = lv < BOND_LEVELS.length-1 ? "次の絆まで あと " + (BOND_LEVELS[lv+1].at - S.bond) : "一番深い絆です";
+  var met = Object.keys(S.guestsMet).length;
+  openSheet("<h2>📊 てまりさんの様子</h2>" +
+    "<div class='statRow'><span>きぶん</span><b>" + S.mood + "</b></div>" +
+    "<div class='statRow'><span>おなか</span><b>" + S.belly + "</b></div>" +
+    "<div class='statRow'><span>糸の調子</span><b>" + S.thread + "</b></div>" +
+    "<div class='statRow'><span>絆</span><b>Lv." + (lv+1) + "「" + BOND_LEVELS[lv].title + "」（" + next + "）</b></div>" +
+    "<div class='statRow'><span>一緒にいる日数</span><b>" + (S.days+1) + "日目</b></div>" +
+    "<div class='statRow'><span>今日のお世話</span><b>" + S.careToday + "回</b></div>" +
+    "<div class='statRow'><span>会ったお客さん</span><b>" + met + " / " + Object.keys(GUESTS).length + "人</b></div>" +
+    "<div class='statRow'><span>着ている着物</span><b>" + (KIMONOS.filter(function(k){ return k.id===S.kimono; })[0] || {}).name + "</b></div>" +
+    "<div class='statRow'><span>🔮 おみくじ連動</span><b>" + omikujiStatus() + "</b></div>" +
+    "<button class='linkBtn' onclick='goOmikuji()'>🔮 めがね神社のおみくじを引く</button>");
+});
+$("btnManual").addEventListener("click", function(){
+  openSheet("<h2>❓ せつめい</h2><div class='manual'>" +
+    "<p>てまりさんと、静かな和室で一緒に過ごすゲームです。お茶やお菓子を出したり、糸の手入れをしてあげてください。</p>" +
+    "<p>てまりさんの姿は、ずっと変わりません。その代わり、お世話を続けるほど「絆」が深まり、表情が少しずつ柔らかくなります。季節の着物へのお着替えもできます。</p>" +
+    "<p>「🎐 待つ」を押すと、時間が少し進みます。お客さんが訪ねてくることもあります。扇子さんは、いつも遅れてきます。</p>" +
+    "<p>糸の調子が悪くなると、てまりさんが困った顔になります。「🧵 糸の手入れ」で直してあげてください。倒れたりはしませんので、ゆっくりで大丈夫です。</p>" +
+    "<p>記録はこの端末の中だけに保存されます。</p>" +
+    "<p>🔮 めがね神社のおみくじと連動しています。その日の最初のおみくじの結果が、こちらにも福として届きます（絆が深まります）。</p>" +
+    "<p>※キャラクター「てまりさん」は、原作者さまの作品です。許可をいただいて公開しています。</p>" +
+    "</div>");
+});
+
+/* ---------- おみくじ連動 ---------- */
+function goOmikuji(){ location.href = "https://meganemegane03.github.io/omikuji.html?from=temaritchi"; }
+function omikujiLink(){ try { return JSON.parse(localStorage.getItem("megane_omikuji_link") || "null"); } catch(e){ return null; } }
+function omikujiStatus(){
+  if (S.omikujiDay === todayStr()) return "今日は受け取り済みです";
+  var L = omikujiLink();
+  if (L && L.date === todayStr()) return "福が届いています";
+  return "まだ引いていません";
+}
+function claimOmikuji(){
+  var L = omikujiLink(); if (!L) return;
+  if (L.date !== todayStr() || S.omikujiDay === L.date) return;
+  S.omikujiDay = L.date;
+  S.mood = Math.min(100, S.mood + 15);
+  pushDiary("めがね神社のおみくじで「" + L.rank + "」を引きました");
+  addBond(L.points || 1);
+  toast("🔮 おみくじ「" + L.rank + "」の福が届きました");
+  save();
+}
+
+/* ---------- 和風BGM（WebAudio生成） ---------- */
+var AC = null, bgmTimer = 0, bgmOn = false, melodyIdx = 3;
+var SCALE = [293.66, 311.13, 392.00, 440.00, 466.16, 587.33, 622.25, 783.99];
+function ac(){
+  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){ AC = null; } }
+  if (AC && AC.state === "suspended") AC.resume();
+  return AC;
+}
+function pluck(freq, vol, dur){
+  var ctx = ac(); if (!ctx) return;
+  var o = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter();
+  o.type = "triangle"; o.frequency.value = freq;
+  o2.type = "sine"; o2.frequency.value = freq * 2;
+  f.type = "lowpass"; f.frequency.value = 2400;
+  var t = ctx.currentTime;
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(vol, t + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + (dur || 1.4));
+  var g2 = ctx.createGain(); g2.gain.value = 0.25;
+  o.connect(f); o2.connect(g2); g2.connect(f); f.connect(g); g.connect(ctx.destination);
+  o.start(t); o2.start(t); o.stop(t + (dur || 1.4) + 0.1); o2.stop(t + (dur || 1.4) + 0.1);
+}
+function bgmStep(){
+  if (!bgmOn) return;
+  if (Math.random() > 0.22) {
+    melodyIdx += pick([-2, -1, -1, 0, 1, 1, 2]);
+    melodyIdx = Math.max(0, Math.min(SCALE.length - 1, melodyIdx));
+    pluck(SCALE[melodyIdx], 0.11, 1.6);
+    if (Math.random() < 0.3) setTimeout(function(){ if (bgmOn) pluck(SCALE[melodyIdx] / 2, 0.05, 2.2); }, 350);
+  }
+  bgmTimer = setTimeout(bgmStep, 1400 + Math.random() * 2200);
+}
+function bgmStart(){ if (bgmOn) return; bgmOn = true; bgmStep(); }
+function bgmStop(){ bgmOn = false; clearTimeout(bgmTimer); }
+function sfxPluck(){ if (settings.sound) pluck(pick([440, 466.16, 587.33]), 0.08, 0.9); }
+function sfxChime(){
+  if (!settings.sound) return;
+  pluck(1567.98, 0.05, 1.8);
+  setTimeout(function(){ pluck(2093, 0.035, 2.2); }, 180);
+}
+function sfxLevel(){
+  if (!settings.sound) return;
+  var seq = [293.66, 392, 440, 587.33];
+  for (var i=0;i<seq.length;i++) (function(n, d){ setTimeout(function(){ pluck(n, 0.09, 1.5); }, d); })(seq[i], i * 170);
+}
+$("btnSound").addEventListener("click", function(){
+  settings.sound = !settings.sound;
+  saveSettings();
+  if (settings.sound) { ac(); bgmStart(); toast("🔊 和風のBGMを流します"); }
+  else { bgmStop(); toast("🔇 音を止めました"); }
+  render();
+});
+
+/* ---------- boot ---------- */
+$("verLabel").textContent = APP_VERSION;
+if (!localStorage.getItem(SAVE_KEY)) {
+  pushDiary("てまりさんと、出会いました");
+  save();
+}
+render();
+claimOmikuji();
+if (Math.random() < 0.4) maybeVisitor(false);
+render();
+say(idleLine());
+setInterval(render, 60000);
+</script>
+</body>
+</html>
