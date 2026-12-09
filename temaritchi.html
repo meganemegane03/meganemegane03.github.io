@@ -84,13 +84,14 @@
 <div id="toast"></div>
 <script>
 "use strict";
-var APP_VERSION = "20261210-3";
+var APP_VERSION = "20261210-4";
 var SAVE_KEY = "temaritchi_v1";
 var SET_KEY = "temaritchi_settings";
 
 var IMG = {
   normal:"tem-normal.webp", hohomi:"tem-hohomi.webp", egao:"tem-egao.webp",
   komari:"tem-komari.webp", nemui:"tem-nemui.webp",
+  komariN:"tem-komari-navy.webp", nemuiN:"tem-nemui-navy.webp",
   spring:"tem-kimono-spring.webp", summer:"tem-kimono-summer.webp",
   autumn:"tem-kimono-autumn.webp", winter:"tem-kimono-winter.webp",
   room:"tem-room.jpg",
@@ -132,6 +133,7 @@ var GUESTS = {
   pome:{ name:"黒ポメちゃん", img:"tem-guest-pome.webp", lines:["（しっぽを、ぶんぶん振っています）","（てまりさんの周りを、うれしそうに回っています）","（手毬に鼻をくっつけて、くんくんしています）","わんっ！（元気いっぱいです）"] }
 };
 var LINES = {
+  blue:["なんだか今日は、色まで沈んでしまいます……","藍の糸みたいに、静かにしていますね","お世話してくださると、色も心も戻りますの","少しだけ、そばにいてくださいな"],
   idle:["待つ時間は、嫌いじゃありませんの","お茶の湯気が、ゆっくり立っていますね","今日も、良い日になりますように","糸の結び目を、数えていましたの","窓の外は、どんな空でしょうね","障子の向こうで、風が鳴っていますね","手毬の模様は、見るたびに新しい発見がありますの","静かな部屋は、心が整いますわ","今日の糸は、よく撚れていますの","あなたの足音が聞こえると、嬉しくなりますの"],
   tea:["まあ、ありがとうございます","温かいお茶は、心まで温まりますの","一服、いただきますね"],
   snack:["まあ、お菓子まで……いただきます","甘いものは、待つ時間のお供ですわ","おいしゅうございます"],
@@ -195,7 +197,7 @@ function freshState(){
     mood:70, belly:70, thread:90, bond:0, kimono:"aka",
     kimonoGot:{ aka:true, spring:false, summer:false, autumn:false, winter:false },
     guestsMet:{}, diary:[], days:0, firstDay:todayStr(), lastDay:"", lastTick:Date.now(),
-    sleeping:false, napUntil:0, visitor:null, visitorUntil:0, careToday:0, careDay:"", omikujiDay:"",
+    sleeping:false, blue:false, napUntil:0, visitor:null, visitorUntil:0, careToday:0, careDay:"", omikujiDay:"",
     counts:{ tea:0, snack:0, thread:0, talk:0, wait:0 }, accessories:{}, mankai:false, treasure:false, memorial:false,
     pendingSensu:0, eventDay:"", bondDay:"", bondToday:0
   };
@@ -249,6 +251,16 @@ function tick(){
   if (S.pendingSensu && now >= S.pendingSensu && !S.visitor) { S.pendingSensu = 0; arriveGuest("sensu"); }
   var ev = todayEvent();
   if (ev && S.eventDay !== todayStr()) { S.eventDay = todayStr(); pushDiary(ev.emoji + " 今日は" + ev.name + "です"); }
+  if (!S.blue && (S.mood <= 50 || S.belly <= 50 || S.thread <= 50)) {
+    S.blue = true;
+    pushDiary("しょんぼりして、毛の色が紺色になってしまいました");
+    say("あれ……毛の色が、紺色になってしまいました");
+  }
+  if (S.blue && S.mood >= 60 && S.belly >= 60 && S.thread >= 60) {
+    S.blue = false;
+    pushDiary("お世話のおかげで、毛の色が元に戻りました");
+    say("色が戻りました。ありがとうございます");
+  }
   seasonKimonoUnlock();
   save();
 }
@@ -261,6 +273,7 @@ function faceKey(){
   return "normal";
 }
 function currentImg(){
+  if (S.blue) return S.sleeping ? IMG.nemuiN : IMG.komariN;
   if (S.kimono !== "aka" && IMG[S.kimono]) {
     if (S.sleeping) return IMG.nemui;
     if (S.thread < 30) return IMG.komari;
@@ -412,6 +425,7 @@ $("guest").addEventListener("click", function(){
   if (S.visitor) guestSay(guestLine || pick(GUESTS[S.visitor].lines));
 });
 function idleLine(){
+  if (S.blue) return pick(LINES.blue);
   if (S.thread < 30) return pick(LINES.hotsure);
   if (S.belly < 25) return pick(LINES.hungry);
   var ev = todayEvent();
@@ -528,6 +542,7 @@ $("btnStatus").addEventListener("click", function(){
     (todayEvent() ? "<div class='statRow'><span>今日の行事</span><b>" + todayEvent().emoji + " " + todayEvent().name + "</b></div>" : "") +
     "<div class='statRow'><span>🎀 小物</span><b>" + Object.keys(S.accessories).length + " / " + ACCESSORIES.length + " 個</b></div>" +
     "<div class='statRow'><span>今日深まった絆</span><b>+" + (S.bondDay === todayStr() ? S.bondToday : 0) + " / " + 10 + "</b></div>" +
+    "<div class='statRow'><span>💙 毛の色</span><b>" + (S.blue ? "紺色（しょんぼり中）" : "いつもの色") + "</b></div>" +
     "<div class='statRow'><span>🔮 おみくじ連動</span><b>" + omikujiStatus() + "</b></div>" +
     "<button class='linkBtn' onclick='goOmikuji()'>🔮 めがね神社のおみくじを引く</button>");
 });
@@ -537,6 +552,7 @@ $("btnManual").addEventListener("click", function(){
     "<p>てまりさんの姿は、ずっと変わりません。その代わり、お世話を続けるほど「絆」が深まり、表情が少しずつ柔らかくなります。季節の着物へのお着替えもできます。</p>" +
     "<p>「🎐 待つ」を押すと、時間が少し進みます。お客さんが訪ねてくることもあります。扇子さんは、いつも遅れてきます。</p>" +
     "<p>糸の調子が悪くなると、てまりさんが困った顔になります。「🧵 糸の手入れ」で直してあげてください。倒れたりはしませんので、ゆっくりで大丈夫です。</p>" +
+    "<p>お世話が足りなくなると、てまりさんはしょんぼりして、毛の色が紺色になります。お茶やお菓子などでお世話をすると、元の色に戻ります。</p>" +
     "<p>記録はこの端末の中だけに保存されます。</p>" +
     "<p>お茶とお菓子は、季節や日によって中身が変わります。和の行事の日には、特別なお菓子と挨拶があります。</p>" +
     "<p>お世話を続けると、てまりさんから小物（かんざしや帯留め）をいただけることがあります。ずかんで集められます。</p>" +
