@@ -17,6 +17,8 @@
   #eventChip { position:absolute; top:40px; left:10px; background:rgba(163,59,59,.88); color:#fff6e0; font-size:12px; padding:4px 10px; border-radius:999px; display:none; }
   .bigImg { width:100%; border-radius:12px; margin-top:8px; }
   #pet { position:absolute; bottom:6px; left:50%; transform:translateX(-50%); height:262px; filter:drop-shadow(0 4px 5px rgba(60,35,15,.25)); }
+  @keyframes korokoro { 0%,100% { transform:translateX(-50%) rotate(0deg); } 25% { transform:translateX(-57%) rotate(-4deg); } 50% { transform:translateX(-44%) rotate(3deg); } 75% { transform:translateX(-52%) rotate(-2deg); } }
+  #pet.rolling { animation: korokoro .45s ease-in-out 3; }
   #guest { position:absolute; bottom:6px; right:2%; height:172px; display:none; filter:drop-shadow(0 3px 4px rgba(60,35,15,.25)); }
   #bubble { position:absolute; top:44px; left:10px; max-width:62%; background:rgba(255,253,247,.96); border:1.5px solid #b98d5e; border-radius:14px; padding:8px 11px; font-size:13.5px; line-height:1.5; display:none; box-shadow:0 2px 6px rgba(0,0,0,.12); }
   #bubble::after { content:""; position:absolute; bottom:-8px; left:34px; border:8px solid transparent; border-top-color:#b98d5e; border-bottom:0; }
@@ -84,7 +86,7 @@
 <div id="toast"></div>
 <script>
 "use strict";
-var APP_VERSION = "20261210-8";
+var APP_VERSION = "20261210-9";
 var SAVE_KEY = "temaritchi_v1";
 var SET_KEY = "temaritchi_settings";
 
@@ -92,6 +94,7 @@ var IMG = {
   normal:"tem-normal.webp", hohomi:"tem-hohomi.webp", egao:"tem-egao.webp",
   komari:"tem-komari.webp", nemui:"tem-nemui.webp",
   komariN:"tem-komari-navy.webp", nemuiN:"tem-nemui-navy.webp",
+  oishii:"tem-oishii.webp", bikkuri:"tem-bikkuri.webp", doya:"tem-doya.webp",
   spring:"tem-kimono-spring.webp", summer:"tem-kimono-summer.webp",
   autumn:"tem-kimono-autumn.webp", winter:"tem-kimono-winter.webp",
   room:"tem-room.jpg",
@@ -125,14 +128,16 @@ var BOND_LEVELS = [
   { at:90, title:"心の友" }, { at:180, title:"かけがえのない人" }
 ];
 var GUESTS = {
-  otsuru:{ name:"お鶴さん", img:"tem-guest-otsuru.webp", lines:["ふわりと、寄せていただきますね","折り紙の羽が、今日はよく折れていますの","待つ時間は、羽を休める時間ですわ"] },
-  kokeshi:{ name:"こけしさん", img:"tem-guest-kokeshi.webp", lines:["まあ、てまりさん。お元気そうで何よりです","わたくし、ここに座っているだけで十分ですの","お茶の香りが、とても良いですわね"] },
-  washi:{ name:"和紙さん", img:"tem-guest-washi.webp", lines:["……（紙が、かさりと鳴りました）","……（静かに、こちらを見ているようです）","……（風に、少しだけ揺れました）"] },
-  mizuhiki:{ name:"水引さん", img:"tem-guest-mizuhiki.webp", lines:["結び目が、今日もきれいに決まりました","ご縁というのは、結ぶものではなく、結ばれるものですわ","お祝いの心で、参りました"] },
-  sensu:{ name:"扇子さん", img:"tem-guest-sensu.webp", lines:["ごめんなさ〜い！ お待たせしました♡","やっぱり急いでも、美しくありたいですもの〜！","ふぅ〜、間に合いましたわ（間に合っていません）"] },
-  pome:{ name:"黒ポメちゃん", img:"tem-guest-pome.webp", lines:["（しっぽを、ぶんぶん振っています）","（てまりさんの周りを、うれしそうに回っています）","（手毬に鼻をくっつけて、くんくんしています）","わんっ！（元気いっぱいです）"] }
+  otsuru:{ name:"お鶴さん", img:"tem-guest-otsuru.webp", lines:["ふわりと、寄せていただきますね","折り紙の羽が、今日はよく折れていますの","待つ時間は、羽を休める時間ですわ","羽の手入れも、糸の手入れと似ていますの。……たぶん"] },
+  kokeshi:{ name:"こけしさん", img:"tem-guest-kokeshi.webp", lines:["まあ、てまりさん。お元気そうで何よりです","わたくし、ここに座っているだけで十分ですの","お茶の香りが、とても良いですわね","（こけしさんが、ほんの少しだけ笑った気がします）"] },
+  washi:{ name:"和紙さん", img:"tem-guest-washi.webp", lines:["……（紙が、かさりと鳴りました）","……（静かに、こちらを見ているようです）","……（風に、少しだけ揺れました）","……（今日は言葉が多いようです。三言も話しました）"] },
+  mizuhiki:{ name:"水引さん", img:"tem-guest-mizuhiki.webp", lines:["結び目が、今日もきれいに決まりました","ご縁というのは、結ぶものではなく、結ばれるものですわ","お祝いの心で、参りました","結びすぎて、自分でも解けなくなりました……"] },
+  sensu:{ name:"扇子さん", img:"tem-guest-sensu.webp", lines:["ごめんなさ〜い！ お待たせしました♡","やっぱり急いでも、美しくありたいですもの〜！","ふぅ〜、間に合いましたわ（間に合っていません）","あら、今日は早かったでしょう？（いつも通り遅刻です）","遅れた理由は内緒です。聞かないのが粋、ですわ♡"] },
+  pome:{ name:"黒ポメちゃん", img:"tem-guest-pome.webp", lines:["（しっぽを、ぶんぶん振っています）","（てまりさんの周りを、うれしそうに回っています）","（手毬に鼻をくっつけて、くんくんしています）","わんっ！（元気いっぱいです）","（おやつの匂いの方へ、全力で走っていきました）","（てまりさんの袖に顔をうずめて、寝てしまいました）"] }
 };
+var SENRYU = ["お茶どうぞ 今日も平和で ありがたい","ポメ来た日 部屋の空気が かき回る","扇子さん 来るの遅くて 二度寝した","糸切れた 心もほつれる そんな日も","お菓子もう 一つだけよと 二つ目が","紺色の 日もあるけれど また明日","眠い日は 無理はしないと 決めている","雨の日は 糸もしっとり 心まで","待つ時間 嫌いじゃないの ほんとだよ"];
 var LINES = {
+  honne:["（……本音を言えば、お菓子は毎日でも歓迎ですの）","（……たまには、誰かに転がしてほしい日もありますの）","（……扇子さんの遅刻、もう驚きませんの）","（……『待つ』のは得意ですけれど、お腹は正直ですの）","（……今の、聞かなかったことにしてくださいな）"],
   blue:["なんだか今日は、色まで沈んでしまいます……","藍の糸みたいに、静かにしていますね","お世話してくださると、色も心も戻りますの","少しだけ、そばにいてくださいな"],
   idle:["待つ時間は、嫌いじゃありませんの","お茶の湯気が、ゆっくり立っていますね","今日も、良い日になりますように","糸の結び目を、数えていましたの","窓の外は、どんな空でしょうね","障子の向こうで、風が鳴っていますね","手毬の模様は、見るたびに新しい発見がありますの","静かな部屋は、心が整いますわ","今日の糸は、よく撚れていますの","あなたの足音が聞こえると、嬉しくなりますの"],
   tea:["まあ、ありがとうございます","温かいお茶は、心まで温まりますの","一服、いただきますね"],
@@ -245,7 +250,7 @@ function tick(){
   if (S.lastDay !== todayStr()) {
     var yD = new Date(now - 86400000);
     var yStr = yD.getFullYear() + "-" + (yD.getMonth()+1) + "-" + yD.getDate();
-    if (S.lastDay) { S.days++; pushDiary("新しい一日が始まりました（" + (S.days+1) + "日目）"); S.streak = (S.lastDay === yStr) ? (S.streak || 0) + 1 : 1; }
+    if (S.lastDay) { S.days++; pushDiary("新しい一日が始まりました（" + (S.days+1) + "日目）"); S.streak = (S.lastDay === yStr) ? (S.streak || 0) + 1 : 1; if (Math.random() < 0.4) pushDiary("🍃 川柳：" + pick(SENRYU)); }
     else S.streak = 1;
     S.lastDay = todayStr();
   }
@@ -278,6 +283,7 @@ function faceKey(){
 }
 function currentImg(){
   if (S.blue) return S.sleeping ? IMG.nemuiN : IMG.komariN;
+  if (faceKeyOverride && Date.now() < faceUntil && IMG[faceKeyOverride]) return IMG[faceKeyOverride];
   if (S.kimono !== "aka" && IMG[S.kimono]) {
     if (S.sleeping) return IMG.nemui;
     if (S.thread < 30) return IMG.komari;
@@ -286,6 +292,11 @@ function currentImg(){
   return IMG[faceKey()];
 }
 var bubbleTimer = 0;
+var faceKeyOverride = "", faceUntil = 0;
+function react(key, ms){
+  faceKeyOverride = key; faceUntil = Date.now() + (ms || 2600);
+  setTimeout(function(){ render(); }, (ms || 2600) + 80);
+}
 function say(text){
   var b = $("bubble");
   b.textContent = text; b.style.display = "block";
@@ -406,7 +417,16 @@ function arriveGuest(id){
   if (all) awardAcc("tsuru");
   if (id === "pome") {
     S.mood = clamp(S.mood + 8);
-    say("まあ、黒ポメちゃん。今日も元気いっぱいですね");
+    if (Math.random() < 0.35) {
+      guestSay("（てまりさんを手毬と間違えて、転がし始めました！）");
+      say("まあまあ……転がっておりますわ……");
+      react("bikkuri", 3600);
+      var petEl = $("pet");
+      if (petEl && petEl.classList) { petEl.classList.add("rolling"); setTimeout(function(){ petEl.classList.remove("rolling"); }, 1500); }
+      pushDiary("黒ポメちゃんに、手毬と間違えて転がされました");
+    } else {
+      say("まあ、黒ポメちゃん。今日も元気いっぱいですね");
+    }
   }
 }
 function maybeVisitor(force){
@@ -427,6 +447,7 @@ $("guest").addEventListener("click", function(){
 });
 function idleLine(){
   if (S.blue) return pick(LINES.blue);
+  if (Math.random() < 0.08) return pick(LINES.honne);
   if (S.thread < 30) return pick(LINES.hotsure);
   if (S.belly < 25) return pick(LINES.hungry);
   var ev = todayEvent();
@@ -438,7 +459,7 @@ function idleLine(){
 $("btnTea").addEventListener("click", function(){
   S.belly = clamp(S.belly + 15); S.mood = clamp(S.mood + 8); addBond(1); care(1);
   S.counts.tea++; checkAccessories();
-  say(pick(LINES.tea)); toast("🍵 今日のお茶は「" + pickDaily(TEAS[seasonNow()], S.counts.tea) + "」です");
+  react("oishii"); say(pick(LINES.tea)); toast("🍵 今日のお茶は「" + pickDaily(TEAS[seasonNow()], S.counts.tea) + "」です");
   sfxPluck(); render(); save();
 });
 $("btnSnack").addEventListener("click", function(){
@@ -446,18 +467,18 @@ $("btnSnack").addEventListener("click", function(){
   S.counts.snack++; checkAccessories();
   var ev = todayEvent();
   var sweet = ev ? ev.sweet : pickDaily(SWEETS[seasonNow()], S.counts.snack);
-  say(pick(LINES.snack)); toast("🍡 今日のお菓子は「" + sweet + "」です");
+  react("oishii"); say(pick(LINES.snack)); toast("🍡 今日のお菓子は「" + sweet + "」です");
   sfxPluck(); render(); save();
 });
 $("btnThread").addEventListener("click", function(){
   S.thread = clamp(S.thread + 30); S.mood = clamp(S.mood + 5); addBond(2); care(1);
   S.counts.thread++; checkAccessories();
-  say(pick(LINES.thread)); sfxPluck(); render(); save();
+  react("doya"); say(pick(LINES.thread)); sfxPluck(); render(); save();
 });
 $("btnTalk").addEventListener("click", function(){
   S.mood = clamp(S.mood + 5); addBond(1); care(1);
   S.counts.talk++; checkAccessories();
-  say(pick(LINES.talk)); sfxPluck(); render(); save();
+  var tr = Math.random(); react(tr < 0.18 ? "doya" : (tr < 0.33 ? "bikkuri" : "egao")); say(pick(LINES.talk)); sfxPluck(); render(); save();
 });
 $("btnWait").addEventListener("click", function(){
   S.lastTick = Date.now() - 2 * 3600000;
@@ -554,6 +575,7 @@ $("btnManual").addEventListener("click", function(){
     "<p>「🎐 待つ」を押すと、時間が少し進みます。お客さんが訪ねてくることもあります。扇子さんは、いつも遅れてきます。</p>" +
     "<p>糸の調子が悪くなると、てまりさんが困った顔になります。「🧵 糸の手入れ」で直してあげてください。倒れたりはしませんので、ゆっくりで大丈夫です。</p>" +
     "<p>お世話が足りなくなると、てまりさんはしょんぼりして、毛の色が紺色になります。お茶やお菓子などでお世話をすると、元の色に戻ります。</p>" +
+    "<p>お世話をすると、てまりさんがいろんな表情を見せてくれます。たまに本音が漏れることも……？ 日記に川柳が混ざる日もあります。</p>" +
     "<p>記録はこの端末の中だけに保存されます。</p>" +
     "<p>お茶とお菓子は、季節や日によって中身が変わります。和の行事の日には、特別なお菓子と挨拶があります。</p>" +
     "<p>お世話を続けると、てまりさんから小物（かんざしや帯留め）をいただけることがあります。ずかんで集められます。</p>" +
