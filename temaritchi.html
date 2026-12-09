@@ -19,6 +19,11 @@
   #pet { position:absolute; bottom:6px; left:50%; transform:translateX(-50%); height:262px; filter:drop-shadow(0 4px 5px rgba(60,35,15,.25)); }
   @keyframes korokoro { 0%,100% { transform:translateX(-50%) rotate(0deg); } 25% { transform:translateX(-57%) rotate(-4deg); } 50% { transform:translateX(-44%) rotate(3deg); } 75% { transform:translateX(-52%) rotate(-2deg); } }
   #pet.rolling { animation: korokoro .45s ease-in-out 3; }
+  #catchStage { position:relative; height:280px; background:linear-gradient(#fdf3df,#f5e0ba); border:2px solid #e3cfa5; border-radius:14px; overflow:hidden; touch-action:manipulation; }
+  #catchBall { position:absolute; width:54px; height:54px; border-radius:50%; display:none; background:radial-gradient(circle at 32% 30%, rgba(255,255,255,.55), rgba(255,255,255,0) 42%), repeating-conic-gradient(from 0deg, #c0392b 0deg 18deg, #e67e22 18deg 36deg, #f3d27a 36deg 44deg, #a93226 44deg 62deg); box-shadow:inset -6px -8px 12px rgba(90,20,10,.35), 0 4px 8px rgba(60,35,15,.3); cursor:pointer; }
+  #catchMsg { position:absolute; left:0; right:0; bottom:8px; text-align:center; font-size:13px; color:#96754d; font-weight:700; pointer-events:none; padding:0 8px; }
+  #catchHud { text-align:center; font-weight:700; margin:10px 0 4px; color:#8a4b2a; font-size:15px; }
+  #catchStart { display:block; margin:8px auto 0; background:#a33b3b; color:#fff; border:none; padding:10px 34px; border-radius:999px; font-size:15px; font-weight:700; font-family:inherit; cursor:pointer; }
   #guest { position:absolute; bottom:6px; right:2%; height:172px; display:none; filter:drop-shadow(0 3px 4px rgba(60,35,15,.25)); }
   #bubble { position:absolute; top:44px; left:10px; max-width:62%; background:rgba(255,253,247,.96); border:1.5px solid #b98d5e; border-radius:14px; padding:8px 11px; font-size:13.5px; line-height:1.5; display:none; box-shadow:0 2px 6px rgba(0,0,0,.12); }
   #bubble::after { content:""; position:absolute; bottom:-8px; left:34px; border:8px solid transparent; border-top-color:#b98d5e; border-bottom:0; }
@@ -81,12 +86,13 @@
   <button id="btnManual">❓ せつめい</button>
   <button id="btnSound">🔇 おと</button>
   <button id="btnWeather">🌦 天気</button>
+  <button id="btnCatch">🧶 手毬キャッチ</button>
 </div>
 <div id="sheetWrap"><div id="sheet"></div></div>
 <div id="toast"></div>
 <script>
 "use strict";
-var APP_VERSION = "20261210-9";
+var APP_VERSION = "20261210-10";
 var SAVE_KEY = "temaritchi_v1";
 var SET_KEY = "temaritchi_settings";
 
@@ -204,7 +210,7 @@ function freshState(){
     guestsMet:{}, diary:[], days:0, firstDay:todayStr(), lastDay:"", lastTick:Date.now(),
     sleeping:false, blue:false, napUntil:0, visitor:null, visitorUntil:0, careToday:0, careDay:"", omikujiDay:"",
     counts:{ tea:0, snack:0, thread:0, talk:0, wait:0 }, streak:0, omikujiCount:0, accessories:{}, mankai:false, treasure:false, memorial:false,
-    pendingSensu:0, eventDay:"", bondDay:"", bondToday:0
+    pendingSensu:0, eventDay:"", bondDay:"", bondToday:0, catchBest:0, catchDay:""
   };
 }
 var S;
@@ -499,8 +505,74 @@ function openSheet(html){
   $("sheetWrap").style.display = "block";
   $("sheetClose").addEventListener("click", closeSheet);
 }
-function closeSheet(){ $("sheetWrap").style.display = "none"; }
+function closeSheet(){ $("sheetWrap").style.display = "none"; if (typeof stopCatch === "function") stopCatch(); }
 $("sheetWrap").addEventListener("click", function(e){ if (e.target === $("sheetWrap")) closeSheet(); });
+
+var catchTimer = 0, catchScore = 0, catchLeft = 20, catchPlaying = false;
+var ballX = 30, ballY = 30, ballVX = 2.2, ballVY = 1.8;
+function openCatch(){
+  openSheet("<h2>🧶 手毬キャッチ</h2>" +
+    "<p style='font-size:13px;text-align:center;color:#96754d;'>黒ポメちゃんが手毬を転がしてきました！<br>転がる手毬をタップして、20秒で何回キャッチできるかな？</p>" +
+    "<div id='catchStage'><div id='catchBall'></div><div id='catchMsg'>「スタート」を押してね</div></div>" +
+    "<div id='catchHud'>⏱ <span id='catchTime'>20</span>秒　🏆 <span id='catchScore'>0</span>回　自己ベスト " + (S.catchBest || 0) + "回</div>" +
+    "<button id='catchStart'>スタート</button>");
+  $("catchStart").addEventListener("click", startCatch);
+  $("catchBall").addEventListener("click", hitBall);
+}
+function startCatch(){
+  catchScore = 0; catchLeft = 20; catchPlaying = true;
+  ballX = 30; ballY = 30; ballVX = 2.2; ballVY = 1.8;
+  var b = $("catchBall"); b.style.display = "block"; b.style.left = ballX + "px"; b.style.top = ballY + "px";
+  $("catchStart").style.display = "none";
+  $("catchMsg").textContent = "いけいけ〜！";
+  updateCatchHud();
+  clearInterval(catchTimer);
+  var lastSec = Date.now();
+  catchTimer = setInterval(function(){
+    if (!catchPlaying) return;
+    var st = $("catchStage");
+    if (!st || $("sheetWrap").style.display === "none") { stopCatch(); return; }
+    var W = st.clientWidth - 54, H = st.clientHeight - 54;
+    ballX += ballVX; ballY += ballVY;
+    if (ballX < 0) { ballX = 0; ballVX = Math.abs(ballVX); }
+    if (ballX > W) { ballX = W; ballVX = -Math.abs(ballVX); }
+    if (ballY < 0) { ballY = 0; ballVY = Math.abs(ballVY); }
+    if (ballY > H) { ballY = H; ballVY = -Math.abs(ballVY); }
+    b.style.left = ballX + "px"; b.style.top = ballY + "px";
+    var now = Date.now();
+    if (now - lastSec >= 1000) { lastSec = now; catchLeft--; updateCatchHud(); if (catchLeft <= 0) endCatch(); }
+  }, 30);
+}
+function hitBall(){
+  if (!catchPlaying) return;
+  catchScore++;
+  ballVX = Math.max(-9, Math.min(9, ballVX * 1.12));
+  ballVY = Math.max(-9, Math.min(9, ballVY * 1.12));
+  if (Math.random() < 0.3) ballVX = -ballVX;
+  sfxPluck(); updateCatchHud();
+}
+function updateCatchHud(){
+  var t = $("catchTime"), s = $("catchScore");
+  if (t) t.textContent = Math.max(0, catchLeft);
+  if (s) s.textContent = catchScore;
+}
+function stopCatch(){ catchPlaying = false; clearInterval(catchTimer); }
+function endCatch(){
+  stopCatch();
+  var b = $("catchBall"); if (b) b.style.display = "none";
+  if (S.catchDay !== todayStr()) { S.catchDay = todayStr(); addBond(catchScore >= 10 ? 2 : 1); S.mood = clamp(S.mood + 5); }
+  var rec = catchScore > (S.catchBest || 0);
+  if (rec) { S.catchBest = catchScore; pushDiary("手毬キャッチで" + catchScore + "回キャッチしました（自己ベスト！）"); }
+  var line;
+  if (catchScore === 0) line = "てまりさん「あら……手毬は、逃げ足が速いですからね」";
+  else if (catchScore < 6) line = "てまりさん「" + catchScore + "回キャッチ！ 黒ポメちゃんも喜んでいます」";
+  else if (catchScore < 12) line = "てまりさん「まあ、" + catchScore + "回も！ なかなかの腕前ですわ」";
+  else line = "てまりさん「" + catchScore + "回……！ 見事ですわ！」";
+  var m = $("catchMsg"); if (m) m.textContent = line;
+  var st = $("catchStart"); if (st) { st.style.display = "block"; st.textContent = "もう一回"; }
+  save(); render();
+}
+$("btnCatch").addEventListener("click", openCatch);
 
 $("btnKimono").addEventListener("click", function(){
   var html = "<h2>👘 お着替え</h2><p style='font-size:13px;text-align:center;color:#96754d;'>顔はそのまま、着物だけ着替えます。<br>季節の着物は、その季節が来ると届きます。絆が深まると他の季節も着られます。</p>";
@@ -576,6 +648,7 @@ $("btnManual").addEventListener("click", function(){
     "<p>糸の調子が悪くなると、てまりさんが困った顔になります。「🧵 糸の手入れ」で直してあげてください。倒れたりはしませんので、ゆっくりで大丈夫です。</p>" +
     "<p>お世話が足りなくなると、てまりさんはしょんぼりして、毛の色が紺色になります。お茶やお菓子などでお世話をすると、元の色に戻ります。</p>" +
     "<p>お世話をすると、てまりさんがいろんな表情を見せてくれます。たまに本音が漏れることも……？ 日記に川柳が混ざる日もあります。</p>" +
+    "<p>「🧶 手毬キャッチ」は、黒ポメちゃんが転がしてきた手毬を20秒で何回キャッチできるかのミニゲームです。1日1回だけ、絆のおまけがつきます。</p>" +
     "<p>記録はこの端末の中だけに保存されます。</p>" +
     "<p>お茶とお菓子は、季節や日によって中身が変わります。和の行事の日には、特別なお菓子と挨拶があります。</p>" +
     "<p>お世話を続けると、てまりさんから小物（かんざしや帯留め）をいただけることがあります。ずかんで集められます。</p>" +
