@@ -39,10 +39,12 @@
   #visitorCat { position:absolute; right:16px; bottom:42px; width:84px; display:none; animation:bob 2.8s ease-in-out infinite; cursor:pointer; z-index:3; }
   #visitorBird { position:absolute; left:102px; top:4px; width:58px; display:none; animation:bob 2.2s ease-in-out infinite; cursor:pointer; z-index:3; }
   #visitorBoss { position:absolute; right:10px; bottom:36px; width:96px; display:none; animation:bob 2.6s ease-in-out infinite; cursor:pointer; z-index:3; }
+  #visitorOssan { position:absolute; right:12px; bottom:38px; width:94px; display:none; animation:bob 2.7s ease-in-out infinite; cursor:pointer; z-index:3; }
   #vBubble { position:absolute; display:none; background:#fff; border-radius:14px; padding:6px 10px; font-size:13px; font-weight:700; color:#5b4353; box-shadow:0 3px 10px rgba(0,0,0,.18); max-width:58%; z-index:6; line-height:1.35; }
   #vBubble::after { content:""; position:absolute; left:50%; margin-left:-6px; bottom:-7px; border:7px solid transparent; border-top-color:#fff; border-bottom:0; }
   #vBubble.vb-cat { right:8px; bottom:162px; }
   #vBubble.vb-boss { right:8px; bottom:234px; }
+  #vBubble.vb-ossan { right:8px; bottom:250px; }
   #vBubble.vb-panda { left:8px; bottom:132px; }
   #vBubble.vb-bird { left:78px; top:86px; }
   #vBubble.vb-bird::after { bottom:auto; top:-7px; border-top:0; border-bottom:7px solid #fff; }
@@ -129,6 +131,7 @@
   <img id="visitorCat" src="ose-cat.webp" alt="">
   <img id="visitorBird" src="ose-bird.webp" alt="">
   <img id="visitorBoss" src="ose-boss.webp" alt="">
+  <img id="visitorOssan" src="meg-adult-normal.webp" alt="">
   <div id="vBubble"></div>
   <div id="decorL" class="shelf"></div>
   <div id="decorR" class="shelf"></div>
@@ -175,7 +178,7 @@
 "use strict";
 var KEY = "osewatchi_v1";
 var PHOTO_KEY = "osewatchi_photo_v1";
-var APP_VERSION = "20251209-3";
+var APP_VERSION = "20251210-1";
 var IMG = {
   egg: "ose-egg.webp",
   baby: { normal:"ose-baby.webp", play:"ose-baby-play.webp", calm:"ose-baby-calm.webp" },
@@ -488,7 +491,7 @@ function freshState(zukan, generation){
     generation:generation||1, zukan:zukan||{ normal:false, genki:false, oshare:false, gutara:false, kuishinbo:false, finals:{ normal:false, genki:false, oshare:false, gutara:false, macho:false, kuishinbo:false }, babies:{ normal:false, play:false, calm:false }, children:{ normal:false, genki:false, oshare:false, gutara:false, kuishinbo:false } },
     totalCare:0, color:false, fridge:false, fridgeAt:0, diary:[], points:0,
     wxOn:false, wxLat:null, wxLon:null, wxAt:0, wxKind:"", wxMax:null, wxDay:"", heatDay:"",
-    streak:0, streakLast:"", rebelSeen:false, panda:false, pandaWhy:"", evtFlags:{}, rareMet:0, animalZukan:{ panda:false, cat:false, bird:false, boss:false }, visitor:null, visitorRollAt:0, items:{},
+    streak:0, streakLast:"", rebelSeen:false, panda:false, pandaWhy:"", evtFlags:{}, rareMet:0, animalZukan:{ panda:false, cat:false, bird:false, boss:false, ossan:false }, visitor:null, visitorRollAt:0, items:{},
     healthDay:"", stepsToday:0, stepsPts:0, walkDone:false, train:{push:0,sit:0,squat:0}, trainPts:0, trainSlim:0, trainDone:false, trainFull:false, trainStreak:0, trainLast:"", trainDaysLife:0, trainRepsLife:0, finalKind:"", fortuneDay:""
   };
 }
@@ -500,8 +503,9 @@ var STAGE_BASE = { 1:3.0, 2:16, 3:48, 4:50 };
 var FAT_MARGIN = { 1:1.5, 2:4, 3:6, 4:6 };
 if (S.color===undefined) S.color=false;
 if (S.rareMet===undefined) S.rareMet = S.color ? 1 : 0;
-if (!S.animalZukan) S.animalZukan = { panda:false, cat:false, bird:false, boss:false };
+if (!S.animalZukan) S.animalZukan = { panda:false, cat:false, bird:false, boss:false, ossan:false };
 if (S.animalZukan.boss===undefined) S.animalZukan.boss = false;
+if (S.animalZukan.ossan===undefined) S.animalZukan.ossan = false;
 if (S.visitor===undefined) S.visitor = null;
 if (S.visitorRollAt===undefined) S.visitorRollAt = 0;
 if (S.panda) S.animalZukan.panda = true;
@@ -648,14 +652,15 @@ var ANIMALS = {
   panda: { name:"ミニパンダ", img:"ose-panda.webp" },
   cat: { name:"猫", img:"ose-cat.webp", lines:["🐱 にゃーん（遊びに来たで）","🐱 ここ、居心地ええなぁ","🐱 ……（じーっと見ている）","🐱 にゃあ！（かまってほしいらしい）","🐱 ゴロゴロ…（ごきげんや）","🐱 おやつ、持ってへん？"] },
   bird: { name:"小鳥", img:"ose-bird.webp", lines:["🐦 ピヨピヨ♪（窓から見てたで）","🐦 ええ天気やと歌いたくなるわ♪","🐦 チュン！（あいさつしてくれた）","🐦 ……（首をかしげている）","🐦 ピヨ〜♪（ごきげんに歌ってる）"] },
-  boss: { name:"BOSS", img:"ose-boss.webp", lines:["🕶 わたしがBOSSや。覚えとけ","🕶 よう来たな…やない、わたしが来たんや。歓迎しろ","🕶 水を持ってこい","🕶 肩をもめ","🕶 おやつを献上せよ","🕶 ええ部屋やないか。その調子で育てろ","🕶 よくやってる。褒めてつかわす","🕶 わたしに逆らうなよ","🕶 今日のところは帰ってやる。感謝しろ","🕶 働け。…いや、お前は遊んでてええ"] }
+  boss: { name:"BOSS", img:"ose-boss.webp", lines:["🕶 わたしがBOSSや。覚えとけ","🕶 よう来たな…やない、わたしが来たんや。歓迎しろ","🕶 水を持ってこい","🕶 肩をもめ","🕶 おやつを献上せよ","🕶 ええ部屋やないか。その調子で育てろ","🕶 よくやってる。褒めてつかわす","🕶 わたしに逆らうなよ","🕶 今日のところは帰ってやる。感謝しろ","🕶 働け。…いや、お前は遊んでてええ"] },
+  ossan: { name:"おっさん", img:"meg-adult-normal.webp", lines:["👓 おっさんやで。ほんものやで","👓 JJ、元気にしとるか？","👓 たまにはおっさんも遊びに来るねん","👓 おっさんを見つけるとは、ええ運しとるな","👓 写真？ええよ、撮りや","👓 おやつ？…あるなら、もらうけどな","👓 ここ、ええ部屋やな。おっさんも住みたいわ","👓 また来るわ。たぶん、気が向いたらな"] }
 };
 function visitorKind(){
   if (S.visitor && S.visitor.until > Date.now()) return S.visitor.kind;
   return null;
 }
 function meetAnimal(kind){
-  if (!S.animalZukan) S.animalZukan = { panda:false, cat:false, bird:false, boss:false };
+  if (!S.animalZukan) S.animalZukan = { panda:false, cat:false, bird:false, boss:false, ossan:false };
   if (S.animalZukan[kind]) return;
   S.animalZukan[kind] = true;
   toast("🐾 " + ANIMALS[kind].name + "が遊びに来た！どうぶつずかんに記録したで");
@@ -670,7 +675,8 @@ function maybeSpawnVisitor(){
   S.visitorRollAt = now;
   if (Math.random() >= 0.45) return;
   var kind;
-  if (Math.random() < 0.12) kind = "boss";
+  if (Math.random() < 0.03) kind = "ossan";
+  else if (Math.random() < 0.12) kind = "boss";
   else {
     var pool = ["cat","bird"];
     if (!S.panda) pool.push("panda");
@@ -684,6 +690,7 @@ function renderVisitors(){
   var ce = $("visitorCat"); if (ce) ce.style.display = vk==="cat" ? "block" : "none";
   var be = $("visitorBird"); if (be) be.style.display = vk==="bird" ? "block" : "none";
   var bo = $("visitorBoss"); if (bo) bo.style.display = vk==="boss" ? "block" : "none";
+  var oe = $("visitorOssan"); if (oe) oe.style.display = vk==="ossan" ? "block" : "none";
 }
 
 function noteCareDay(){ var t=dayKey(); if (S.streakLast===t) return; var y=new Date(); y.setDate(y.getDate()-1); var yk=y.getFullYear()+"-"+(y.getMonth()+1)+"-"+y.getDate(); S.streak = (S.streakLast===yk) ? (S.streak||0)+1 : 1; S.streakLast=t; if (S.streak>=7) unlockPanda("7日間連続お世話"); }
@@ -1526,8 +1533,8 @@ $("btnZukan").addEventListener("click", function(){
     html += "<div class='zukanCell"+(fgot?"":" locked")+"'><img src='"+IMG.final[fv]+"' alt=''><br>"+(fgot?VARIANT_NAMES[fv]+"型":"？？？")+"</div>";
   }
   html += "</div>" + (allGot ? "<p style='text-align:center;font-weight:900;color:#e75480;margin-top:8px;'>🏆 コンプリート！全種制覇やで！</p>" : "");
-  var az = S.animalZukan || { panda:false, cat:false, bird:false, boss:false };
-  var aOrder = ["panda","cat","bird","boss"];
+  var az = S.animalZukan || { panda:false, cat:false, bird:false, boss:false, ossan:false };
+  var aOrder = ["panda","cat","bird","boss","ossan"];
   var aGot = aOrder.every(function(k){ return az[k]; });
   html += "<p style='text-align:center;font-weight:900;color:#a35;margin:12px 0 6px;'>🐾 どうぶつずかん（お客さん）</p><div class='zukanGrid'>";
   for (var a=0;a<aOrder.length;a++){
@@ -1569,6 +1576,7 @@ $("panda").addEventListener("click", function(){ if (!pandaVisible()) return; sa
 $("visitorCat").addEventListener("click", function(){ if (visitorKind()!=="cat") return; SFX.pet(); sayVisitor("cat", pick(ANIMALS.cat.lines)); });
 $("visitorBird").addEventListener("click", function(){ if (visitorKind()!=="bird") return; SFX.pet(); sayVisitor("bird", pick(ANIMALS.bird.lines)); });
 $("visitorBoss").addEventListener("click", function(){ if (visitorKind()!=="boss") return; SFX.pet(); sayVisitor("boss", pick(ANIMALS.boss.lines)); });
+$("visitorOssan").addEventListener("click", function(){ if (visitorKind()!=="ossan") return; SFX.pet(); sayVisitor("ossan", pick(ANIMALS.ossan.lines)); });
 function priceOf(it){ return (it.name==="アイス" && S.heatDay===dayKey()) ? Math.floor(it.price/2) : it.price; }
 
 /* ----------ガチャ＆もちもの---------- */
