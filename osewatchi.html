@@ -178,7 +178,7 @@
 "use strict";
 var KEY = "osewatchi_v1";
 var PHOTO_KEY = "osewatchi_photo_v1";
-var APP_VERSION = "20251210-1";
+var APP_VERSION = "20251210-2";
 var IMG = {
   egg: "ose-egg.webp",
   baby: { normal:"ose-baby.webp", play:"ose-baby-play.webp", calm:"ose-baby-calm.webp" },
@@ -1541,6 +1541,7 @@ $("btnZukan").addEventListener("click", function(){
     var ak=aOrder[a], agot2=az[ak];
     html += "<div class='zukanCell"+(agot2?"":" locked")+"'><img src='"+ANIMALS[ak].img+"' alt=''><br>"+(agot2?ANIMALS[ak].name:"？？？")+"</div>";
   }
+  html += "</div>";
   var iGot = ITEMS.every(function(it){ return S.items && S.items[it.key]; });
   html += "<p style='text-align:center;font-weight:900;color:#a35;margin:12px 0 6px;'>🎁 もちもの（ガチャ）</p><div class='zukanGrid'>";
   for (var m2=0;m2<ITEMS.length;m2++){
