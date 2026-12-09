@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>めがね神社のおみくじ</title>
-<meta name="description" content="巫女姿のおっさんがおみくじを引いてくれる、1日1回の和風おみくじアプリ。和歌コレクションつき。">
+<meta name="description" content="巫女姿のおっさんがおみくじを引いてくれる、和風おみくじアプリ。和歌コレクションつき。">
 <link rel="icon" href="omk-icon-192.png">
 <link rel="apple-touch-icon" href="omk-icon-512.png">
 <meta name="theme-color" content="#a52a1e">
@@ -132,7 +132,7 @@
   <div class="lanterns"><span>🏮</span><span>🏮</span></div>
   <div class="shrine-name">め が ね 神 社</div>
   <h1>おみくじ</h1>
-  <div class="sub">1日1回、巫女のおっさんが引いてくれるで</div>
+  <div class="sub">巫女のおっさんが引いてくれるで</div>
 </header>
 <main>
   <div class="stage">
@@ -145,7 +145,7 @@
     <div id="stick"><div class="num" id="stickNum"></div></div>
     <br>
     <button class="bigBtn" id="drawBtn">おみくじを引く</button>
-    <div class="drawNote" id="drawNote">おみくじは1日1回までやで</div>
+    <div class="drawNote" id="drawNote">筒をタップしても引けるで</div>
   </div>
 
   <div id="paper"></div>
@@ -169,7 +169,7 @@
 
 <script>
 "use strict";
-var APP_VERSION = "20261210-1";
+var APP_VERSION = "20261210-2";
 var SAVE_KEY = "megane_omikuji_v1";
 var LINK_KEY = "megane_omikuji_link";
 var RANKS = [
@@ -226,7 +226,7 @@ var MIKO_LINES = {
   kyo:["凶か…。でも大丈夫。悪い運はここに置いていき","凶は『今日は慎重に』の合図や。無理せんとき"]
 };
 var KANNUSHI_LINES = ["超大吉や…！ わし自ら出てきたで","滅多に出ん超大吉や。大事に過ごしや"];
-var IDLE_LINES = ["ようお参り。今日の運勢、見ていくか？","おみくじは1日1回までやで","筒を振る時は、心を静かにやで","ええ日になりますように"];
+var IDLE_LINES = ["ようお参り。今日の運勢、見ていくか？","何回引いても怒らへんで","筒を振る時は、心を静かにやで","ええ日になりますように"];
 </script>
 <script>
 "use strict";
@@ -288,15 +288,19 @@ function doDraw(){
   var rank = rollRank();
   var poemIdx = Math.floor(Math.random() * POEMS.length);
   var res = { rank: rank.key, poem: poemIdx, num: poemIdx + 1, date: todayStr() };
-  S.lastDate = res.date; S.today = res; S.total++;
+  var isFirstToday = S.lastDate !== res.date;
+  S.total++;
   S.history.unshift({ d: res.date, rank: rank.key, poem: poemIdx });
   if (S.history.length > 90) S.history.length = 90;
   var isNewPoem = !S.poems[poemIdx];
   S.poems[poemIdx] = true;
+  if (isFirstToday) {
+    S.lastDate = res.date; S.today = res;
+    try {
+      localStorage.setItem(LINK_KEY, JSON.stringify({ date: res.date, rank: rank.key, points: rank.pts, from: FROM || "" }));
+    } catch(e){}
+  }
   save();
-  try {
-    localStorage.setItem(LINK_KEY, JSON.stringify({ date: res.date, rank: rank.key, points: rank.pts, from: FROM || "" }));
-  } catch(e){}
   return { res: res, isNewPoem: isNewPoem };
 }
 function rankOf(key){ for (var i=0;i<RANKS.length;i++) if (RANKS[i].key === key) return RANKS[i]; return RANKS[3]; }
@@ -328,15 +332,14 @@ function renderResult(res, isNewPoem){
   paper.scrollIntoView({ behavior:"smooth", block:"nearest" });
 }
 
-function setDrawnState(){
-  $("drawBtn").disabled = true;
-  $("drawBtn").textContent = "今日は引いたで";
-  $("drawNote").textContent = "また明日、引いに来てな";
+function setAfterDrawState(){
+  $("drawBtn").disabled = false;
+  $("drawBtn").textContent = "もう一回引く";
+  $("drawNote").textContent = "今日の運勢は最初の一回で決まりやで";
 }
 
 function onDraw(){
   if (drawing) return;
-  if (S.lastDate === todayStr() && S.today) { renderResult(S.today, false); setDrawnState(); return; }
   drawing = true;
   ac();
   $("drawBtn").disabled = true;
@@ -350,7 +353,7 @@ function onDraw(){
     revealSound();
     setTimeout(function(){
       renderResult(out.res, out.isNewPoem);
-      setDrawnState();
+      setAfterDrawState();
       drawing = false;
     }, 650);
   }, 1000);
@@ -382,8 +385,8 @@ function openHistory(){
 }
 function openManual(){
   var html = "<h2>❓ せつめい</h2><div class='manual'>"
-    + "<p><b>めがね神社のおみくじ</b>は、巫女姿のおっさんが引いてくれる1日1回のおみくじアプリやで。</p>"
-    + "<p>・おみくじは<b>1日1回</b>まで。結果はその日ずっと見返せるで。</p>"
+    + "<p><b>めがね神社のおみくじ</b>は、巫女姿のおっさんが引いてくれるおみくじアプリやで。</p>"
+    + "<p>・おみくじは<b>何回でも</b>引けるで。ただし、その日の<b>最初の一回</b>が「今日のおみくじ」として残るで。</p>"
     + "<p>・運勢は<b>超大吉〜凶</b>の7段階。超大吉（3%）を引くと、滅多に出てこない<b>神主のおっさん</b>が現れるで。</p>"
     + "<p>・おみくじには毎回、古典の<b>和歌</b>が一首ついてくる。集めた和歌は「和歌ずかん」に溜まっていくで（全" + POEMS.length + "首）。</p>"
     + "<p>・結果は「結果をシェア」で画像にできる。そのまま保存したり送ったりしてな。</p>"
@@ -442,9 +445,9 @@ function init(){
   $("soundBtn").onclick = function(){ S.sound = !S.sound; save(); updSound(); toast(S.sound ? "おとを出すで" : "おとを消したで"); };
   updSound();
   if (S.lastDate === todayStr() && S.today) {
-    setDrawnState();
+    setAfterDrawState();
     renderResult(S.today, false);
-    $("bubble").textContent = "今日はもう引いたで。また明日な";
+    $("bubble").textContent = "今日のおみくじはこれやったな。もう一回引く？";
   } else {
     $("bubble").textContent = pickLine(IDLE_LINES);
   }
