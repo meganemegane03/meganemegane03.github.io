@@ -11,7 +11,6 @@
   header h1 { font-size:19px; letter-spacing:2px; }
   header .ver { font-size:11px; opacity:.85; }
   #room { position:relative; height:340px; background:#e8dcc3 center/cover no-repeat; overflow:hidden; }
-  #scrollLabel { position:absolute; top:14px; right:16px; writing-mode:vertical-rl; background:rgba(250,246,235,.92); border:1px solid #c9b896; padding:10px 5px; font-size:17px; letter-spacing:4px; color:#5a4632; border-radius:2px; box-shadow:0 1px 3px rgba(0,0,0,.15); }
   #seasonChip { position:absolute; top:10px; left:10px; background:rgba(90,62,38,.75); color:#fdf6e3; font-size:12px; padding:4px 10px; border-radius:999px; }
   #eventChip { position:absolute; top:40px; left:10px; background:rgba(163,59,59,.88); color:#fff6e0; font-size:12px; padding:4px 10px; border-radius:999px; display:none; }
   .bigImg { width:100%; border-radius:12px; margin-top:8px; }
@@ -54,7 +53,6 @@
 <div id="room">
   <div id="seasonChip"></div>
   <div id="eventChip"></div>
-  <div id="scrollLabel">待</div>
   <div id="bubble"></div>
   <img id="pet" alt="てまりさん">
   <div id="guestName"></div>
@@ -84,7 +82,7 @@
 <div id="toast"></div>
 <script>
 "use strict";
-var APP_VERSION = "20261210-4";
+var APP_VERSION = "20261210-5";
 var SAVE_KEY = "temaritchi_v1";
 var SET_KEY = "temaritchi_settings";
 
@@ -301,7 +299,6 @@ function render(){
   var evR = todayEvent();
   $("eventChip").style.display = evR ? "block" : "none";
   if (evR) $("eventChip").textContent = evR.emoji + " 今日は" + evR.name;
-  $("scrollLabel").textContent = bondLevel() >= 4 ? "心" : sea.scroll;
   $("pet").src = currentImg();
   var g = S.visitor ? GUESTS[S.visitor] : null;
   $("guest").style.display = g ? "block" : "none";
