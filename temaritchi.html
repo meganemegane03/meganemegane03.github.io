@@ -84,7 +84,7 @@
 <div id="toast"></div>
 <script>
 "use strict";
-var APP_VERSION = "20261210-7";
+var APP_VERSION = "20261210-8";
 var SAVE_KEY = "temaritchi_v1";
 var SET_KEY = "temaritchi_settings";
 
@@ -170,14 +170,14 @@ function todayEvent(){
   return null;
 }
 var ACCESSORIES = [
-  { id:"sakura", name:"桜のかんざし", how:"春に、お客さんと会うと" },
-  { id:"furin", name:"風鈴の帯留め", how:"夏に「待つ」を5回すると" },
-  { id:"momiji", name:"紅葉のかんざし", how:"秋に、お茶を10回出すと" },
-  { id:"yuki", name:"雪うさぎの帯留め", how:"冬に、糸の手入れを5回すると" },
+  { id:"sakura", name:"桜のかんざし", how:"3日連続でアプリを開くと" },
+  { id:"furin", name:"風鈴の帯留め", how:"おみくじ連動を3回受けると" },
+  { id:"momiji", name:"紅葉のかんざし", how:"お茶を通算20回出すと" },
+  { id:"yuki", name:"雪うさぎの帯留め", how:"糸の手入れを通算15回すると" },
   { id:"tsuru", name:"鶴の帯留め", how:"お客さん全員と会うと" },
   { id:"temari", name:"手毬の根付", how:"絆が「心の友」に深まると" },
   { id:"ougi", name:"金の扇子", how:"扇子さんと3回会うと" },
-  { id:"tsuki", name:"月の帯留め", how:"お月見の日に、お世話すると" }
+  { id:"tsuki", name:"月の帯留め", how:"合計20日アプリを開くと" }
 ];
 var WX_LINES = {
   "晴れ":["今日は良いお天気ですね。障子が明るいですわ","青空が見えますね。心まで晴れるようです"],
@@ -198,7 +198,7 @@ function freshState(){
     kimonoGot:{ aka:true, spring:false, summer:false, autumn:false, winter:false },
     guestsMet:{}, diary:[], days:0, firstDay:todayStr(), lastDay:"", lastTick:Date.now(),
     sleeping:false, blue:false, napUntil:0, visitor:null, visitorUntil:0, careToday:0, careDay:"", omikujiDay:"",
-    counts:{ tea:0, snack:0, thread:0, talk:0, wait:0 }, accessories:{}, mankai:false, treasure:false, memorial:false,
+    counts:{ tea:0, snack:0, thread:0, talk:0, wait:0 }, streak:0, omikujiCount:0, accessories:{}, mankai:false, treasure:false, memorial:false,
     pendingSensu:0, eventDay:"", bondDay:"", bondToday:0
   };
 }
@@ -243,7 +243,10 @@ function tick(){
   }
   if (S.careDay !== todayStr()) { S.careDay = todayStr(); S.careToday = 0; }
   if (S.lastDay !== todayStr()) {
-    if (S.lastDay) { S.days++; pushDiary("新しい一日が始まりました（" + (S.days+1) + "日目）"); }
+    var yD = new Date(now - 86400000);
+    var yStr = yD.getFullYear() + "-" + (yD.getMonth()+1) + "-" + yD.getDate();
+    if (S.lastDay) { S.days++; pushDiary("新しい一日が始まりました（" + (S.days+1) + "日目）"); S.streak = (S.lastDay === yStr) ? (S.streak || 0) + 1 : 1; }
+    else S.streak = 1;
     S.lastDay = todayStr();
   }
   if (S.sleeping && now > S.napUntil) { S.sleeping = false; S.mood = clamp(S.mood + 12); say("よく眠れました。ありがとうございます"); }
@@ -261,6 +264,7 @@ function tick(){
     pushDiary("お世話のおかげで、毛の色が元に戻りました");
     say("色が戻りました。ありがとうございます");
   }
+  checkAccessories();
   seasonKimonoUnlock();
   save();
 }
@@ -348,12 +352,11 @@ function awardAcc(id){
   if (a) { pushDiary("小物をいただきました：「" + a.name + "」"); toast("🎀 小物が増えたよ：「" + a.name + "」"); }
 }
 function checkAccessories(){
-  var sea = seasonNow();
-  if (sea === "summer" && S.counts.wait >= 5) awardAcc("furin");
-  if (sea === "autumn" && S.counts.tea >= 10) awardAcc("momiji");
-  if (sea === "winter" && S.counts.thread >= 5) awardAcc("yuki");
-  var ev = todayEvent();
-  if (ev && ev.name === "お月見") awardAcc("tsuki");
+  if ((S.streak || 0) >= 3) awardAcc("sakura");
+  if ((S.omikujiCount || 0) >= 3) awardAcc("furin");
+  if (S.counts.tea >= 20) awardAcc("momiji");
+  if (S.counts.thread >= 15) awardAcc("yuki");
+  if ((S.days + 1) >= 20) awardAcc("tsuki");
 }
 var MANKAI_PAGES = [
   "……あの、聞いてくださいますか。わたくし、ずっと、待っていましたの。",
@@ -397,7 +400,6 @@ function arriveGuest(id){
   if (first) pushDiary(GUESTS[id].name + "が、初めて訪ねてきました");
   guestSay(pick(GUESTS[id].lines));
   sfxChime();
-  if (seasonNow() === "spring") awardAcc("sakura");
   if (id === "sensu" && S.guestsMet.sensu >= 3) awardAcc("ougi");
   var all = true, ks = Object.keys(GUESTS);
   for (var i=0;i<ks.length;i++) if (!S.guestsMet[ks[i]]) all = false;
@@ -608,6 +610,8 @@ function claimOmikuji(){
   var L = omikujiLink(); if (!L) return;
   if (L.date !== todayStr() || S.omikujiDay === L.date) return;
   S.omikujiDay = L.date;
+  S.omikujiCount = (S.omikujiCount || 0) + 1;
+  checkAccessories();
   S.mood = Math.min(100, S.mood + 15);
   pushDiary("めがね神社のおみくじで「" + L.rank + "」を引きました");
   addBond(L.points || 1);
