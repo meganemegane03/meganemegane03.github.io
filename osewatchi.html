@@ -178,7 +178,7 @@
 "use strict";
 var KEY = "osewatchi_v1";
 var PHOTO_KEY = "osewatchi_photo_v1";
-var APP_VERSION = "20251210-2";
+var APP_VERSION = "20251210-3";
 var IMG = {
   egg: "ose-egg.webp",
   baby: { normal:"ose-baby.webp", play:"ose-baby-play.webp", calm:"ose-baby-calm.webp" },
@@ -1275,10 +1275,19 @@ function openJanken(){
       S.weight = Math.max(slimFloor(), Math.round((S.weight-0.1)*10)/10);
       if (wb>=fatLine() && S.weight<fatLine()){ pushDiary("運動がんばって痩せた！"); setTimeout(function(){ toast("🎉 運動で痩せたで！"); }, 400); }
       S.tendPlay++; care(3);
-      closeSheet(); happy();
+      happy();
       if (res===2) SFX.happy(); else if (res===1) SFX.sad(); else SFX.tap();
       if (res===2) S.points += 3;
       say("わしは"+hands[cpu]+"！"+(res===2?"負けた〜、つよいな！":res===0?"あいこやな！":"わしの勝ちやで！"));
+      openSheet("<h2>✊ じゃんけん</h2>"
+        + "<p style='text-align:center;font-size:30px;font-weight:800;margin:10px 0;'>あなた " + hands[me] + "　vs　わし " + hands[cpu] + "</p>"
+        + "<p style='text-align:center;font-size:20px;font-weight:800;color:#e75480;'>"
+        + (res===2 ? "あなたの勝ち！ +3pt" : res===0 ? "あいこやな！" : "わしの勝ちやで！") + "</p>"
+        + "<button class='bigBtn' id='jkAgain'>もう一回</button>"
+        + "<button class='closeBtn' id='jkClose'>やめる</button>");
+      $("jkAgain").addEventListener("click", openJanken);
+      $("jkClose").addEventListener("click", closeSheet);
+      render(); save();
     });
   }
 }
