@@ -116,7 +116,7 @@
 
 <script>
 "use strict";
-var APP_VERSION = "20261210-3";
+var APP_VERSION = "20261210-4";
 var SAVE_KEY = "megane_kakurenbo_v1";
 var LINK_KEY = "megane_pome_link";
 var GAME_SEC = 30, LINK_MIN_SCORE = 10;
@@ -148,9 +148,18 @@ function tone(freq, t, dur, vol){
   o.start(c.currentTime + t); o.stop(c.currentTime + t + dur);
 }
 function sfxPop(){ tone(440, 0, 0.06, 0.08); }
+function toneSq(freq, t, dur, vol){
+  var c = ac(); if (!c) return;
+  var o = c.createOscillator(), g = c.createGain();
+  o.type = "square"; o.frequency.value = freq;
+  g.gain.setValueAtTime(vol, c.currentTime + t);
+  g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + t + dur);
+  o.connect(g); g.connect(c.destination);
+  o.start(c.currentTime + t); o.stop(c.currentTime + t + dur);
+}
 function sfxHit(kind){
   if (kind === "temari") { tone(1318.5, 0, 0.14, 0.12); tone(1760, 0.08, 0.2, 0.12); }
-  else if (kind === "ossan") { tone(196, 0, 0.12, 0.14); tone(262, 0.09, 0.16, 0.12); }
+  else if (kind === "ossan") { toneSq(146.83, 0, 0.12, 0.12); toneSq(146.83, 0.17, 0.22, 0.12); }
   else { tone(659.25, 0, 0.1, 0.12); tone(880, 0.07, 0.14, 0.12); }
 }
 function sfxEnd(){ tone(523.25, 0, 0.16, 0.13); tone(659.25, 0.11, 0.16, 0.13); tone(783.99, 0.22, 0.26, 0.14); }
