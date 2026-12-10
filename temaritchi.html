@@ -92,7 +92,7 @@
 <div id="toast"></div>
 <script>
 "use strict";
-var APP_VERSION = "20261210-11";
+var APP_VERSION = "20261210-12";
 var SAVE_KEY = "temaritchi_v1";
 var SET_KEY = "temaritchi_settings";
 
@@ -208,8 +208,8 @@ function freshState(){
     mood:70, belly:70, thread:90, bond:0, kimono:"aka",
     kimonoGot:{ aka:true, spring:false, summer:false, autumn:false, winter:false },
     guestsMet:{}, diary:[], days:0, firstDay:todayStr(), lastDay:"", lastTick:Date.now(),
-    sleeping:false, blue:false, napUntil:0, visitor:null, visitorUntil:0, careToday:0, careDay:"", omikujiDay:"", senryuDay:"",
-    counts:{ tea:0, snack:0, thread:0, talk:0, wait:0 }, streak:0, omikujiCount:0, senryuCount:0, accessories:{}, mankai:false, treasure:false, memorial:false,
+    sleeping:false, blue:false, napUntil:0, visitor:null, visitorUntil:0, careToday:0, careDay:"", omikujiDay:"", senryuDay:"", kaiDay:"",
+    counts:{ tea:0, snack:0, thread:0, talk:0, wait:0 }, streak:0, omikujiCount:0, senryuCount:0, kaiCount:0, accessories:{}, mankai:false, treasure:false, memorial:false,
     pendingSensu:0, eventDay:"", bondDay:"", bondToday:0, catchBest:0, catchDay:""
   };
 }
@@ -639,8 +639,10 @@ $("btnStatus").addEventListener("click", function(){
     "<div class='statRow'><span>💙 毛の色</span><b>" + (S.blue ? "紺色（しょんぼり中）" : "いつもの色") + "</b></div>" +
     "<div class='statRow'><span>🔮 おみくじ連動</span><b>" + omikujiStatus() + "</b></div>" +
     "<div class='statRow'><span>🍃 川柳連動</span><b>" + senryuStatus() + "</b></div>" +
+    "<div class='statRow'><span>🐚 貝合わせ連動</span><b>" + kaiStatus() + "</b></div>" +
     "<button class='linkBtn' onclick='goOmikuji()'>🔮 めがね神社のおみくじを引く</button>" +
-    "<button class='linkBtn' onclick='goSenryu()'>🍃 川柳スロットで詠む</button>");
+    "<button class='linkBtn' onclick='goSenryu()'>🍃 川柳スロットで詠む</button>" +
+    "<button class='linkBtn' onclick='goKai()'>🐚 貝合わせで遊ぶ</button>");
 });
 $("btnManual").addEventListener("click", function(){
   openSheet("<h2>❓ せつめい</h2><div class='manual'>" +
@@ -660,6 +662,7 @@ $("btnManual").addEventListener("click", function(){
     "<p>絆が一番深まると、特別な日が訪れます。</p>" +
     "<p>🔮 めがね神社のおみくじと連動しています。その日の最初のおみくじの結果が、こちらにも福として届きます（絆が深まります）。</p>" +
     "<p>🍃 めがね神社の川柳スロットとも連動しています。その日最初にできた句が届いて、絆が深まります（大当たりの句は多めです）。</p>" +
+    "<p>🐚 めがね神社の貝合わせとも連動しています。その日最初に全部そろえると、貝が届いて絆が深まります。</p>" +
     "<p>※キャラクター「てまりさん」は、原作者さまの作品です。許可をいただいて公開しています。</p>" +
     "</div>");
 });
@@ -736,6 +739,26 @@ function claimSenryu(){
   else toast("🍃 川柳が届きました：「" + L.text + "」");
   save();
 }
+function goKai(){ location.href = "https://meganemegane03.github.io/kaiawase.html?from=temaritchi"; }
+function kaiLink(){ try { return JSON.parse(localStorage.getItem("megane_kaiawase_link") || "null"); } catch(e){ return null; } }
+function kaiStatus(){
+  if (S.kaiDay === todayStr()) return "今日は受け取り済みです";
+  var L = kaiLink();
+  if (L && L.date === todayStr()) return "貝が届いています";
+  return "まだ揃えていません";
+}
+function claimKaiawase(){
+  var L = kaiLink(); if (!L) return;
+  if (L.date !== todayStr() || S.kaiDay === L.date) return;
+  S.kaiDay = L.date;
+  S.kaiCount = (S.kaiCount || 0) + 1;
+  S.mood = Math.min(100, S.mood + 10);
+  pushDiary("貝合わせの貝がそろいました（" + L.moves + "手）。てまりさんは貝の絵を、じっと眺めていました。");
+  addBond(L.points || 2);
+  say("まあ、見事な貝合わせ……。この絵、好きですわ");
+  toast("🐚 貝合わせが届きました（" + L.moves + "手）");
+  save();
+}
 
 /* ---------- 和風BGM（WebAudio生成） ---------- */
 var AC = null, bgmTimer = 0, bgmOn = false, melodyIdx = 3;
@@ -799,6 +822,7 @@ if (!localStorage.getItem(SAVE_KEY)) {
 render();
 claimOmikuji();
 claimSenryu();
+claimKaiawase();
 if (bondLevel() >= BOND_LEVELS.length-1 && !S.mankai) mankaiGrant(true);
 wxFetch();
 if (Math.random() < 0.4) maybeVisitor(false);
