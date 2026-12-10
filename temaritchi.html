@@ -14,8 +14,8 @@
   header .ver { font-size:11px; opacity:.85; }
   #room { position:relative; height:340px; background:#e8dcc3 center/cover no-repeat; overflow:hidden; }
   #dashImg { position:absolute; bottom:8%; width:150px; display:none; z-index:6; pointer-events:none; }
-  #dashImg.dashing { display:block; animation:dashRun 1.6s linear forwards; }
-  @keyframes dashRun { from { left:-42%; } to { left:104%; } }
+  #dashImg.dashing { display:block; animation:dashRun 2.1s linear forwards; }
+  @keyframes dashRun { from { left:104%; } to { left:-42%; } }
   #seasonChip { position:absolute; top:10px; left:10px; background:rgba(90,62,38,.75); color:#fdf6e3; font-size:12px; padding:4px 10px; border-radius:999px; }
   #eventChip { position:absolute; top:40px; left:10px; background:rgba(163,59,59,.88); color:#fff6e0; font-size:12px; padding:4px 10px; border-radius:999px; display:none; }
   .bigImg { width:100%; border-radius:12px; margin-top:8px; }
@@ -96,7 +96,7 @@
 <div id="toast"></div>
 <script>
 "use strict";
-var APP_VERSION = "20261210-20";
+var APP_VERSION = "20261210-21";
 var SAVE_KEY = "temaritchi_v1";
 var SET_KEY = "temaritchi_settings";
 
@@ -829,7 +829,7 @@ function dashEvent(){
   img.classList.add("dashing");
   $("pet").style.visibility = "hidden";
   say("あとで、説明いたしますわ〜！");
-  setTimeout(function(){ img.classList.remove("dashing"); $("pet").style.visibility = ""; dashing = false; }, 1700);
+  setTimeout(function(){ img.classList.remove("dashing"); $("pet").style.visibility = ""; dashing = false; }, 2200);
   if (S.dashDay !== todayStr()) {
     S.dashDay = todayStr();
     pushDiary("てまりさんが、必死の形相で走り抜けていきました。何かあったのでしょうか");
