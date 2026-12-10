@@ -96,7 +96,7 @@
 <div id="toast"></div>
 <script>
 "use strict";
-var APP_VERSION = "20261210-16";
+var APP_VERSION = "20261210-17";
 var SAVE_KEY = "temaritchi_v1";
 var SET_KEY = "temaritchi_settings";
 
@@ -817,8 +817,9 @@ function dashEvent(){
   img.src = IMG.dash;
   img.classList.remove("dashing"); void img.offsetWidth;
   img.classList.add("dashing");
+  $("pet").style.visibility = "hidden";
   say("あとで、説明いたしますわ〜！");
-  setTimeout(function(){ img.classList.remove("dashing"); dashing = false; }, 1700);
+  setTimeout(function(){ img.classList.remove("dashing"); $("pet").style.visibility = ""; dashing = false; }, 1700);
   if (S.dashDay !== todayStr()) {
     S.dashDay = todayStr();
     pushDiary("てまりさんが、必死の形相で走り抜けていきました。何かあったのでしょうか");
