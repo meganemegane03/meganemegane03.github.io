@@ -96,7 +96,7 @@
 <div id="toast"></div>
 <script>
 "use strict";
-var APP_VERSION = "20261210-19";
+var APP_VERSION = "20261210-20";
 var SAVE_KEY = "temaritchi_v1";
 var SET_KEY = "temaritchi_settings";
 
@@ -626,11 +626,12 @@ $("btnZukan").addEventListener("click", function(){
   html += "</div>";
   if (S.treasure) html += "<h2 style='margin-top:18px;'>🌸 宝物</h2><img class='bigImg' src='" + IMG.treasure + "' alt='手作りの手鞠'><p style='font-size:13px;text-align:center;color:#96754d;margin-top:6px;'>てまりさん手作りの手鞠（満開の日にいただきました）</p>";
   if (S.memorial) html += "<h2 style='margin-top:18px;'>📷 記念の絵</h2><img class='bigImg' src='" + IMG.memorial + "' alt='記念の絵'><p style='font-size:13px;text-align:center;color:#96754d;margin-top:6px;'>満開の日、みんなで撮った記念の絵</p>";
-  html += "<h2 style='margin-top:18px;'>📸 おもいで絵</h2>";
-  if (S.aiin) html += "<img class='bigImg' src='" + IMG.aiin + "' alt='あいーん'><p style='font-size:13px;text-align:center;color:#96754d;margin:6px 0 12px;'>縁側のてまりさん「あいーん」（話しかける通算30回）</p>";
-  else html += "<p style='font-size:13px;text-align:center;color:#b3a284;'>？？？（てまりさんと、もっとお話しすると…？）</p>";
-  if (S.nagi) html += "<img class='bigImg' src='" + IMG.nagi + "' alt='凪'><p style='font-size:13px;text-align:center;color:#96754d;margin-top:6px;'>エポケーして凪となる（「待つ」通算20回）</p>";
-  else html += "<p style='font-size:13px;text-align:center;color:#b3a284;'>？？？（てまりさんと、一緒に待つ時間を重ねると…？）</p>";
+  html += "<h2 style='margin-top:18px;'>📸 おもいで絵</h2><div class='zukanGrid'>";
+  if (S.aiin) html += "<div class='zukanCell' data-omoide='aiin' style='cursor:pointer;'><img src='" + IMG.aiin + "' alt='あいーん' style='width:100%;height:96px;object-fit:cover;border-radius:8px;'><br>あいーん<br><small>話しかける通算30回</small></div>";
+  else html += "<div class='zukanCell locked'><div style='font-size:30px;padding:10px 0;'>？</div>？？？<br><small>てまりさんと、もっとお話しするともらえます</small></div>";
+  if (S.nagi) html += "<div class='zukanCell' data-omoide='nagi' style='cursor:pointer;'><img src='" + IMG.nagi + "' alt='凪' style='width:100%;height:96px;object-fit:cover;border-radius:8px;'><br>凪<br><small>「待つ」通算20回</small></div>";
+  else html += "<div class='zukanCell locked'><div style='font-size:30px;padding:10px 0;'>？</div>？？？<br><small>一緒に待つ時間を重ねるともらえます</small></div>";
+  html += "</div>";
   html += "<h2 style='margin-top:18px;'>👘 着物の柄</h2><div class='zukanGrid'>";
   var faceImgs = { aka:IMG.normal, spring:IMG.spring, summer:IMG.summer, autumn:IMG.autumn, winter:IMG.winter };
   for (var j=0;j<KIMONOS.length;j++){
@@ -639,7 +640,13 @@ $("btnZukan").addEventListener("click", function(){
   }
   html += "</div>";
   openSheet(html);
+  var ocells = document.querySelectorAll("[data-omoide]");
+  for (var oc=0; oc<ocells.length; oc++) ocells[oc].addEventListener("click", function(){ viewOmoide(this.getAttribute("data-omoide")); });
 });
+function viewOmoide(key){
+  if (key === "aiin") openSheet("<h2>📸 あいーん</h2><img class='bigImg' src='" + IMG.aiin + "' alt='あいーん'><p style='font-size:13px;text-align:center;color:#96754d;margin-top:6px;'>縁側のてまりさん「あいーん」（話しかける通算30回）</p>");
+  else if (key === "nagi") openSheet("<h2>📸 凪</h2><img class='bigImg' src='" + IMG.nagi + "' alt='凪'><p style='font-size:13px;text-align:center;color:#96754d;margin-top:6px;'>エポケーして凪となる（「待つ」通算20回）</p>");
+}
 $("btnDiary").addEventListener("click", function(){
   var html = "<h2>📔 にっき</h2>";
   if (!S.diary.length) html += "<p style='text-align:center;font-size:13.5px;'>まだ何も書かれていません。</p>";
