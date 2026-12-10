@@ -116,14 +116,14 @@
 
 <script>
 "use strict";
-var APP_VERSION = "20261210-1";
+var APP_VERSION = "20261210-2";
 var SAVE_KEY = "megane_kakurenbo_v1";
 var LINK_KEY = "megane_pome_link";
 var GAME_SEC = 30, LINK_MIN_SCORE = 10;
 var CHARS = {
   pome:   { img:"hide-pome.webp",   points:1, msg:"わんっ！ 🐾" },
   temari: { img:"hide-temari.webp", points:3, msg:"てまりさん！ +3 🎀" },
-  ossan:  { img:"hide-ossan.webp",  points:2, msg:"おっさんやで！ +2 👓" }
+  ossan:  { img:"hide-ossan.webp",  points:-2, msg:"おっさんやで！ −2点… 👓" }
 };
 var FROM = "";
 try { FROM = new URLSearchParams(location.search).get("from") || ""; } catch(e){}
@@ -293,7 +293,7 @@ $("btnManual").addEventListener("click", function(){
   var p = $("panel");
   p.innerHTML = "<h2>❓ せつめい</h2><div class='manual'>" +
     "<p>襖の向こうから、黒ポメちゃんが顔を出します。隠れる前にタップしてください。1匹1点です。</p>" +
-    "<p>たまに、てまりさん（3点）や、おっさん（2点）も顔を出します。</p>" +
+    "<p>たまに、てまりさん（3点）も顔を出します。おっさん（−2点）が出たら、タップしたらあきません。</p>" +
     "<p>制限時間は30秒。後半は2匹同時に出てくることもあります。</p>" +
     "<p>てまりっちから来た場合、その日最初に10点以上取れた結果が、てまりっちに届いて絆が深まります（15点以上で多め）。</p>" +
     "<p>記録（自己ベスト）はこの端末の中だけに保存されます。</p>" +
