@@ -13,6 +13,9 @@
   header h1 { font-size:19px; letter-spacing:2px; }
   header .ver { font-size:11px; opacity:.85; }
   #room { position:relative; height:340px; background:#e8dcc3 center/cover no-repeat; overflow:hidden; }
+  #dashImg { position:absolute; bottom:8%; width:150px; display:none; z-index:6; pointer-events:none; }
+  #dashImg.dashing { display:block; animation:dashRun 1.6s linear forwards; }
+  @keyframes dashRun { from { left:-42%; } to { left:104%; } }
   #seasonChip { position:absolute; top:10px; left:10px; background:rgba(90,62,38,.75); color:#fdf6e3; font-size:12px; padding:4px 10px; border-radius:999px; }
   #eventChip { position:absolute; top:40px; left:10px; background:rgba(163,59,59,.88); color:#fff6e0; font-size:12px; padding:4px 10px; border-radius:999px; display:none; }
   .bigImg { width:100%; border-radius:12px; margin-top:8px; }
@@ -64,6 +67,7 @@
   <div id="eventChip"></div>
   <div id="bubble"></div>
   <img id="pet" alt="てまりさん">
+  <img id="dashImg" alt="必死のてまりさん">
   <div id="guestName"></div>
   <div id="guestBubble"></div>
   <img id="guest" alt="お客さん">
@@ -92,7 +96,7 @@
 <div id="toast"></div>
 <script>
 "use strict";
-var APP_VERSION = "20261210-15";
+var APP_VERSION = "20261210-16";
 var SAVE_KEY = "temaritchi_v1";
 var SET_KEY = "temaritchi_settings";
 
@@ -106,7 +110,8 @@ var IMG = {
   room:"tem-room.jpg",
   roomSpring:"tem-room-spring.jpg", roomSummer:"tem-room-summer.jpg",
   roomAutumn:"tem-room-autumn.jpg", roomWinter:"tem-room-winter.jpg",
-  memorial:"tem-memorial.jpg", treasure:"tem-treasure.jpg"
+  memorial:"tem-memorial.jpg", treasure:"tem-treasure.jpg",
+  dash:"tem-dash.webp", aiin:"tem-aiin.jpg"
 };
 function roomImg(){ var s = seasonNow(); return IMG["room" + s.charAt(0).toUpperCase() + s.slice(1)] || IMG.room; }
 var KIMONOS = [
@@ -209,7 +214,7 @@ function freshState(){
     kimonoGot:{ aka:true, spring:false, summer:false, autumn:false, winter:false },
     guestsMet:{}, diary:[], days:0, firstDay:todayStr(), lastDay:"", lastTick:Date.now(),
     sleeping:false, blue:false, napUntil:0, visitor:null, visitorUntil:0, careToday:0, careDay:"", omikujiDay:"", senryuDay:"", kaiDay:"", pomeDay:"",
-    counts:{ tea:0, snack:0, thread:0, talk:0, wait:0 }, streak:0, omikujiCount:0, senryuCount:0, kaiCount:0, pomeCount:0, accessories:{}, mankai:false, treasure:false, memorial:false,
+    counts:{ tea:0, snack:0, thread:0, talk:0, wait:0 }, streak:0, omikujiCount:0, senryuCount:0, kaiCount:0, pomeCount:0, accessories:{}, mankai:false, treasure:false, memorial:false, aiin:false, dashDay:"",
     pendingSensu:0, eventDay:"", bondDay:"", bondToday:0, catchBest:0, catchDay:""
   };
 }
@@ -483,10 +488,13 @@ $("btnThread").addEventListener("click", function(){
 });
 $("btnTalk").addEventListener("click", function(){
   S.mood = clamp(S.mood + 5); addBond(1); care(1);
-  S.counts.talk++; checkAccessories();
-  var tr = Math.random(); react(tr < 0.18 ? "doya" : (tr < 0.33 ? "bikkuri" : "egao")); say(pick(LINES.talk)); sfxPluck(); render(); save();
+  S.counts.talk++; checkAccessories(); checkAiin();
+  var tr = Math.random(); react(tr < 0.18 ? "doya" : (tr < 0.33 ? "bikkuri" : "egao"));
+  if (Math.random() < 0.05) say("あいーん"); else say(pick(LINES.talk));
+  sfxPluck(); render(); save();
 });
 $("btnWait").addEventListener("click", function(){
+  if (Math.random() < 0.10) dashEvent();
   S.lastTick = Date.now() - 2 * 3600000;
   tick();
   S.counts.wait++; checkAccessories();
@@ -618,6 +626,8 @@ $("btnZukan").addEventListener("click", function(){
   html += "</div>";
   if (S.treasure) html += "<h2 style='margin-top:18px;'>🌸 宝物</h2><img class='bigImg' src='" + IMG.treasure + "' alt='手作りの手鞠'><p style='font-size:13px;text-align:center;color:#96754d;margin-top:6px;'>てまりさん手作りの手鞠（満開の日にいただきました）</p>";
   if (S.memorial) html += "<h2 style='margin-top:18px;'>📷 記念の絵</h2><img class='bigImg' src='" + IMG.memorial + "' alt='記念の絵'><p style='font-size:13px;text-align:center;color:#96754d;margin-top:6px;'>満開の日、みんなで撮った記念の絵</p>";
+  if (S.aiin) html += "<h2 style='margin-top:18px;'>📸 おもいで絵</h2><img class='bigImg' src='" + IMG.aiin + "' alt='あいーん'><p style='font-size:13px;text-align:center;color:#96754d;margin-top:6px;'>縁側のてまりさん「あいーん」（話しかける通算30回）</p>";
+  else html += "<h2 style='margin-top:18px;'>📸 おもいで絵</h2><p style='font-size:13px;text-align:center;color:#b3a284;'>？？？（てまりさんと、もっとお話しすると…？）</p>";
   html += "<h2 style='margin-top:18px;'>👘 着物の柄</h2><div class='zukanGrid'>";
   var faceImgs = { aka:IMG.normal, spring:IMG.spring, summer:IMG.summer, autumn:IMG.autumn, winter:IMG.winter };
   for (var j=0;j<KIMONOS.length;j++){
@@ -668,6 +678,8 @@ $("btnManual").addEventListener("click", function(){
     "<p>お世話が足りなくなると、てまりさんはしょんぼりして、毛の色が紺色になります。お茶やお菓子などでお世話をすると、元の色に戻ります。</p>" +
     "<p>お世話をすると、てまりさんがいろんな表情を見せてくれます。たまに本音が漏れることも……？ 日記に川柳が混ざる日もあります。</p>" +
     "<p>「🧶 手鞠つき」は、落ちてくるてまりさんのお顔ボールを、タップで打ち返すミニゲームです。地面に3回落としたら終わりです。1日1回だけ、絆のおまけがつきます。</p>" +
+    "<p>たまに、てまりさんが「必死」のゼッケンで、部屋を全力で走り抜けることがあります。何かあったのでしょうか。</p>" +
+    "<p>てまりさんとお話し続けていると、ずかんに「おもいで絵」が増えることがあります。</p>" +
     "<p>記録はこの端末の中だけに保存されます。</p>" +
     "<p>お茶とお菓子は、季節や日によって中身が変わります。和の行事の日には、特別なお菓子と挨拶があります。</p>" +
     "<p>お世話を続けると、てまりさんから小物（かんざしや帯留め）をいただけることがあります。ずかんで集められます。</p>" +
@@ -796,6 +808,32 @@ function claimPome(){
   save();
 }
 
+/* ---------- 必死の疾走＆あいーん ---------- */
+var dashing = false;
+function dashEvent(){
+  if (dashing) return;
+  dashing = true;
+  var img = $("dashImg");
+  img.src = IMG.dash;
+  img.classList.remove("dashing"); void img.offsetWidth;
+  img.classList.add("dashing");
+  say("あとで、説明いたしますわ〜！");
+  setTimeout(function(){ img.classList.remove("dashing"); dashing = false; }, 1700);
+  if (S.dashDay !== todayStr()) {
+    S.dashDay = todayStr();
+    pushDiary("てまりさんが、必死の形相で走り抜けていきました。何かあったのでしょうか");
+    save();
+  }
+}
+function checkAiin(){
+  if (!S.aiin && (S.counts.talk || 0) >= 30) {
+    S.aiin = true;
+    pushDiary("おもいで絵「あいーん」が、ずかんに増えました");
+    toast("📸 おもいで絵「あいーん」がずかんに増えました");
+    save();
+  }
+}
+
 /* ---------- 和風BGM（WebAudio生成） ---------- */
 var AC = null, bgmTimer = 0, bgmOn = false, melodyIdx = 3;
 var SCALE = [293.66, 311.13, 392.00, 440.00, 466.16, 587.33, 622.25, 783.99];
@@ -860,6 +898,8 @@ claimOmikuji();
 claimSenryu();
 claimKaiawase();
 claimPome();
+checkAiin();
+if (Math.random() < 0.06) setTimeout(dashEvent, 1500);
 if (bondLevel() >= BOND_LEVELS.length-1 && !S.mankai) mankaiGrant(true);
 wxFetch();
 if (Math.random() < 0.4) maybeVisitor(false);
