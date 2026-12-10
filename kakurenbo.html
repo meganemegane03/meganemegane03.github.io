@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>黒ポメちゃんのかくれんぼ｜てまりっち連動</title>
+<meta name="description" content="襖の向こうから顔を出す黒ポメちゃんをタップ！ てまりっち連動のかくれんぼゲーム。">
+<link rel="icon" href="pome-icon-192.png">
+<link rel="apple-touch-icon" href="pome-icon-512.png">
+<meta name="theme-color" content="#5d4a2f">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { background:#ece5d8; }
+  body {
+    font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;
+    color:#33302a; max-width:520px; margin:0 auto; min-height:100vh;
+    background:
+      radial-gradient(circle at 12% 18%, rgba(93,74,47,.07) 0 60px, transparent 61px),
+      radial-gradient(circle at 88% 72%, rgba(93,74,47,.07) 0 80px, transparent 81px),
+      #f6f1e5;
+    padding-bottom:40px;
+  }
+  header {
+    background:linear-gradient(180deg,#6d5836,#4e3d24);
+    color:#fffbef; text-align:center; padding:14px 10px 10px;
+    border-bottom:4px solid #c9a83c;
+  }
+  header .series { font-size:12px; letter-spacing:.4em; opacity:.9; }
+  header h1 { font-size:23px; font-weight:900; letter-spacing:.06em; margin-top:2px; }
+  header .sub { font-size:11px; opacity:.85; margin-top:2px; }
+  main { padding:14px 14px 0; }
+  .hud {
+    display:flex; justify-content:space-around; background:rgba(255,252,244,.9);
+    border:2px solid #d3c096; border-radius:14px; padding:9px 4px; font-weight:900; color:#4e3d24; font-size:16px;
+  }
+  .hud span { font-size:12px; color:#9a8f66; font-weight:700; display:block; text-align:center; }
+  #msg { text-align:center; font-size:15px; font-weight:900; color:#8a6d1f; min-height:24px; margin-top:10px; }
+  #grid {
+    display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-top:8px;
+    background:rgba(255,252,244,.65); border:2px solid #d3c096; border-radius:18px; padding:10px;
+  }
+  .cell {
+    position:relative; aspect-ratio:1/1.05; border-radius:10px; overflow:hidden; cursor:pointer;
+    background:linear-gradient(180deg,#f3ead6,#e9dfc8);
+    border:3px solid #8a6f47;
+    box-shadow:inset 0 0 0 2px #f8f2e2, inset 0 -18px 24px rgba(120,95,50,.15);
+  }
+  .cell::after {
+    content:""; position:absolute; right:8px; top:50%; width:14px; height:14px; margin-top:-7px;
+    border-radius:50%;
+    background:#c9b489; border:2px solid #8a6f47;
+  }
+  .cell img.char {
+    position:absolute; left:50%; bottom:0; width:96%; max-height:96%; object-fit:contain;
+    transform:translate(-50%, 78%); transition:transform .18s ease-out; pointer-events:none;
+  }
+  .cell.up img.char { transform:translate(-50%, 4%); }
+  .cell.hit { animation:hitflash .25s; }
+  @keyframes hitflash { 0% { background:#ffe9a8; } 100% { background:#f3ead6; } }
+  .controls { text-align:center; margin-top:14px; }
+  .mainBtn {
+    display:inline-block; padding:13px 34px; border:none; border-radius:999px;
+    background:linear-gradient(180deg,#a8842f,#8a6d1f); color:#fff; font-family:inherit;
+    font-size:16px; font-weight:900; letter-spacing:.1em; box-shadow:0 4px 0 #5f4a12; cursor:pointer;
+  }
+  .mainBtn:active { transform:translateY(3px); box-shadow:0 1px 0 #5f4a12; }
+  .mainBtn:disabled { opacity:.45; }
+  .subBtn {
+    display:inline-block; margin:10px 4px 0; padding:10px 18px; border-radius:999px; border:2px solid #8a6f47;
+    background:#fffdf4; color:#4e3d24; font-family:inherit; font-size:14px; font-weight:900; cursor:pointer;
+  }
+  .resultCard {
+    display:none; margin-top:14px; background:#fffdf4; border:2px solid #c9a83c; border-radius:14px; padding:16px 12px; text-align:center;
+  }
+  .resultCard .big { font-size:20px; font-weight:900; color:#4e3d24; }
+  .resultCard .comment { font-size:14px; color:#7a6a3a; margin-top:8px; line-height:1.7; }
+  .panel {
+    display:none; margin-top:14px; background:rgba(255,252,244,.92); border:2px solid #d3c096; border-radius:18px; padding:14px;
+  }
+  .panel h2 { font-size:16px; text-align:center; color:#4e3d24; margin-bottom:10px; }
+  .manual p { font-size:13px; line-height:1.8; margin-bottom:8px; }
+  footer { text-align:center; font-size:11px; color:#9a8f66; margin-top:22px; line-height:1.7; }
+</style>
+</head>
+<body>
+<header>
+  <div class="series">てまりっち連動</div>
+  <h1>🐾 黒ポメちゃんのかくれんぼ</h1>
+  <div class="sub">襖の向こうから顔を出したら、すかさずタップ！</div>
+</header>
+<main>
+  <div class="hud">
+    <div><span>残り時間</span><b id="hudTime">30</b></div>
+    <div><span>スコア</span><b id="hudScore">0</b></div>
+    <div><span>自己ベスト</span><b id="hudBest">0</b></div>
+  </div>
+  <div id="msg">「スタート」を押してね</div>
+  <div id="grid"></div>
+  <div class="resultCard" id="resultCard">
+    <div class="big" id="resultTitle">⏰ 終了！</div>
+    <div class="comment" id="resultComment"></div>
+    <div class="comment" id="linkMsg" style="display:none;"></div>
+    <div><a class="subBtn" id="backBtn" href="https://meganemegane03.github.io/temaritchi.html" style="display:none;text-decoration:none;">🧶 てまりっちへもどる</a></div>
+  </div>
+  <div class="controls">
+    <button class="mainBtn" id="btnStart">▶ スタート</button>
+    <button class="subBtn" id="btnManual">❓ せつめい</button>
+  </div>
+  <div class="panel" id="panel"></div>
+</main>
+<footer>
+  <div>※キャラクター「てまりさん」は、原作者さまの作品です。許可をいただいて公開しています。</div>
+  <div>MEGANE NO OSSAN PRODUCE</div>
+  <div id="verLabel"></div>
+</footer>
+
+<script>
+"use strict";
+var APP_VERSION = "20261210-1";
+var SAVE_KEY = "megane_kakurenbo_v1";
+var LINK_KEY = "megane_pome_link";
+var GAME_SEC = 30, LINK_MIN_SCORE = 10;
+var CHARS = {
+  pome:   { img:"hide-pome.webp",   points:1, msg:"わんっ！ 🐾" },
+  temari: { img:"hide-temari.webp", points:3, msg:"てまりさん！ +3 🎀" },
+  ossan:  { img:"hide-ossan.webp",  points:2, msg:"おっさんやで！ +2 👓" }
+};
+var FROM = "";
+try { FROM = new URLSearchParams(location.search).get("from") || ""; } catch(e){}
+function $(id){ return document.getElementById(id); }
+function todayStr(){ var d = new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+
+var S;
+try { S = JSON.parse(localStorage.getItem(SAVE_KEY) || "null"); } catch(e){ S = null; }
+if (!S || typeof S !== "object") S = { best:0, plays:0 };
+function save(){ try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch(e){} }
+
+/* ---------- 効果音 ---------- */
+var AC = null;
+function ac(){ if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){ AC = null; } } if (AC && AC.state === "suspended") AC.resume(); return AC; }
+function tone(freq, t, dur, vol){
+  var c = ac(); if (!c) return;
+  var o = c.createOscillator(), g = c.createGain();
+  o.type = "triangle"; o.frequency.value = freq;
+  g.gain.setValueAtTime(vol, c.currentTime + t);
+  g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + t + dur);
+  o.connect(g); g.connect(c.destination);
+  o.start(c.currentTime + t); o.stop(c.currentTime + t + dur);
+}
+function sfxPop(){ tone(440, 0, 0.06, 0.08); }
+function sfxHit(kind){
+  if (kind === "temari") { tone(1318.5, 0, 0.14, 0.12); tone(1760, 0.08, 0.2, 0.12); }
+  else if (kind === "ossan") { tone(196, 0, 0.12, 0.14); tone(262, 0.09, 0.16, 0.12); }
+  else { tone(659.25, 0, 0.1, 0.12); tone(880, 0.07, 0.14, 0.12); }
+}
+function sfxEnd(){ tone(523.25, 0, 0.16, 0.13); tone(659.25, 0.11, 0.16, 0.13); tone(783.99, 0.22, 0.26, 0.14); }
+
+/* ---------- ゲーム本体 ---------- */
+var score = 0, playing = false, timeLeft = GAME_SEC;
+var active = {}, hideTimers = {}, spawnTimer = 0, countTimer = 0, startedAt = 0;
+function rollChar(r){
+  if (r < 0.80) return "pome";
+  if (r < 0.92) return "temari";
+  return "ossan";
+}
+function freeCells(){
+  var out = [];
+  for (var i = 0; i < 9; i++) if (!active[i]) out.push(i);
+  return out;
+}
+function buildGrid(){
+  var html = "";
+  for (var i = 0; i < 9; i++) {
+    html += "<div class='cell' id='cell" + i + "' onclick='tapCell(" + i + ")'><img class='char' id='char" + i + "' alt=''></div>";
+  }
+  $("grid").innerHTML = html;
+}
+function render(){
+  for (var i = 0; i < 9; i++) {
+    var cell = $("cell" + i), img = $("char" + i);
+    if (!cell || !img) continue;
+    if (active[i]) {
+      img.src = CHARS[active[i]].img;
+      cell.classList.add("up");
+    } else {
+      cell.classList.remove("up");
+    }
+  }
+  $("hudScore").textContent = score;
+  $("hudTime").textContent = Math.max(0, Math.ceil(timeLeft));
+  $("hudBest").textContent = S.best;
+}
+function spawnNow(){
+  if (!playing) return;
+  var free = freeCells();
+  if (!free.length) return;
+  var cell = free[Math.floor(Math.random() * free.length)];
+  var kind = rollChar(Math.random());
+  active[cell] = kind;
+  sfxPop();
+  render();
+  var elapsed = (Date.now() - startedAt) / 1000;
+  var win = Math.max(520, 950 - elapsed * 12);
+  hideTimers[cell] = setTimeout(function(){
+    if (active[cell]) { delete active[cell]; render(); }
+  }, win);
+}
+function scheduleSpawn(){
+  if (!playing) return;
+  var elapsed = (Date.now() - startedAt) / 1000;
+  var maxActive = elapsed >= 15 ? 2 : 1;
+  var gap = 260 + Math.random() * 320;
+  spawnTimer = setTimeout(function(){
+    if (!playing) return;
+    if (Object.keys(active).length < maxActive) spawnNow();
+    scheduleSpawn();
+  }, gap);
+}
+function tapCell(i){
+  if (!playing || !active[i]) return;
+  var kind = active[i];
+  score += CHARS[kind].points;
+  clearTimeout(hideTimers[i]);
+  delete active[i];
+  sfxHit(kind);
+  $("msg").textContent = CHARS[kind].msg;
+  var cell = $("cell" + i);
+  if (cell) { cell.classList.remove("hit"); void cell.offsetWidth; cell.classList.add("hit"); }
+  render();
+}
+function startGame(){
+  if (playing) return;
+  score = 0; playing = true; timeLeft = GAME_SEC; startedAt = Date.now();
+  active = {};
+  S.plays++; save();
+  $("resultCard").style.display = "none";
+  $("btnStart").disabled = true;
+  $("msg").textContent = "どこから顔を出すかな…？";
+  render();
+  spawnNow();
+  scheduleSpawn();
+  var lastTick = Date.now();
+  clearInterval(countTimer);
+  countTimer = setInterval(function(){
+    var now = Date.now();
+    timeLeft -= (now - lastTick) / 1000;
+    lastTick = now;
+    if (timeLeft <= 0) { timeLeft = 0; render(); finishGame(); return; }
+    render();
+  }, 100);
+}
+function finishGame(){
+  if (!playing) return;
+  playing = false;
+  clearInterval(countTimer); countTimer = 0;
+  clearTimeout(spawnTimer);
+  for (var k in hideTimers) clearTimeout(hideTimers[k]);
+  hideTimers = {}; active = {};
+  render();
+  var isBest = score > S.best;
+  if (isBest) { S.best = score; save(); }
+  sfxEnd();
+  var comment;
+  if (score >= 20) comment = score + "点！ 黒ポメちゃん、もう逃げられへんな。";
+  else if (score >= 12) comment = score + "点。なかなかの目と指や。";
+  else if (score >= 6) comment = score + "点。黒ポメちゃんは、すばしっこいからな。";
+  else comment = score + "点。次はもっと見つけたげてな。";
+  $("resultComment").textContent = comment + (isBest ? " 🎊 自己ベスト更新！" : "（自己ベスト " + S.best + "点）");
+  if (FROM === "temaritchi") {
+    var canWrite = false;
+    if (score >= LINK_MIN_SCORE) {
+      canWrite = true;
+      try {
+        var ex = JSON.parse(localStorage.getItem(LINK_KEY) || "null");
+        if (ex && ex.date === todayStr()) canWrite = false;
+      } catch(e){}
+    }
+    if (canWrite) {
+      var pts = score >= 15 ? 3 : 2;
+      try { localStorage.setItem(LINK_KEY, JSON.stringify({ date: todayStr(), score: score, points: pts, from: FROM })); } catch(e){}
+      $("linkMsg").textContent = "🐾 今日のかくれんぼ、てまりっちに届きました（その日最初の" + LINK_MIN_SCORE + "点以上だけ届きます）";
+      $("linkMsg").style.display = "block";
+    }
+    $("backBtn").style.display = "inline-block";
+  }
+  $("resultCard").style.display = "block";
+  $("btnStart").disabled = false;
+  $("btnStart").textContent = "▶ もう一回";
+  render();
+}
+$("btnStart").addEventListener("click", startGame);
+$("btnManual").addEventListener("click", function(){
+  var p = $("panel");
+  p.innerHTML = "<h2>❓ せつめい</h2><div class='manual'>" +
+    "<p>襖の向こうから、黒ポメちゃんが顔を出します。隠れる前にタップしてください。1匹1点です。</p>" +
+    "<p>たまに、てまりさん（3点）や、おっさん（2点）も顔を出します。</p>" +
+    "<p>制限時間は30秒。後半は2匹同時に出てくることもあります。</p>" +
+    "<p>てまりっちから来た場合、その日最初に10点以上取れた結果が、てまりっちに届いて絆が深まります（15点以上で多め）。</p>" +
+    "<p>記録（自己ベスト）はこの端末の中だけに保存されます。</p>" +
+    "</div>";
+  p.style.display = "block";
+});
+
+$("verLabel").textContent = "ver " + APP_VERSION;
+buildGrid();
+render();
+</script>
+</body>
+</html>
