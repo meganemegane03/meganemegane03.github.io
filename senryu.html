@@ -102,6 +102,7 @@
     </div>
     <div>
       <button class="subBtn" id="btnZukan">📖 揃った句</button>
+      <button class="subBtn" id="btnPoems">📜 元の句</button>
       <button class="subBtn" id="btnHistory">🕘 履歴</button>
       <button class="subBtn" id="btnManual">❓ せつめい</button>
     </div>
@@ -117,7 +118,7 @@
 
 <script>
 "use strict";
-var APP_VERSION = "20261210-1";
+var APP_VERSION = "20261210-2";
 var SAVE_KEY = "megane_senryu_v1";
 var LINK_KEY = "megane_senryu_link";
 var KAMI  = ["お茶どうぞ","ポメ来た日","扇子さん","糸切れた","お菓子もう","紺色の","眠い日は","雨の日は","待つ時間"];
@@ -242,6 +243,14 @@ $("btnZukan").addEventListener("click", function(){
     html += S.got[i] ? "<div class='zukanItem'>🎊 " + full + "</div>" : "<div class='zukanItem locked'>？？？ まだ揃っていません</div>";
   }
   html += "<p style='font-size:12px;color:#9a8f66;margin-top:8px;'>元の句は9首。スロットで元の通りに揃うと、ここに集まります。</p>";
+  showPanel(html);
+});
+$("btnPoems").addEventListener("click", function(){
+  var html = "<h2>📜 元の句（9首）</h2>";
+  for (var i = 0; i < 9; i++) {
+    html += "<div class='zukanItem'>" + KAMI[i] + " " + NAKA[i] + " " + SHIMO[i] + (S.got[i] ? " 🎊" : "") + "</div>";
+  }
+  html += "<p style='font-size:12px;color:#9a8f66;margin-top:8px;'>この9首がバラバラになって回っています。元の通りに揃うと大当たりです。</p>";
   showPanel(html);
 });
 $("btnHistory").addEventListener("click", function(){
