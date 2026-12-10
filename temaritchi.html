@@ -86,13 +86,13 @@
   <button id="btnManual">❓ せつめい</button>
   <button id="btnSound">🔇 おと</button>
   <button id="btnWeather">🌦 天気</button>
-  <button id="btnCatch">🧶 手毬キャッチ</button>
+  <button id="btnCatch">🧶 手鞠キャッチ</button>
 </div>
 <div id="sheetWrap"><div id="sheet"></div></div>
 <div id="toast"></div>
 <script>
 "use strict";
-var APP_VERSION = "20261210-12";
+var APP_VERSION = "20261210-13";
 var SAVE_KEY = "temaritchi_v1";
 var SET_KEY = "temaritchi_settings";
 
@@ -139,13 +139,13 @@ var GUESTS = {
   washi:{ name:"和紙さん", img:"tem-guest-washi.webp", lines:["……（紙が、かさりと鳴りました）","……（静かに、こちらを見ているようです）","……（風に、少しだけ揺れました）","……（今日は言葉が多いようです。三言も話しました）"] },
   mizuhiki:{ name:"水引さん", img:"tem-guest-mizuhiki.webp", lines:["結び目が、今日もきれいに決まりました","ご縁というのは、結ぶものではなく、結ばれるものですわ","お祝いの心で、参りました","結びすぎて、自分でも解けなくなりました……"] },
   sensu:{ name:"扇子さん", img:"tem-guest-sensu.webp", lines:["ごめんなさ〜い！ お待たせしました♡","やっぱり急いでも、美しくありたいですもの〜！","ふぅ〜、間に合いましたわ（間に合っていません）","あら、今日は早かったでしょう？（いつも通り遅刻です）","遅れた理由は内緒です。聞かないのが粋、ですわ♡"] },
-  pome:{ name:"黒ポメちゃん", img:"tem-guest-pome.webp", lines:["（しっぽを、ぶんぶん振っています）","（てまりさんの周りを、うれしそうに回っています）","（手毬に鼻をくっつけて、くんくんしています）","わんっ！（元気いっぱいです）","（おやつの匂いの方へ、全力で走っていきました）","（てまりさんの袖に顔をうずめて、寝てしまいました）"] }
+  pome:{ name:"黒ポメちゃん", img:"tem-guest-pome.webp", lines:["（しっぽを、ぶんぶん振っています）","（てまりさんの周りを、うれしそうに回っています）","（手鞠に鼻をくっつけて、くんくんしています）","わんっ！（元気いっぱいです）","（おやつの匂いの方へ、全力で走っていきました）","（てまりさんの袖に顔をうずめて、寝てしまいました）"] }
 };
 var SENRYU = ["お茶どうぞ 今日も平和で ありがたい","ポメ来た日 部屋の空気が かき回る","扇子さん 来るの遅くて 二度寝した","糸切れた 心もほつれる そんな日も","お菓子もう 一つだけよと 二つ目が","紺色の 日もあるけれど また明日","眠い日は 無理はしないと 決めている","雨の日は 糸もしっとり 心まで","待つ時間 嫌いじゃないの ほんとだよ"];
 var LINES = {
   honne:["（……本音を言えば、お菓子は毎日でも歓迎ですの）","（……たまには、誰かに転がしてほしい日もありますの）","（……扇子さんの遅刻、もう驚きませんの）","（……『待つ』のは得意ですけれど、お腹は正直ですの）","（……今の、聞かなかったことにしてくださいな）"],
   blue:["なんだか今日は、色まで沈んでしまいます……","藍の糸みたいに、静かにしていますね","お世話してくださると、色も心も戻りますの","少しだけ、そばにいてくださいな"],
-  idle:["待つ時間は、嫌いじゃありませんの","お茶の湯気が、ゆっくり立っていますね","今日も、良い日になりますように","糸の結び目を、数えていましたの","窓の外は、どんな空でしょうね","障子の向こうで、風が鳴っていますね","手毬の模様は、見るたびに新しい発見がありますの","静かな部屋は、心が整いますわ","今日の糸は、よく撚れていますの","あなたの足音が聞こえると、嬉しくなりますの"],
+  idle:["待つ時間は、嫌いじゃありませんの","お茶の湯気が、ゆっくり立っていますね","今日も、良い日になりますように","糸の結び目を、数えていましたの","窓の外は、どんな空でしょうね","障子の向こうで、風が鳴っていますね","手鞠の模様は、見るたびに新しい発見がありますの","静かな部屋は、心が整いますわ","今日の糸は、よく撚れていますの","あなたの足音が聞こえると、嬉しくなりますの"],
   tea:["まあ、ありがとうございます","温かいお茶は、心まで温まりますの","一服、いただきますね"],
   snack:["まあ、お菓子まで……いただきます","甘いものは、待つ時間のお供ですわ","おいしゅうございます"],
   thread:["ありがとうございます。糸が、整いました","手入れをしていただくと、心が落ち着きますの","ほつれは、早めに直すのが一番ですわね"],
@@ -186,7 +186,7 @@ var ACCESSORIES = [
   { id:"momiji", name:"紅葉のかんざし", how:"お茶を通算20回出すと" },
   { id:"yuki", name:"雪うさぎの帯留め", how:"糸の手入れを通算15回すると" },
   { id:"tsuru", name:"鶴の帯留め", how:"お客さん全員と会うと" },
-  { id:"temari", name:"手毬の根付", how:"絆が「心の友」に深まると" },
+  { id:"temari", name:"手鞠の根付", how:"絆が「心の友」に深まると" },
   { id:"ougi", name:"金の扇子", how:"扇子さんと3回会うと" },
   { id:"tsuki", name:"月の帯留め", how:"合計20日アプリを開くと" }
 ];
@@ -379,12 +379,12 @@ var MANKAI_PAGES = [
   "……あの、聞いてくださいますか。わたくし、ずっと、待っていましたの。",
   "誰を待っていたのか、自分でも、よく分からなかったのです。でも、違いました。待っていたのは、決まった「誰か」では、なかったのです。",
   "何度でも会いに来てくれる人。お茶を淹れて、糸を整えて、ただ一緒に待ってくれる人。……わたくしは、あなたを待っていたのです。",
-  "あなたが来てくれた日から、待つ時間は寂しいものではなくなりましたの。これは、わたくしの手作りの手毬です。どうか、受け取ってくださいな。"
+  "あなたが来てくれた日から、待つ時間は寂しいものではなくなりましたの。これは、わたくしの手作りの手鞠です。どうか、受け取ってくださいな。"
 ];
 function mankaiGrant(showNow){
   if (S.mankai) return;
   S.mankai = true; S.treasure = true; S.memorial = true;
-  pushDiary("🌸 満開の日。てまりさんから、手作りの手毬をいただきました");
+  pushDiary("🌸 満開の日。てまりさんから、手作りの手鞠をいただきました");
   save();
   if (showNow) showMankai(); else setTimeout(showMankai, 900);
 }
@@ -393,7 +393,7 @@ function showMankai(){
   function draw(){
     var last = page === MANKAI_PAGES.length-1;
     var html = "<h2>🌸 満開の日</h2><p style='font-size:14.5px;line-height:1.9;padding:4px 2px;'>" + MANKAI_PAGES[page] + "</p>";
-    if (last) html += "<img class='bigImg' src='" + IMG.treasure + "' alt='手作りの手毬'><p style='font-size:13px;text-align:center;color:#96754d;margin-top:6px;'>宝物「手作りの手毬」を受け取りました。<br>みんなで撮った記念の絵も、ずかんに飾られます。</p>";
+    if (last) html += "<img class='bigImg' src='" + IMG.treasure + "' alt='手作りの手鞠'><p style='font-size:13px;text-align:center;color:#96754d;margin-top:6px;'>宝物「手作りの手鞠」を受け取りました。<br>みんなで撮った記念の絵も、ずかんに飾られます。</p>";
     html += "<button class='linkBtn' id='mankaiNext'>" + (last ? "ありがとう" : "つぎへ") + "</button>";
     openSheet(html);
     $("mankaiNext").addEventListener("click", function(){ if (last) closeSheet(); else { page++; draw(); } });
@@ -424,12 +424,12 @@ function arriveGuest(id){
   if (id === "pome") {
     S.mood = clamp(S.mood + 8);
     if (Math.random() < 0.35) {
-      guestSay("（てまりさんを手毬と間違えて、転がし始めました！）");
+      guestSay("（てまりさんを手鞠と間違えて、転がし始めました！）");
       say("まあまあ……転がっておりますわ……");
       react("bikkuri", 3600);
       var petEl = $("pet");
       if (petEl && petEl.classList) { petEl.classList.add("rolling"); setTimeout(function(){ petEl.classList.remove("rolling"); }, 1500); }
-      pushDiary("黒ポメちゃんに、手毬と間違えて転がされました");
+      pushDiary("黒ポメちゃんに、手鞠と間違えて転がされました");
     } else {
       say("まあ、黒ポメちゃん。今日も元気いっぱいですね");
     }
@@ -511,8 +511,8 @@ $("sheetWrap").addEventListener("click", function(e){ if (e.target === $("sheetW
 var catchTimer = 0, catchScore = 0, catchLeft = 20, catchPlaying = false;
 var ballX = 30, ballY = 30, ballVX = 2.2, ballVY = 1.8;
 function openCatch(){
-  openSheet("<h2>🧶 手毬キャッチ</h2>" +
-    "<p style='font-size:13px;text-align:center;color:#96754d;'>黒ポメちゃんが手毬を転がしてきました！<br>転がる手毬をタップして、20秒で何回キャッチできるかな？</p>" +
+  openSheet("<h2>🧶 手鞠キャッチ</h2>" +
+    "<p style='font-size:13px;text-align:center;color:#96754d;'>黒ポメちゃんが手鞠を転がしてきました！<br>転がる手鞠をタップして、20秒で何回キャッチできるかな？</p>" +
     "<div id='catchStage'><div id='catchBall'></div><div id='catchMsg'>「スタート」を押してね</div></div>" +
     "<div id='catchHud'>⏱ <span id='catchTime'>20</span>秒　🏆 <span id='catchScore'>0</span>回　自己ベスト " + (S.catchBest || 0) + "回</div>" +
     "<button id='catchStart'>スタート</button>");
@@ -562,9 +562,9 @@ function endCatch(){
   var b = $("catchBall"); if (b) b.style.display = "none";
   if (S.catchDay !== todayStr()) { S.catchDay = todayStr(); addBond(catchScore >= 10 ? 2 : 1); S.mood = clamp(S.mood + 5); }
   var rec = catchScore > (S.catchBest || 0);
-  if (rec) { S.catchBest = catchScore; pushDiary("手毬キャッチで" + catchScore + "回キャッチしました（自己ベスト！）"); }
+  if (rec) { S.catchBest = catchScore; pushDiary("手鞠キャッチで" + catchScore + "回キャッチしました（自己ベスト！）"); }
   var line;
-  if (catchScore === 0) line = "てまりさん「あら……手毬は、逃げ足が速いですからね」";
+  if (catchScore === 0) line = "てまりさん「あら……手鞠は、逃げ足が速いですからね」";
   else if (catchScore < 6) line = "てまりさん「" + catchScore + "回キャッチ！ 黒ポメちゃんも喜んでいます」";
   else if (catchScore < 12) line = "てまりさん「まあ、" + catchScore + "回も！ なかなかの腕前ですわ」";
   else line = "てまりさん「" + catchScore + "回……！ 見事ですわ！」";
@@ -603,7 +603,7 @@ $("btnZukan").addEventListener("click", function(){
     html += "<div class='zukanCell" + (gotA ? "" : " locked") + "'><div style='font-size:30px;padding:10px 0;'>" + (gotA ? "🎀" : "？") + "</div>" + (gotA ? ac.name : "？？？") + "<br><small>" + ac.how + "もらえます</small></div>";
   }
   html += "</div>";
-  if (S.treasure) html += "<h2 style='margin-top:18px;'>🌸 宝物</h2><img class='bigImg' src='" + IMG.treasure + "' alt='手作りの手毬'><p style='font-size:13px;text-align:center;color:#96754d;margin-top:6px;'>てまりさん手作りの手毬（満開の日にいただきました）</p>";
+  if (S.treasure) html += "<h2 style='margin-top:18px;'>🌸 宝物</h2><img class='bigImg' src='" + IMG.treasure + "' alt='手作りの手鞠'><p style='font-size:13px;text-align:center;color:#96754d;margin-top:6px;'>てまりさん手作りの手鞠（満開の日にいただきました）</p>";
   if (S.memorial) html += "<h2 style='margin-top:18px;'>📷 記念の絵</h2><img class='bigImg' src='" + IMG.memorial + "' alt='記念の絵'><p style='font-size:13px;text-align:center;color:#96754d;margin-top:6px;'>満開の日、みんなで撮った記念の絵</p>";
   html += "<h2 style='margin-top:18px;'>👘 着物の柄</h2><div class='zukanGrid'>";
   var faceImgs = { aka:IMG.normal, spring:IMG.spring, summer:IMG.summer, autumn:IMG.autumn, winter:IMG.winter };
@@ -652,7 +652,7 @@ $("btnManual").addEventListener("click", function(){
     "<p>糸の調子が悪くなると、てまりさんが困った顔になります。「🧵 糸の手入れ」で直してあげてください。倒れたりはしませんので、ゆっくりで大丈夫です。</p>" +
     "<p>お世話が足りなくなると、てまりさんはしょんぼりして、毛の色が紺色になります。お茶やお菓子などでお世話をすると、元の色に戻ります。</p>" +
     "<p>お世話をすると、てまりさんがいろんな表情を見せてくれます。たまに本音が漏れることも……？ 日記に川柳が混ざる日もあります。</p>" +
-    "<p>「🧶 手毬キャッチ」は、黒ポメちゃんが転がしてきた手毬を20秒で何回キャッチできるかのミニゲームです。1日1回だけ、絆のおまけがつきます。</p>" +
+    "<p>「🧶 手鞠キャッチ」は、黒ポメちゃんが転がしてきた手鞠を20秒で何回キャッチできるかのミニゲームです。1日1回だけ、絆のおまけがつきます。</p>" +
     "<p>記録はこの端末の中だけに保存されます。</p>" +
     "<p>お茶とお菓子は、季節や日によって中身が変わります。和の行事の日には、特別なお菓子と挨拶があります。</p>" +
     "<p>お世話を続けると、てまりさんから小物（かんざしや帯留め）をいただけることがあります。ずかんで集められます。</p>" +
