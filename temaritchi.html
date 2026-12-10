@@ -28,7 +28,7 @@
   #catchHud { text-align:center; font-weight:700; margin:10px 0 4px; color:#8a4b2a; font-size:15px; }
   #catchStart { display:block; margin:8px auto 0; background:#a33b3b; color:#fff; border:none; padding:10px 34px; border-radius:999px; font-size:15px; font-weight:700; font-family:inherit; cursor:pointer; }
   #guest { position:absolute; bottom:6px; right:2%; height:172px; display:none; filter:drop-shadow(0 3px 4px rgba(60,35,15,.25)); }
-  #bubble { position:absolute; top:44px; left:10px; max-width:62%; background:rgba(255,253,247,.96); border:1.5px solid #b98d5e; border-radius:14px; padding:8px 11px; font-size:13.5px; line-height:1.5; display:none; box-shadow:0 2px 6px rgba(0,0,0,.12); }
+  #bubble { position:absolute; top:44px; left:10px; max-width:62%; background:rgba(255,253,247,.96); border:1.5px solid #b98d5e; border-radius:14px; padding:8px 11px; font-size:13.5px; line-height:1.5; display:none; box-shadow:0 2px 6px rgba(0,0,0,.12); z-index:5; }
   #bubble::after { content:""; position:absolute; bottom:-8px; left:34px; border:8px solid transparent; border-top-color:#b98d5e; border-bottom:0; }
   #guestBubble { position:absolute; bottom:208px; right:6px; max-width:38%; background:rgba(255,248,235,.96); border:1.5px solid #8d6e4c; border-radius:14px; padding:7px 10px; font-size:12.5px; line-height:1.5; display:none; box-shadow:0 2px 6px rgba(0,0,0,.12); z-index:5; }
   #guestName { position:absolute; bottom:182px; right:4%; background:rgba(90,62,38,.8); color:#fff; font-size:11px; padding:2px 8px; border-radius:999px; display:none; }
@@ -96,7 +96,7 @@
 <div id="toast"></div>
 <script>
 "use strict";
-var APP_VERSION = "20261210-21";
+var APP_VERSION = "20261211-1";
 var SAVE_KEY = "temaritchi_v1";
 var SET_KEY = "temaritchi_settings";
 
@@ -104,7 +104,7 @@ var IMG = {
   normal:"tem-normal.webp", hohomi:"tem-hohomi.webp", egao:"tem-egao.webp",
   komari:"tem-komari.webp", nemui:"tem-nemui.webp",
   komariN:"tem-komari-navy.webp", nemuiN:"tem-nemui-navy.webp",
-  oishii:"tem-oishii.webp", bikkuri:"tem-bikkuri.webp", doya:"tem-doya.webp",
+  oishii:"tem-oishii.webp", bikkuri:"tem-bikkuri.webp", doya:"tem-doya.webp", aiinFace:"tem-aiinface.webp",
   spring:"tem-kimono-spring.webp", summer:"tem-kimono-summer.webp",
   autumn:"tem-kimono-autumn.webp", winter:"tem-kimono-winter.webp",
   room:"tem-room.jpg",
@@ -489,8 +489,8 @@ $("btnThread").addEventListener("click", function(){
 $("btnTalk").addEventListener("click", function(){
   S.mood = clamp(S.mood + 5); addBond(1); care(1);
   S.counts.talk++; checkAccessories(); checkAiin();
-  var tr = Math.random(); react(tr < 0.18 ? "doya" : (tr < 0.33 ? "bikkuri" : "egao"));
-  if (Math.random() < 0.05) say("あいーん"); else say(pick(LINES.talk));
+  if (Math.random() < 0.05) { react("aiinFace", 3000); say("あいーん"); }
+  else { var tr = Math.random(); react(tr < 0.18 ? "doya" : (tr < 0.33 ? "bikkuri" : "egao")); say(pick(LINES.talk)); }
   sfxPluck(); render(); save();
 });
 $("btnWait").addEventListener("click", function(){
