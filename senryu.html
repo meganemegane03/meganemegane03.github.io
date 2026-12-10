@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>めがね神社の川柳スロット</title>
+<meta name="description" content="上の句・中の句・下の句をそろえる和風スロット。変な句ができるのもご愛嬌。てまりっちと連動。">
+<link rel="icon" href="sen-icon-192.png">
+<link rel="apple-touch-icon" href="sen-icon-512.png">
+<meta name="theme-color" content="#4a6741">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { background:#e9ecd9; }
+  body {
+    font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;
+    color:#33302a; max-width:520px; margin:0 auto; min-height:100vh;
+    background:
+      radial-gradient(circle at 12% 18%, rgba(74,103,65,.07) 0 60px, transparent 61px),
+      radial-gradient(circle at 88% 72%, rgba(74,103,65,.07) 0 80px, transparent 81px),
+      #f5f3e4;
+    padding-bottom:40px;
+  }
+  header {
+    background:linear-gradient(180deg,#55784a,#3e5c34);
+    color:#fffbef; text-align:center; padding:14px 10px 10px;
+    border-bottom:4px solid #c9a83c;
+  }
+  header .shrine-name { font-size:13px; letter-spacing:.5em; opacity:.9; }
+  header h1 { font-size:25px; font-weight:900; letter-spacing:.1em; margin-top:2px; }
+  header .sub { font-size:11px; opacity:.85; margin-top:2px; }
+  main { padding:14px 14px 0; }
+  .stage {
+    background:rgba(255,252,244,.9); border:2px solid #cfc39a; border-radius:18px;
+    padding:16px 12px 12px; text-align:center; position:relative;
+  }
+  .reel {
+    display:flex; align-items:center; gap:8px; margin:8px 0;
+  }
+  .reel .tag {
+    flex:0 0 52px; font-size:11px; font-weight:900; color:#fffbef; background:#7a8b5a;
+    border-radius:8px; padding:5px 0; letter-spacing:.1em;
+  }
+  .reel .strip {
+    flex:1; background:#fffdf4; border:2px solid #b7a86e; border-radius:10px;
+    font-size:22px; font-weight:900; letter-spacing:.14em; color:#3c4a2e;
+    padding:10px 4px; min-height:52px; box-shadow:inset 0 2px 6px rgba(120,100,40,.18);
+    white-space:nowrap; overflow:hidden;
+  }
+  .reel.spinning .strip { animation:blurshake .09s linear infinite; color:#7c8a68; }
+  @keyframes blurshake { 0%{transform:translateY(-1px)} 50%{transform:translateY(1px)} 100%{transform:translateY(-1px)} }
+  .reel.stopped .strip { border-color:#c9a83c; background:#fff8dc; }
+  #mainBtn {
+    display:block; width:82%; margin:16px auto 6px; padding:15px 0; border:none; border-radius:999px;
+    background:linear-gradient(180deg,#c9503c,#a83a2a); color:#fff; font-family:inherit;
+    font-size:19px; font-weight:900; letter-spacing:.15em; box-shadow:0 4px 0 #7c2718; cursor:pointer;
+  }
+  #mainBtn:active { transform:translateY(3px); box-shadow:0 1px 0 #7c2718; }
+  #mainBtn:disabled { opacity:.55; }
+  .resultCard {
+    display:none; margin-top:14px; background:#fffdf4; border:2px solid #c9a83c; border-radius:14px; padding:14px 10px;
+  }
+  .resultCard .poem { font-size:19px; font-weight:900; letter-spacing:.08em; line-height:1.7; color:#33302a; }
+  .resultCard .comment { font-size:13px; color:#7a6a3a; margin-top:8px; line-height:1.6; }
+  .jackpotBadge { display:none; font-size:15px; font-weight:900; color:#a83a2a; margin-bottom:6px; }
+  .linkNote { display:none; font-size:12px; color:#3e5c34; font-weight:700; margin-top:8px; }
+  .subBtn {
+    display:inline-block; margin:10px 4px 0; padding:10px 18px; border-radius:999px; border:2px solid #7a8b5a;
+    background:#fffdf4; color:#3e5c34; font-family:inherit; font-size:14px; font-weight:900; cursor:pointer;
+  }
+  .subBtn.gold { background:#c9a83c; border-color:#c9a83c; color:#fff; }
+  .panel {
+    display:none; margin-top:14px; background:rgba(255,252,244,.9); border:2px solid #cfc39a; border-radius:18px; padding:14px;
+  }
+  .panel h2 { font-size:16px; text-align:center; color:#3e5c34; margin-bottom:10px; }
+  .zukanItem { padding:8px 6px; border-bottom:1px dashed #d8cf9f; font-size:14px; font-weight:700; letter-spacing:.05em; }
+  .zukanItem.locked { color:#b3ab8c; font-weight:400; }
+  .histItem { padding:7px 6px; border-bottom:1px dashed #d8cf9f; font-size:13px; }
+  .histItem .d { color:#9a8f66; font-size:11px; }
+  .manual p { font-size:13px; line-height:1.8; margin-bottom:8px; }
+  footer { text-align:center; font-size:11px; color:#9a8f66; margin-top:22px; line-height:1.7; }
+  #verLabel { opacity:.7; }
+</style>
+</head>
+<body>
+<header>
+  <div class="shrine-name">めがね神社</div>
+  <h1>🍃 川柳スロット</h1>
+  <div class="sub">上の句・中の句・下の句、そろうかな？</div>
+</header>
+<main>
+  <div class="stage">
+    <div class="reel" id="reel0"><div class="tag">上の句</div><div class="strip" id="strip0">お茶どうぞ</div></div>
+    <div class="reel" id="reel1"><div class="tag">中の句</div><div class="strip" id="strip1">今日も平和で</div></div>
+    <div class="reel" id="reel2"><div class="tag">下の句</div><div class="strip" id="strip2">ありがたい</div></div>
+    <button id="mainBtn">回す</button>
+    <div class="resultCard" id="resultCard">
+      <div class="jackpotBadge" id="jackpotBadge">🎊 大当たり！ 元の句、そのまんま！</div>
+      <div class="poem" id="resultPoem"></div>
+      <div class="comment" id="resultComment"></div>
+      <div class="linkNote" id="linkNote">🍃 この句は、てまりっちに届きます</div>
+      <div id="backArea"></div>
+    </div>
+    <div>
+      <button class="subBtn" id="btnZukan">📖 揃った句</button>
+      <button class="subBtn" id="btnHistory">🕘 履歴</button>
+      <button class="subBtn" id="btnManual">❓ せつめい</button>
+    </div>
+  </div>
+
+  <div class="panel" id="panel"></div>
+</main>
+<footer>
+  <div>※ 川柳スロットは言葉遊びのゲームです。できた句は、たまに名句です。</div>
+  <div>MEGANE NO OSSAN PRODUCE</div>
+  <div id="verLabel"></div>
+</footer>
+
+<script>
+"use strict";
+var APP_VERSION = "20261210-1";
+var SAVE_KEY = "megane_senryu_v1";
+var LINK_KEY = "megane_senryu_link";
+var KAMI  = ["お茶どうぞ","ポメ来た日","扇子さん","糸切れた","お菓子もう","紺色の","眠い日は","雨の日は","待つ時間"];
+var NAKA  = ["今日も平和で","部屋の空気が","来るの遅くて","心もほつれる","一つだけよと","日もあるけれど","無理はしないと","糸もしっとり","嫌いじゃないの"];
+var SHIMO = ["ありがたい","かき回る","二度寝した","そんな日も","二つ目が","また明日","決めている","心まで","ほんとだよ"];
+var PARTS = [KAMI, NAKA, SHIMO];
+var COMMENTS = ["なかなか味のある句やな","これはこれで、アリやな","迷句の予感がする…","言葉の組み合わせって、ほんま面白いな","なんか知らんけど、情景が浮かぶわ","詠み人は天才か、たまたまか"];
+var FROM = null;
+try { FROM = new URLSearchParams(location.search).get("from"); } catch(e){}
+function $(id){ return document.getElementById(id); }
+function todayStr(){ var d = new Date(); return d.getFullYear() + "-" + (d.getMonth()+1) + "-" + d.getDate(); }
+function pick(a){ return a[Math.floor(Math.random() * a.length)]; }
+
+var S;
+try { S = JSON.parse(localStorage.getItem(SAVE_KEY) || "null"); } catch(e){ S = null; }
+if (!S || typeof S !== "object") S = { got:{}, history:[], plays:0 };
+if (!S.got) S.got = {};
+if (!S.history) S.history = [];
+if (typeof S.plays !== "number") S.plays = 0;
+function save(){ try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch(e){} }
+
+/* ---------- 簡単な効果音 ---------- */
+var AC = null;
+function ac(){ if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){ AC = null; } } if (AC && AC.state === "suspended") AC.resume(); return AC; }
+function tone(freq, t, dur, vol){
+  var c = ac(); if (!c) return;
+  var o = c.createOscillator(), g = c.createGain();
+  o.type = "triangle"; o.frequency.value = freq;
+  g.gain.setValueAtTime(vol, c.currentTime + t);
+  g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + t + dur);
+  o.connect(g); g.connect(c.destination);
+  o.start(c.currentTime + t); o.stop(c.currentTime + t + dur);
+}
+function sfxClick(){ tone(660, 0, 0.08, 0.12); }
+function sfxFanfare(){ tone(523.25, 0, 0.16, 0.14); tone(659.25, 0.1, 0.16, 0.14); tone(783.99, 0.2, 0.28, 0.16); }
+
+/* ---------- スロット本体 ---------- */
+var cur = [0, 0, 0];
+var spinning = [false, false, false];
+var timers = [0, 0, 0];
+var stopStep = -1; // -1: 待機中, 0..2: そのリールを止める番, 3: 完了
+function renderReels(){
+  for (var i = 0; i < 3; i++) {
+    $("strip" + i).textContent = PARTS[i][cur[i]];
+    $("reel" + i).classList.toggle("spinning", spinning[i]);
+    $("reel" + i).classList.toggle("stopped", !spinning[i] && stopStep > i);
+  }
+}
+function startSpin(){
+  $("resultCard").style.display = "none";
+  stopStep = 0;
+  for (var i = 0; i < 3; i++) {
+    spinning[i] = true;
+    (function(idx){
+      clearInterval(timers[idx]);
+      timers[idx] = setInterval(function(){
+        cur[idx] = Math.floor(Math.random() * 9);
+        $("strip" + idx).textContent = PARTS[idx][cur[idx]];
+      }, 60);
+    })(i);
+  }
+  $("mainBtn").textContent = "上の句を止める";
+  renderReels();
+}
+function stopNext(){
+  var i = stopStep;
+  if (i < 0 || i > 2) return;
+  clearInterval(timers[i]);
+  spinning[i] = false;
+  cur[i] = Math.floor(Math.random() * 9);
+  sfxClick();
+  stopStep++;
+  if (stopStep === 1) $("mainBtn").textContent = "中の句を止める";
+  else if (stopStep === 2) $("mainBtn").textContent = "下の句を止める";
+  else { $("mainBtn").textContent = "もう一回 回す"; finish(); }
+  renderReels();
+}
+function isJackpot(){ return cur[0] === cur[1] && cur[1] === cur[2]; }
+function isNear(){ return cur[0] === cur[1] || cur[1] === cur[2] || cur[0] === cur[2]; }
+function poemText(){ return KAMI[cur[0]] + " " + NAKA[cur[1]] + " " + SHIMO[cur[2]]; }
+function finish(){
+  S.plays++;
+  var jp = isJackpot();
+  var text = poemText();
+  if (jp) { S.got[cur[0]] = true; sfxFanfare(); }
+  S.history.unshift({ d: todayStr(), text: text, jackpot: jp });
+  if (S.history.length > 30) S.history.length = 30;
+  save();
+  $("resultPoem").textContent = text;
+  $("jackpotBadge").style.display = jp ? "block" : "none";
+  $("resultComment").textContent = jp ? "お見事！ 元の句、そのまんま揃ったで。これは大当たりや🎊" :
+    (isNear() ? "おしい！ あと一つで元の句やったのに" : pick(COMMENTS));
+  var wrote = writeLink(text, jp);
+  $("linkNote").style.display = wrote ? "block" : "none";
+  var ba = $("backArea");
+  ba.innerHTML = "";
+  if (FROM) {
+    ba.innerHTML = "<button class='subBtn gold' id='backBtn'>↩ アプリに戻る</button>";
+    $("backBtn").onclick = function(){ location.href = FROM + ".html"; };
+  }
+  $("resultCard").style.display = "block";
+}
+function writeLink(text, jp){
+  if (FROM !== "temaritchi") return false;
+  var prev = null;
+  try { prev = JSON.parse(localStorage.getItem(LINK_KEY) || "null"); } catch(e){}
+  if (prev && prev.date === todayStr()) return false;
+  try { localStorage.setItem(LINK_KEY, JSON.stringify({ date: todayStr(), text: text, jackpot: jp, points: jp ? 3 : 1, from: FROM })); } catch(e){ return false; }
+  return true;
+}
+$("mainBtn").addEventListener("click", function(){
+  if (stopStep === -1 || stopStep === 3) { stopStep = -1; startSpin(); }
+  else stopNext();
+});
+
+/* ---------- パネル（ずかん・履歴・せつめい） ---------- */
+function showPanel(html){ $("panel").innerHTML = html; $("panel").style.display = "block"; }
+$("btnZukan").addEventListener("click", function(){
+  var html = "<h2>📖 揃った句（" + Object.keys(S.got).length + " / 9）</h2>";
+  for (var i = 0; i < 9; i++) {
+    var full = KAMI[i] + " " + NAKA[i] + " " + SHIMO[i];
+    html += S.got[i] ? "<div class='zukanItem'>🎊 " + full + "</div>" : "<div class='zukanItem locked'>？？？ まだ揃っていません</div>";
+  }
+  html += "<p style='font-size:12px;color:#9a8f66;margin-top:8px;'>元の句は9首。スロットで元の通りに揃うと、ここに集まります。</p>";
+  showPanel(html);
+});
+$("btnHistory").addEventListener("click", function(){
+  var html = "<h2>🕘 履歴</h2>";
+  if (!S.history.length) html += "<p style='font-size:13px;text-align:center;color:#9a8f66;'>まだ回していません</p>";
+  for (var i = 0; i < Math.min(10, S.history.length); i++) {
+    var h = S.history[i];
+    html += "<div class='histItem'><span class='d'>" + h.d + "</span> " + (h.jackpot ? "🎊 " : "") + h.text + "</div>";
+  }
+  html += "<p style='font-size:12px;color:#9a8f66;margin-top:8px;'>これまで " + S.plays + " 回まわしました</p>";
+  showPanel(html);
+});
+$("btnManual").addEventListener("click", function(){
+  showPanel("<h2>❓ せつめい</h2><div class='manual'>" +
+    "<p>「回す」を押すと、上の句・中の句・下の句が回り始めます。ボタンで1つずつ止めて、川柳を完成させてください。</p>" +
+    "<p>元の句は9首あります。バラバラになった句が、たまたま元の通りに揃うと「大当たり」で、ずかんに集まります。</p>" +
+    "<p>変な組み合わせができても、それはそれで味があります。詠むのも止めるのも、あなた次第。</p>" +
+    "<p>🍃 てまりっち連動：てまりっちから来ると、その日最初にできた句が、てまりさんへ届きます（大当たりは絆が多めに深まります）。</p>" +
+    "<p>記録はこの端末の中だけに保存されます。</p>" +
+    "<p>※キャラクター「てまりさん」は、原作者さまの作品です。許可をいただいて公開しています。</p>" +
+    "</div>");
+});
+
+$("verLabel").textContent = "ver " + APP_VERSION;
+renderReels();
+</script>
+</body>
+</html>
