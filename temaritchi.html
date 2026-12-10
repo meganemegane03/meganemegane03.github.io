@@ -96,7 +96,7 @@
 <div id="toast"></div>
 <script>
 "use strict";
-var APP_VERSION = "20261210-18";
+var APP_VERSION = "20261210-19";
 var SAVE_KEY = "temaritchi_v1";
 var SET_KEY = "temaritchi_settings";
 
@@ -430,7 +430,7 @@ function arriveGuest(id){
     S.mood = clamp(S.mood + 8);
     if (Math.random() < 0.35) {
       guestSay("（てまりさんを手鞠と間違えて、転がし始めました！）");
-      say("まあまあ……転がっておりますわ……");
+      say(Math.random() < 0.5 ? "丸いものは、転がる……それが、性" : "まあまあ……転がっておりますわ……");
       react("bikkuri", 3600);
       var petEl = $("pet");
       if (petEl && petEl.classList) { petEl.classList.add("rolling"); setTimeout(function(){ petEl.classList.remove("rolling"); }, 1500); }
@@ -534,7 +534,7 @@ function startCatch(){
   ballX = 110; ballY = 0; ballVX = 1.6; ballVY = 0; ballAngle = 0;
   var b = $("catchBall"); b.style.display = "block"; b.style.left = ballX + "px"; b.style.top = ballY + "px";
   $("catchStart").style.display = "none";
-  $("catchMsg").textContent = "お顔が落ちてくるよ、タップで打ち返して！";
+  $("catchMsg").textContent = Math.random() < 0.5 ? "てまりさん「丸いものは、転がる……それが、性」" : "お顔が落ちてくるよ、タップで打ち返して！";
   updateCatchHud();
   clearInterval(catchTimer);
   catchTimer = setInterval(function(){
