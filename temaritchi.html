@@ -96,7 +96,7 @@
 <div id="toast"></div>
 <script>
 "use strict";
-var APP_VERSION = "20261211-1";
+var APP_VERSION = "20261211-2";
 var SAVE_KEY = "temaritchi_v1";
 var SET_KEY = "temaritchi_settings";
 
@@ -104,7 +104,7 @@ var IMG = {
   normal:"tem-normal.webp", hohomi:"tem-hohomi.webp", egao:"tem-egao.webp",
   komari:"tem-komari.webp", nemui:"tem-nemui.webp",
   komariN:"tem-komari-navy.webp", nemuiN:"tem-nemui-navy.webp",
-  oishii:"tem-oishii.webp", bikkuri:"tem-bikkuri.webp", doya:"tem-doya.webp", aiinFace:"tem-aiinface.webp",
+  oishii:"tem-oishii.webp", bikkuri:"tem-bikkuri.webp", doya:"tem-doya.webp", aiinFace:"tem-aiinface.webp", tere:"tem-tere.webp", uttori:"tem-uttori.webp", akubi:"tem-akubi.webp", mu:"tem-mu.webp",
   spring:"tem-kimono-spring.webp", summer:"tem-kimono-summer.webp",
   autumn:"tem-kimono-autumn.webp", winter:"tem-kimono-winter.webp",
   room:"tem-room.jpg",
@@ -148,18 +148,22 @@ var GUESTS = {
 };
 var SENRYU = ["お茶どうぞ 今日も平和で ありがたい","ポメ来た日 部屋の空気が かき回る","扇子さん 来るの遅くて 二度寝した","糸切れた 心もほつれる そんな日も","お菓子もう 一つだけよと 二つ目が","紺色の 日もあるけれど また明日","眠い日は 無理はしないと 決めている","雨の日は 糸もしっとり 心まで","待つ時間 嫌いじゃないの ほんとだよ"];
 var LINES = {
-  honne:["（……本音を言えば、お菓子は毎日でも歓迎ですの）","（……たまには、誰かに転がしてほしい日もありますの）","（……扇子さんの遅刻、もう驚きませんの）","（……『待つ』のは得意ですけれど、お腹は正直ですの）","（……今の、聞かなかったことにしてくださいな）","積立設定をして気絶する。それが、わたくしの信条ですわ♡"],
-  blue:["なんだか今日は、色まで沈んでしまいます……","藍の糸みたいに、静かにしていますね","お世話してくださると、色も心も戻りますの","少しだけ、そばにいてくださいな"],
-  idle:["待つ時間は、嫌いじゃありませんの","お茶の湯気が、ゆっくり立っていますね","今日も、良い日になりますように","糸の結び目を、数えていましたの","窓の外は、どんな空でしょうね","障子の向こうで、風が鳴っていますね","手鞠の模様は、見るたびに新しい発見がありますの","静かな部屋は、心が整いますわ","今日の糸は、よく撚れていますの","あなたの足音が聞こえると、嬉しくなりますの"],
-  tea:["まあ、ありがとうございます","温かいお茶は、心まで温まりますの","一服、いただきますね"],
-  snack:["まあ、お菓子まで……いただきます","甘いものは、待つ時間のお供ですわ","おいしゅうございます"],
-  thread:["ありがとうございます。糸が、整いました","手入れをしていただくと、心が落ち着きますの","ほつれは、早めに直すのが一番ですわね"],
-  talk:["ええ、聞いていますわ","あなたの声は、落ち着きますの","……ふふ、そうですね","待つ時間も、誰かと一緒なら短いものです","もっと、聞かせてくださいな","その話、なんだか温かい気持ちになりますわ","無意味なことに意味を見出す。それこそ人生の醍醐味ではありませんこと？","現世の喧騒をさらりと躱し、日陰で人生を謳歌するてまりです"],
-  wait:["一緒に、待ちましょう","風の音が、聞こえますね","急がなくて、いいのです","待つ時間も、贈り物ですわ","時計の針も、今日はゆっくりですこと"],
-  hungry:["少し、お腹が空いてきましたわ","お茶かお菓子が、あると嬉しいですの"],
-  hotsure:["糸が、少しほつれてきました……","手入れを、お願いできますか"],
-  sleepy:["少し、眠くなってきましたわ","お昼寝の時間かしら……"],
-  happy:["ふふ、今日は良い日ですわ","あなたが来てくれて、嬉しいですの","心が、ほどけるようです"]
+  honne:["（……本音を言えば、お菓子は毎日でも歓迎ですの）","（……たまには、誰かに転がしてほしい日もありますの）","（……扇子さんの遅刻、もう驚きませんの）","（……『待つ』のは得意ですけれど、お腹は正直ですの）","（……今の、聞かなかったことにしてくださいな）","積立設定をして気絶する。それが、わたくしの信条ですわ♡","（……実は、朝は弱いのですの）","（……お菓子の在庫は、把握しておりますの）","（……扇子さんの真似、練習したことがありますの）","（……転がされると、ちょっと楽しいのですの）"],
+  blue:["なんだか今日は、色まで沈んでしまいます……","藍の糸みたいに、静かにしていますね","お世話してくださると、色も心も戻りますの","少しだけ、そばにいてくださいな","紺色の日も、悪くはないのですけれど……"],
+  idle:["待つ時間は、嫌いじゃありませんの","お茶の湯気が、ゆっくり立っていますね","今日も、良い日になりますように","糸の結び目を、数えていましたの","窓の外は、どんな空でしょうね","障子の向こうで、風が鳴っていますね","手鞠の模様は、見るたびに新しい発見がありますの","静かな部屋は、心が整いますわ","今日の糸は、よく撚れていますの","あなたの足音が聞こえると、嬉しくなりますの","縁側の日差しが、気持ちいいですわ","糸巻きの音が、子守唄みたいですの","今日は、どんな一日になるでしょうね","手鞠は、転がるために丸いのですわ","静けさの中にも、音はあるものですの","あなたのことを、考えていましたの","お茶の香りが、部屋に残っていますね","結び目は、ほどけるためにあるのかしら","待つ先に、楽しみがあると良いですね","ふふ、今日も平和ですわ"],
+  tea:["まあ、ありがとうございます","温かいお茶は、心まで温まりますの","一服、いただきますね","湯気の向こうに、幸せが見えますの","お茶請けがあると、なお嬉しいですわ","温かいものは、待つ時間を短くしますの"],
+  snack:["まあ、お菓子まで……いただきます","甘いものは、待つ時間のお供ですわ","おいしゅうございます","甘さが、糸の先まで染みますの","もう一つ……いえ、我慢しますわ","お菓子の日は、良い日ですの"],
+  thread:["ありがとうございます。糸が、整いました","手入れをしていただくと、心が落ち着きますの","ほつれは、早めに直すのが一番ですわね","きれいに撚れました。ありがとうございます","糸が整うと、心も整いますの","あなたの手は、優しいですわね"],
+  talk:["ええ、聞いていますわ","あなたの声は、落ち着きますの","……ふふ、そうですね","待つ時間も、誰かと一緒なら短いものです","もっと、聞かせてくださいな","その話、なんだか温かい気持ちになりますわ","無意味なことに意味を見出す。それこそ人生の醍醐味ではありませんこと？","現世の喧騒をさらりと躱し、日陰で人生を謳歌するてまりです","あなたの話は、糸みたいに長く続いてほしいですの","聞くことは、待つことに似ていますわね","その調子ですわ。もっと聞かせてくださいな","ふふ、今日はよく喋りますこと","言葉も、手鞠みたいに転がりますのね","あなたの声は、部屋の温度を上げますの"],
+  wait:["一緒に、待ちましょう","風の音が、聞こえますね","急がなくて、いいのです","待つ時間も、贈り物ですわ","時計の針も、今日はゆっくりですこと","待つ先の楽しみを、数えていましたの","何もしない時間も、大切ですわね"],
+  hungry:["少し、お腹が空いてきましたわ","お茶かお菓子が、あると嬉しいですの","お腹の音が、聞こえてしまいそうです……"],
+  hotsure:["糸が、少しほつれてきました……","手入れを、お願いできますか","ほつれが、気になって眠れませんの"],
+  sleepy:["少し、眠くなってきましたわ","お昼寝の時間かしら……","まぶたが、重いのですの……"],
+  happy:["ふふ、今日は良い日ですわ","あなたが来てくれて、嬉しいですの","心が、ほどけるようです","今日は、糸の色まで明るく見えますの","あなたと一緒だと、待つ時間も短いのです"],
+  morning:["おはようございます。朝の光は、正直ですわね","朝のお茶は、格別ですの"],
+  day:["お昼の光は、まぶしいですわ","午後も、ゆっくりいきましょうね"],
+  evening:["夕方の空は、今日のご褒美ですわ","一日、お疲れさまでしたね"],
+  night:["夜は、糸も休む時間ですの","星が見えるかしら……"]
 };
 var TEAS = {
   spring:["桜茶","新茶","よもぎ茶"], summer:["冷やし抹茶","麦茶","しそ茶"],
@@ -196,10 +200,10 @@ var ACCESSORIES = [
   { id:"tsuki", name:"月の帯留め", how:"合計20日アプリを開くと" }
 ];
 var WX_LINES = {
-  "晴れ":["今日は良いお天気ですね。障子が明るいですわ","青空が見えますね。心まで晴れるようです"],
-  "くもり":["曇り空の日は、部屋が静かに感じますね","雲の流れを、ぼんやり眺めていましたの"],
-  "雨":["雨の音が、聞こえますね。静かで、好きですの","雨の日は、糸がしっとり落ち着きますわ"],
-  "雪":["雪が降っていますね。音のない世界ですこと","雪見障子から、白い庭が見えますね"]
+  "晴れ":["今日は良いお天気ですね。障子が明るいですわ","青空が見えますね。心まで晴れるようです","洗濯物が、よく乾きそうですわ"],
+  "くもり":["曇り空の日は、部屋が静かに感じますね","雲の流れを、ぼんやり眺めていましたの","曇りの日は、お茶が美味しいですの"],
+  "雨":["雨の音が、聞こえますね。静かで、好きですの","雨の日は、糸がしっとり落ち着きますわ","雨だれの音を、数えていましたの"],
+  "雪":["雪が降っていますね。音のない世界ですこと","雪見障子から、白い庭が見えますね","雪の日は、部屋が明るいのですの"]
 };
 function dayIndex(){ var n = new Date(); return Math.floor(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()) / 86400000); }
 function pickDaily(list, salt){ return list[(dayIndex() + (salt || 0)) % list.length]; }
@@ -465,6 +469,13 @@ function idleLine(){
   if (ev && Math.random() < 0.4) return ev.line;
   if (settings.weatherOn && settings.wx && settings.wx.date === todayStr() && WX_LINES[settings.wx.cond] && Math.random() < 0.3) return pick(WX_LINES[settings.wx.cond]);
   if (S.mood >= 80) return pick(LINES.happy);
+  if (Math.random() < 0.35) {
+    var hh = new Date().getHours();
+    if (hh >= 5 && hh < 11) return pick(LINES.morning);
+    if (hh >= 11 && hh < 17) return pick(LINES.day);
+    if (hh >= 17 && hh < 22) return pick(LINES.evening);
+    return pick(LINES.night);
+  }
   return pick(LINES.idle);
 }
 $("btnTea").addEventListener("click", function(){
@@ -478,19 +489,22 @@ $("btnSnack").addEventListener("click", function(){
   S.counts.snack++; checkAccessories();
   var ev = todayEvent();
   var sweet = ev ? ev.sweet : pickDaily(SWEETS[seasonNow()], S.counts.snack);
-  react("oishii"); say(pick(LINES.snack)); toast("🍡 今日のお菓子は「" + sweet + "」です");
+  react("uttori"); say(pick(LINES.snack)); toast("🍡 今日のお菓子は「" + sweet + "」です");
   sfxPluck(); render(); save();
 });
 $("btnThread").addEventListener("click", function(){
+  var threadBefore = S.thread;
   S.thread = clamp(S.thread + 30); S.mood = clamp(S.mood + 5); addBond(2); care(1);
   S.counts.thread++; checkAccessories();
-  react("doya"); say(pick(LINES.thread)); sfxPluck(); render(); save();
+  if (threadBefore <= 35) { react("mu", 1200); setTimeout(function(){ react("doya"); render(); }, 1250); }
+  else react("doya");
+  say(pick(LINES.thread)); sfxPluck(); render(); save();
 });
 $("btnTalk").addEventListener("click", function(){
   S.mood = clamp(S.mood + 5); addBond(1); care(1);
   S.counts.talk++; checkAccessories(); checkAiin();
   if (Math.random() < 0.05) { react("aiinFace", 3000); say("あいーん"); }
-  else { var tr = Math.random(); react(tr < 0.18 ? "doya" : (tr < 0.33 ? "bikkuri" : "egao")); say(pick(LINES.talk)); }
+  else { var tr = Math.random(); react(tr < 0.15 ? "doya" : (tr < 0.30 ? "bikkuri" : (tr < 0.60 ? "tere" : "egao"))); say(pick(LINES.talk)); }
   sfxPluck(); render(); save();
 });
 $("btnWait").addEventListener("click", function(){
@@ -504,9 +518,14 @@ $("btnWait").addEventListener("click", function(){
 });
 $("btnNap").addEventListener("click", function(){
   S.sleeping = true; S.napUntil = Date.now() + 3 * 60 * 1000;
+  react("akubi", 2000);
   say(pick(LINES.sleepy)); render(); save();
 });
-$("pet").addEventListener("click", function(){ say(idleLine()); sfxPluck(); });
+$("pet").addEventListener("click", function(){
+  var hh2 = new Date().getHours();
+  if ((hh2 >= 22 || hh2 < 5) && Math.random() < 0.3) react("akubi", 2000);
+  say(idleLine()); sfxPluck(); render();
+});
 
 function openSheet(html){
   $("sheet").innerHTML = html + "<button id='sheetClose'>とじる</button>";
