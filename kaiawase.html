@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>めがね神社の貝合わせ</title>
+<meta name="description" content="蛤の貝がらをめくって絵を合わせる、平安の遊び。本格的な絵柄の貝合わせゲーム。">
+<link rel="icon" href="kai-icon-192.png">
+<link rel="apple-touch-icon" href="kai-icon-512.png">
+<meta name="theme-color" content="#7a4a56">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { background:#ece5d8; }
+  body {
+    font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;
+    color:#33302a; max-width:520px; margin:0 auto; min-height:100vh;
+    background:
+      radial-gradient(circle at 12% 18%, rgba(122,74,86,.06) 0 60px, transparent 61px),
+      radial-gradient(circle at 88% 72%, rgba(122,74,86,.06) 0 80px, transparent 81px),
+      #f6f1e5;
+    padding-bottom:40px;
+  }
+  header {
+    background:linear-gradient(180deg,#8a5563,#6d3f4a);
+    color:#fffbef; text-align:center; padding:14px 10px 10px;
+    border-bottom:4px solid #c9a83c;
+  }
+  header .shrine-name { font-size:13px; letter-spacing:.5em; opacity:.9; }
+  header h1 { font-size:25px; font-weight:900; letter-spacing:.1em; margin-top:2px; }
+  header .sub { font-size:11px; opacity:.85; margin-top:2px; }
+  main { padding:14px 14px 0; }
+  .hud {
+    display:flex; justify-content:space-around; background:rgba(255,252,244,.9);
+    border:2px solid #d3c096; border-radius:14px; padding:9px 4px; font-weight:900; color:#6d3f4a; font-size:15px;
+  }
+  .hud span { font-size:12px; color:#9a8f66; font-weight:700; display:block; text-align:center; }
+  #board {
+    display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin-top:14px;
+    background:rgba(255,252,244,.65); border:2px solid #d3c096; border-radius:18px; padding:12px 8px;
+  }
+  .card { width:calc(25% - 8px); aspect-ratio:1/1.08; perspective:600px; cursor:pointer; }
+  .cardInner { position:relative; width:100%; height:100%; transform-style:preserve-3d; transition:transform .45s; }
+  .card.open .cardInner, .card.matched .cardInner { transform:rotateY(180deg); }
+  .face {
+    position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden;
+    background:#fffdf8;
+    border:2px solid #c9b489; border-radius:12px; overflow:hidden;
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:0 2px 5px rgba(90,60,20,.18);
+  }
+  .face img { width:100%; height:100%; object-fit:contain; }
+  .face.back { transform:rotateY(180deg); }
+  .card.matched .face.back { border-color:#c9a83c; box-shadow:0 0 0 2px #c9a83c, 0 2px 8px rgba(160,120,20,.35); }
+  .controls { text-align:center; margin-top:14px; }
+  .mainBtn {
+    display:inline-block; padding:13px 34px; border:none; border-radius:999px;
+    background:linear-gradient(180deg,#b06a78,#8a5563); color:#fff; font-family:inherit;
+    font-size:16px; font-weight:900; letter-spacing:.1em; box-shadow:0 4px 0 #5f3540; cursor:pointer;
+  }
+  .mainBtn:active { transform:translateY(3px); box-shadow:0 1px 0 #5f3540; }
+  .subBtn {
+    display:inline-block; margin:10px 4px 0; padding:10px 18px; border-radius:999px; border:2px solid #8a5563;
+    background:#fffdf4; color:#6d3f4a; font-family:inherit; font-size:14px; font-weight:900; cursor:pointer;
+  }
+  .resultCard {
+    display:none; margin-top:14px; background:#fffdf4; border:2px solid #c9a83c; border-radius:14px; padding:16px 12px; text-align:center;
+  }
+  .resultCard .big { font-size:20px; font-weight:900; color:#6d3f4a; }
+  .resultCard .comment { font-size:14px; color:#7a6a3a; margin-top:8px; line-height:1.7; }
+  .panel {
+    display:none; margin-top:14px; background:rgba(255,252,244,.92); border:2px solid #d3c096; border-radius:18px; padding:14px;
+  }
+  .panel h2 { font-size:16px; text-align:center; color:#6d3f4a; margin-bottom:10px; }
+  .manual p { font-size:13px; line-height:1.8; margin-bottom:8px; }
+  footer { text-align:center; font-size:11px; color:#9a8f66; margin-top:22px; line-height:1.7; }
+</style>
+</head>
+<body>
+<header>
+  <div class="shrine-name">めがね神社</div>
+  <h1>🐚 貝合わせ</h1>
+  <div class="sub">蛤の貝がら、絵が合うのはどれとどれ？</div>
+</header>
+<main>
+  <div class="hud">
+    <div><span>手数</span><b id="hudMoves">0</b></div>
+    <div><span>時間</span><b id="hudTime">0:00</b></div>
+    <div><span>揃った貝</span><b id="hudPairs">0 / 7</b></div>
+  </div>
+  <div id="board"></div>
+  <div class="resultCard" id="resultCard">
+    <div class="big">🎊 全部そろいました！</div>
+    <div class="comment" id="resultComment"></div>
+    <div class="comment" id="bestLine"></div>
+  </div>
+  <div class="controls">
+    <button class="mainBtn" id="btnRestart">🔀 まぜ直す</button>
+    <button class="subBtn" id="btnManual">❓ せつめい</button>
+  </div>
+  <div class="panel" id="panel"></div>
+</main>
+<footer>
+  <div>※ 貝合わせは、平安時代から伝わる遊びを元にしたゲームです。</div>
+  <div>MEGANE NO OSSAN PRODUCE</div>
+  <div id="verLabel"></div>
+</footer>
+
+<script>
+"use strict";
+var APP_VERSION = "20261210-1";
+var SAVE_KEY = "megane_kaiawase_v1";
+var MOTIFS = [
+  { id:"sakura", name:"桜", img:"kai-sakura.webp" },
+  { id:"tsuru", name:"鶴", img:"kai-tsuru.webp" },
+  { id:"momiji", name:"紅葉", img:"kai-momiji.webp" },
+  { id:"matsu", name:"松", img:"kai-matsu.webp" },
+  { id:"cho", name:"蝶", img:"kai-cho.webp" },
+  { id:"tsuki", name:"月とうさぎ", img:"kai-tsuki.webp" },
+  { id:"ume", name:"梅", img:"kai-ume.webp" }
+];
+var BACK_IMG = "kai-back.webp";
+function $(id){ return document.getElementById(id); }
+function fmtTime(sec){ return Math.floor(sec / 60) + ":" + ("0" + (sec % 60)).slice(-2); }
+
+var S;
+try { S = JSON.parse(localStorage.getItem(SAVE_KEY) || "null"); } catch(e){ S = null; }
+if (!S || typeof S !== "object") S = { bestMoves:0, bestSec:0, plays:0, clears:0 };
+function save(){ try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch(e){} }
+
+/* ---------- 効果音 ---------- */
+var AC = null;
+function ac(){ if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){ AC = null; } } if (AC && AC.state === "suspended") AC.resume(); return AC; }
+function tone(freq, t, dur, vol){
+  var c = ac(); if (!c) return;
+  var o = c.createOscillator(), g = c.createGain();
+  o.type = "triangle"; o.frequency.value = freq;
+  g.gain.setValueAtTime(vol, c.currentTime + t);
+  g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + t + dur);
+  o.connect(g); g.connect(c.destination);
+  o.start(c.currentTime + t); o.stop(c.currentTime + t + dur);
+}
+function sfxFlip(){ tone(520, 0, 0.07, 0.1); }
+function sfxMatch(){ tone(659.25, 0, 0.14, 0.13); tone(880, 0.09, 0.2, 0.13); }
+function sfxClear(){ tone(523.25, 0, 0.16, 0.14); tone(659.25, 0.11, 0.16, 0.14); tone(783.99, 0.22, 0.2, 0.15); tone(1046.5, 0.33, 0.3, 0.15); }
+
+/* ---------- ゲーム本体 ---------- */
+var deck = [], openIdx = [], matchedIdx = [], matchedPairs = 0;
+var moves = 0, startedAt = 0, elapsed = 0, timerInt = 0, lockBoard = false, cleared = false;
+function shuffle(a){
+  for (var i = a.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+function initGame(){
+  deck = shuffle(MOTIFS.concat(MOTIFS).map(function(m){ return m.id; }));
+  openIdx = []; matchedIdx = []; matchedPairs = 0;
+  moves = 0; elapsed = 0; startedAt = 0; lockBoard = false; cleared = false;
+  clearInterval(timerInt); timerInt = 0;
+  S.plays++; save();
+  $("resultCard").style.display = "none";
+  render();
+}
+function motifOf(id){ for (var i = 0; i < MOTIFS.length; i++) if (MOTIFS[i].id === id) return MOTIFS[i]; return null; }
+function render(){
+  var html = "";
+  for (var i = 0; i < deck.length; i++) {
+    var cls = "card" + (matchedIdx[i] ? " matched open" : (openIdx.indexOf(i) >= 0 ? " open" : ""));
+    html += "<div class='" + cls + "' onclick='flipCard(" + i + ")'><div class='cardInner'>" +
+      "<div class='face front'><img src='" + BACK_IMG + "' alt='貝がら'></div>" +
+      "<div class='face back'><img src='" + motifOf(deck[i]).img + "' alt='" + motifOf(deck[i]).name + "'></div>" +
+      "</div></div>";
+  }
+  $("board").innerHTML = html;
+  $("hudMoves").textContent = moves;
+  $("hudPairs").textContent = matchedPairs + " / " + MOTIFS.length;
+  $("hudTime").textContent = fmtTime(elapsed);
+}
+var matchedIdx = [];
+function flipCard(i){
+  if (lockBoard || cleared) return;
+  if (matchedIdx[i] || openIdx.indexOf(i) >= 0) return;
+  if (!startedAt) {
+    startedAt = Date.now();
+    timerInt = setInterval(function(){
+      elapsed = Math.floor((Date.now() - startedAt) / 1000);
+      $("hudTime").textContent = fmtTime(elapsed);
+    }, 500);
+  }
+  sfxFlip();
+  openIdx.push(i);
+  if (openIdx.length === 2) {
+    moves++;
+    var a = openIdx[0], b = openIdx[1];
+    if (deck[a] === deck[b]) {
+      matchedIdx[a] = true; matchedIdx[b] = true;
+      matchedPairs++;
+      openIdx = [];
+      sfxMatch();
+      if (matchedPairs === MOTIFS.length) { render(); clearGame(); return; }
+    } else {
+      lockBoard = true;
+      setTimeout(function(){ closeOpen(); }, 900);
+    }
+  }
+  render();
+}
+function closeOpen(){ openIdx = []; lockBoard = false; render(); }
+function clearGame(){
+  cleared = true;
+  clearInterval(timerInt); timerInt = 0;
+  elapsed = startedAt ? Math.floor((Date.now() - startedAt) / 1000) : 0;
+  S.clears++;
+  var isBest = !S.bestMoves || moves < S.bestMoves || (moves === S.bestMoves && elapsed < S.bestSec);
+  if (isBest) { S.bestMoves = moves; S.bestSec = elapsed; }
+  save();
+  sfxClear();
+  var comment;
+  if (moves <= 13) comment = "見事！ " + moves + "手で全そろい。記憶力バツグンや。";
+  else if (moves <= 20) comment = moves + "手で全そろい。なかなかのもんや。";
+  else comment = moves + "手で全そろい。ゆっくり思い出すのも、貝合わせの味やな。";
+  $("resultComment").textContent = comment + "（タイム " + fmtTime(elapsed) + "）";
+  $("bestLine").textContent = "自己ベスト：" + S.bestMoves + "手 / " + fmtTime(S.bestSec) + (isBest ? " 🎊 新記録！" : "");
+  $("resultCard").style.display = "block";
+}
+$("btnRestart").addEventListener("click", initGame);
+$("btnManual").addEventListener("click", function(){
+  var p = $("panel");
+  p.innerHTML = "<h2>❓ せつめい</h2><div class='manual'>" +
+    "<p>貝合わせは、平安時代の遊びです。蛤（はまぐり）の貝がらは、もともと対になっていたもの同士でしかピッタリ合わないことから、貝の内側に同じ絵を描いて、合う絵を探して遊びました。</p>" +
+    "<p>貝をタップすると裏返って絵が見えます。同じ絵のペアを探して、7組全部そろえてください。</p>" +
+    "<p>2枚めくると「1手」です。少ない手数でそろえるほど見事です。</p>" +
+    "<p>記録（自己ベスト）はこの端末の中だけに保存されます。</p>" +
+    "</div>";
+  p.style.display = "block";
+});
+
+$("verLabel").textContent = "ver " + APP_VERSION;
+initGame();
+</script>
+</body>
+</html>
