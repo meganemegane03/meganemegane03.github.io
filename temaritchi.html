@@ -96,7 +96,7 @@
 <div id="toast"></div>
 <script>
 "use strict";
-var APP_VERSION = "20261211-2";
+var APP_VERSION = "20261211-3";
 var SAVE_KEY = "temaritchi_v1";
 var SET_KEY = "temaritchi_settings";
 
@@ -312,6 +312,13 @@ function react(key, ms){
   faceKeyOverride = key; faceUntil = Date.now() + (ms || 2600);
   setTimeout(function(){ render(); }, (ms || 2600) + 80);
 }
+function careReact(face){
+  if (S.sleeping) {
+    S.sleeping = false;
+    react("akubi", 1000);
+    setTimeout(function(){ react(face); render(); }, 1050);
+  } else react(face);
+}
 function say(text){
   var b = $("bubble");
   b.textContent = text; b.style.display = "block";
@@ -481,7 +488,7 @@ function idleLine(){
 $("btnTea").addEventListener("click", function(){
   S.belly = clamp(S.belly + 15); S.mood = clamp(S.mood + 8); addBond(1); care(1);
   S.counts.tea++; checkAccessories();
-  react("oishii"); say(pick(LINES.tea)); toast("🍵 今日のお茶は「" + pickDaily(TEAS[seasonNow()], S.counts.tea) + "」です");
+  careReact("oishii"); say(pick(LINES.tea)); toast("🍵 今日のお茶は「" + pickDaily(TEAS[seasonNow()], S.counts.tea) + "」です");
   sfxPluck(); render(); save();
 });
 $("btnSnack").addEventListener("click", function(){
@@ -489,22 +496,26 @@ $("btnSnack").addEventListener("click", function(){
   S.counts.snack++; checkAccessories();
   var ev = todayEvent();
   var sweet = ev ? ev.sweet : pickDaily(SWEETS[seasonNow()], S.counts.snack);
-  react("uttori"); say(pick(LINES.snack)); toast("🍡 今日のお菓子は「" + sweet + "」です");
+  careReact("uttori"); say(pick(LINES.snack)); toast("🍡 今日のお菓子は「" + sweet + "」です");
   sfxPluck(); render(); save();
 });
 $("btnThread").addEventListener("click", function(){
   var threadBefore = S.thread;
   S.thread = clamp(S.thread + 30); S.mood = clamp(S.mood + 5); addBond(2); care(1);
   S.counts.thread++; checkAccessories();
-  if (threadBefore <= 35) { react("mu", 1200); setTimeout(function(){ react("doya"); render(); }, 1250); }
-  else react("doya");
+  var threadFace = function(){
+    if (threadBefore <= 35) { react("mu", 1200); setTimeout(function(){ react("doya"); render(); }, 1250); }
+    else react("doya");
+  };
+  if (S.sleeping) { S.sleeping = false; react("akubi", 1000); setTimeout(function(){ threadFace(); render(); }, 1050); }
+  else threadFace();
   say(pick(LINES.thread)); sfxPluck(); render(); save();
 });
 $("btnTalk").addEventListener("click", function(){
   S.mood = clamp(S.mood + 5); addBond(1); care(1);
   S.counts.talk++; checkAccessories(); checkAiin();
-  if (Math.random() < 0.05) { react("aiinFace", 3000); say("あいーん"); }
-  else { var tr = Math.random(); react(tr < 0.15 ? "doya" : (tr < 0.30 ? "bikkuri" : (tr < 0.60 ? "tere" : "egao"))); say(pick(LINES.talk)); }
+  if (Math.random() < 0.05) { careReact("aiinFace"); say("あいーん"); }
+  else { var tr = Math.random(); careReact(tr < 0.15 ? "doya" : (tr < 0.30 ? "bikkuri" : (tr < 0.60 ? "tere" : "egao"))); say(pick(LINES.talk)); }
   sfxPluck(); render(); save();
 });
 $("btnWait").addEventListener("click", function(){
@@ -522,6 +533,13 @@ $("btnNap").addEventListener("click", function(){
   say(pick(LINES.sleepy)); render(); save();
 });
 $("pet").addEventListener("click", function(){
+  if (S.sleeping) {
+    S.sleeping = false;
+    react("akubi", 1800);
+    say("……ん、起きましたわ");
+    sfxPluck(); render(); save();
+    return;
+  }
   var hh2 = new Date().getHours();
   if ((hh2 >= 22 || hh2 < 5) && Math.random() < 0.3) react("akubi", 2000);
   say(idleLine()); sfxPluck(); render();
