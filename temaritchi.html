@@ -92,7 +92,7 @@
 <div id="toast"></div>
 <script>
 "use strict";
-var APP_VERSION = "20261210-10";
+var APP_VERSION = "20261210-11";
 var SAVE_KEY = "temaritchi_v1";
 var SET_KEY = "temaritchi_settings";
 
@@ -208,8 +208,8 @@ function freshState(){
     mood:70, belly:70, thread:90, bond:0, kimono:"aka",
     kimonoGot:{ aka:true, spring:false, summer:false, autumn:false, winter:false },
     guestsMet:{}, diary:[], days:0, firstDay:todayStr(), lastDay:"", lastTick:Date.now(),
-    sleeping:false, blue:false, napUntil:0, visitor:null, visitorUntil:0, careToday:0, careDay:"", omikujiDay:"",
-    counts:{ tea:0, snack:0, thread:0, talk:0, wait:0 }, streak:0, omikujiCount:0, accessories:{}, mankai:false, treasure:false, memorial:false,
+    sleeping:false, blue:false, napUntil:0, visitor:null, visitorUntil:0, careToday:0, careDay:"", omikujiDay:"", senryuDay:"",
+    counts:{ tea:0, snack:0, thread:0, talk:0, wait:0 }, streak:0, omikujiCount:0, senryuCount:0, accessories:{}, mankai:false, treasure:false, memorial:false,
     pendingSensu:0, eventDay:"", bondDay:"", bondToday:0, catchBest:0, catchDay:""
   };
 }
@@ -638,7 +638,9 @@ $("btnStatus").addEventListener("click", function(){
     "<div class='statRow'><span>今日深まった絆</span><b>+" + (S.bondDay === todayStr() ? S.bondToday : 0) + " / " + 10 + "</b></div>" +
     "<div class='statRow'><span>💙 毛の色</span><b>" + (S.blue ? "紺色（しょんぼり中）" : "いつもの色") + "</b></div>" +
     "<div class='statRow'><span>🔮 おみくじ連動</span><b>" + omikujiStatus() + "</b></div>" +
-    "<button class='linkBtn' onclick='goOmikuji()'>🔮 めがね神社のおみくじを引く</button>");
+    "<div class='statRow'><span>🍃 川柳連動</span><b>" + senryuStatus() + "</b></div>" +
+    "<button class='linkBtn' onclick='goOmikuji()'>🔮 めがね神社のおみくじを引く</button>" +
+    "<button class='linkBtn' onclick='goSenryu()'>🍃 川柳スロットで詠む</button>");
 });
 $("btnManual").addEventListener("click", function(){
   openSheet("<h2>❓ せつめい</h2><div class='manual'>" +
@@ -657,6 +659,7 @@ $("btnManual").addEventListener("click", function(){
     "<p>絆は、1日に深まる量に限りがあります（1日+10まで）。連打しても増えませんので、ゆっくり毎日会いに来てくださいな。</p>" +
     "<p>絆が一番深まると、特別な日が訪れます。</p>" +
     "<p>🔮 めがね神社のおみくじと連動しています。その日の最初のおみくじの結果が、こちらにも福として届きます（絆が深まります）。</p>" +
+    "<p>🍃 めがね神社の川柳スロットとも連動しています。その日最初にできた句が届いて、絆が深まります（大当たりの句は多めです）。</p>" +
     "<p>※キャラクター「てまりさん」は、原作者さまの作品です。許可をいただいて公開しています。</p>" +
     "</div>");
 });
@@ -711,6 +714,26 @@ function claimOmikuji(){
   pushDiary("めがね神社のおみくじで「" + L.rank + "」を引きました");
   addBond(L.points || 1);
   toast("🔮 おみくじ「" + L.rank + "」の福が届きました");
+  save();
+}
+function goSenryu(){ location.href = "https://meganemegane03.github.io/senryu.html?from=temaritchi"; }
+function senryuLink(){ try { return JSON.parse(localStorage.getItem("megane_senryu_link") || "null"); } catch(e){ return null; } }
+function senryuStatus(){
+  if (S.senryuDay === todayStr()) return "今日は受け取り済みです";
+  var L = senryuLink();
+  if (L && L.date === todayStr()) return "句が届いています";
+  return "まだ詠んでいません";
+}
+function claimSenryu(){
+  var L = senryuLink(); if (!L) return;
+  if (L.date !== todayStr() || S.senryuDay === L.date) return;
+  S.senryuDay = L.date;
+  S.senryuCount = (S.senryuCount || 0) + 1;
+  S.mood = Math.min(100, S.mood + 10);
+  pushDiary("川柳スロットから句が届きました：「" + L.text + "」");
+  addBond(L.points || 1);
+  if (L.jackpot) { say("まあ……！ 見事に揃った句ですわ"); react("bikkuri", 3000); toast("🍃 川柳スロットで大当たりの句が届きました"); }
+  else toast("🍃 川柳が届きました：「" + L.text + "」");
   save();
 }
 
@@ -775,6 +798,7 @@ if (!localStorage.getItem(SAVE_KEY)) {
 }
 render();
 claimOmikuji();
+claimSenryu();
 if (bondLevel() >= BOND_LEVELS.length-1 && !S.mankai) mankaiGrant(true);
 wxFetch();
 if (Math.random() < 0.4) maybeVisitor(false);
