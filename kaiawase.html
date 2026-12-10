@@ -92,6 +92,8 @@
     <div class="big">🎊 全部そろいました！</div>
     <div class="comment" id="resultComment"></div>
     <div class="comment" id="bestLine"></div>
+    <div class="comment" id="linkMsg" style="display:none;"></div>
+    <div><a class="subBtn" id="backBtn" href="https://meganemegane03.github.io/temaritchi.html" style="display:none;text-decoration:none;">🧶 てまりっちへもどる</a></div>
   </div>
   <div class="controls">
     <button class="mainBtn" id="btnRestart">🔀 まぜ直す</button>
@@ -107,7 +109,7 @@
 
 <script>
 "use strict";
-var APP_VERSION = "20261210-1";
+var APP_VERSION = "20261210-2";
 var SAVE_KEY = "megane_kaiawase_v1";
 var MOTIFS = [
   { id:"sakura", name:"桜", img:"kai-sakura.webp" },
@@ -119,8 +121,13 @@ var MOTIFS = [
   { id:"ume", name:"梅", img:"kai-ume.webp" }
 ];
 var BACK_IMG = "kai-back.webp";
+var FLIP_BACK_MS = 1600;
+var LINK_KEY = "megane_kaiawase_link";
+var FROM = "";
+try { FROM = new URLSearchParams(location.search).get("from") || ""; } catch(e){}
 function $(id){ return document.getElementById(id); }
 function fmtTime(sec){ return Math.floor(sec / 60) + ":" + ("0" + (sec % 60)).slice(-2); }
+function todayStr(){ var d = new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
 
 var S;
 try { S = JSON.parse(localStorage.getItem(SAVE_KEY) || "null"); } catch(e){ S = null; }
@@ -201,7 +208,7 @@ function flipCard(i){
       if (matchedPairs === MOTIFS.length) { render(); clearGame(); return; }
     } else {
       lockBoard = true;
-      setTimeout(function(){ closeOpen(); }, 900);
+      setTimeout(function(){ closeOpen(); }, FLIP_BACK_MS);
     }
   }
   render();
@@ -215,6 +222,20 @@ function clearGame(){
   var isBest = !S.bestMoves || moves < S.bestMoves || (moves === S.bestMoves && elapsed < S.bestSec);
   if (isBest) { S.bestMoves = moves; S.bestSec = elapsed; }
   save();
+  if (FROM === "temaritchi") {
+    var canWrite = true;
+    try {
+      var ex = JSON.parse(localStorage.getItem(LINK_KEY) || "null");
+      if (ex && ex.date === todayStr()) canWrite = false;
+    } catch(e){}
+    if (canWrite) {
+      var pts = moves <= 13 ? 3 : 2;
+      try { localStorage.setItem(LINK_KEY, JSON.stringify({ date: todayStr(), moves: moves, seconds: elapsed, points: pts, from: FROM })); } catch(e){}
+      $("linkMsg").textContent = "🐚 今日の貝合わせ、てまりっちに届きました（その日の最初のクリアだけ届きます）";
+      $("linkMsg").style.display = "block";
+    }
+    $("backBtn").style.display = "inline-block";
+  }
   sfxClear();
   var comment;
   if (moves <= 13) comment = "見事！ " + moves + "手で全そろい。記憶力バツグンや。";
