@@ -23,7 +23,7 @@
   @keyframes korokoro { 0%,100% { transform:translateX(-50%) rotate(0deg); } 25% { transform:translateX(-57%) rotate(-4deg); } 50% { transform:translateX(-44%) rotate(3deg); } 75% { transform:translateX(-52%) rotate(-2deg); } }
   #pet.rolling { animation: korokoro .45s ease-in-out 3; }
   #catchStage { position:relative; height:280px; background:linear-gradient(#fdf3df,#f5e0ba); border:2px solid #e3cfa5; border-radius:14px; overflow:hidden; touch-action:manipulation; }
-  #catchBall { position:absolute; width:92px; height:92px; border-radius:50%; display:none; object-fit:cover; object-position:50% 6%; border:3px solid #c9a83c; box-shadow:0 4px 10px rgba(60,35,15,.35); cursor:pointer; background:#fdf6e3; }
+  #catchBall { position:absolute; width:100px; height:100px; display:none; object-fit:contain; cursor:pointer; filter:drop-shadow(0 4px 6px rgba(60,35,15,.35)); }
   #catchMsg { position:absolute; left:0; right:0; bottom:8px; text-align:center; font-size:13px; color:#96754d; font-weight:700; pointer-events:none; padding:0 8px; }
   #catchHud { text-align:center; font-weight:700; margin:10px 0 4px; color:#8a4b2a; font-size:15px; }
   #catchStart { display:block; margin:8px auto 0; background:#a33b3b; color:#fff; border:none; padding:10px 34px; border-radius:999px; font-size:15px; font-weight:700; font-family:inherit; cursor:pointer; }
@@ -96,7 +96,7 @@
 <div id="toast"></div>
 <script>
 "use strict";
-var APP_VERSION = "20261211-3";
+var APP_VERSION = "20261211-4";
 var SAVE_KEY = "temaritchi_v1";
 var SET_KEY = "temaritchi_settings";
 
@@ -104,7 +104,7 @@ var IMG = {
   normal:"tem-normal.webp", hohomi:"tem-hohomi.webp", egao:"tem-egao.webp",
   komari:"tem-komari.webp", nemui:"tem-nemui.webp",
   komariN:"tem-komari-navy.webp", nemuiN:"tem-nemui-navy.webp",
-  oishii:"tem-oishii.webp", bikkuri:"tem-bikkuri.webp", doya:"tem-doya.webp", aiinFace:"tem-aiinface.webp", tere:"tem-tere.webp", uttori:"tem-uttori.webp", akubi:"tem-akubi.webp", mu:"tem-mu.webp",
+  oishii:"tem-oishii.webp", bikkuri:"tem-bikkuri.webp", doya:"tem-doya.webp", aiinFace:"tem-aiinface.webp", ball:"tem-ball.webp", tere:"tem-tere.webp", uttori:"tem-uttori.webp", akubi:"tem-akubi.webp", mu:"tem-mu.webp",
   spring:"tem-kimono-spring.webp", summer:"tem-kimono-summer.webp",
   autumn:"tem-kimono-autumn.webp", winter:"tem-kimono-winter.webp",
   room:"tem-room.jpg",
@@ -555,14 +555,14 @@ $("sheetWrap").addEventListener("click", function(e){ if (e.target === $("sheetW
 
 var catchTimer = 0, catchScore = 0, catchDrops = 0, catchCombo = 0, catchPlaying = false;
 var ballX = 30, ballY = 0, ballVX = 1.6, ballVY = 0, ballAngle = 0;
-var BALL_SIZE = 92;
+var BALL_SIZE = 100;
 function openCatch(){
   openSheet("<h2>🧶 手鞠つき</h2>" +
     "<p style='font-size:13px;text-align:center;color:#96754d;'>てまりさんのお顔ボールで、手鞠つき！<br>落ちてくるお顔をタップして、打ち返してね。地面に3回落としたら終わりです。</p>" +
     "<div id='catchStage'><img id='catchBall' alt='てまりさんのお顔'><div id='catchMsg'>「スタート」を押してね</div></div>" +
     "<div id='catchHud'>🏆 <span id='catchScore'>0</span>回　💧 落下 <span id='catchDrops'>0</span> / 3回　自己ベスト " + (S.catchBest || 0) + "回</div>" +
     "<button id='catchStart'>スタート</button>");
-  $("catchBall").src = IMG.egao;
+  $("catchBall").src = IMG.ball;
   $("catchStart").addEventListener("click", startCatch);
   $("catchBall").addEventListener("click", hitBall);
 }
