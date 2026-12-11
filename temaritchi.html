@@ -102,7 +102,7 @@
 <div id="toast"></div>
 <script>
 "use strict";
-var APP_VERSION = "20261211-8";
+var APP_VERSION = "20261212-1";
 var SAVE_KEY = "temaritchi_v1";
 var SET_KEY = "temaritchi_settings";
 
@@ -668,7 +668,7 @@ $("btnZukan").addEventListener("click", function(){
   html += "</div><h2 style='margin-top:18px;'>🎀 小物コレクション</h2><div class='zukanGrid'>";
   for (var a=0;a<ACCESSORIES.length;a++){
     var ac = ACCESSORIES[a], gotA = !!S.accessories[ac.id];
-    html += "<div class='zukanCell" + (gotA ? "" : " locked") + "'><div style='font-size:30px;padding:10px 0;'>" + (gotA ? (ac.icon || "🎀") : "？") + "</div>" + (gotA ? ac.name : "？？？") + "<br><small>" + ac.how + "もらえます</small></div>";
+    html += "<div class='zukanCell" + (gotA ? "" : " locked") + "'>" + (gotA ? "<img src='tem-acc-" + ac.id + ".webp' style='width:88px;height:88px;object-fit:contain;'>" : "<div style='font-size:30px;padding:10px 0;'>？</div>") + "<br>" + (gotA ? ac.name : "？？？") + "<br><small>" + ac.how + "もらえます</small></div>";
   }
   html += "</div>";
   if (S.treasure) html += "<h2 style='margin-top:18px;'>🌸 宝物</h2><img class='bigImg' src='" + IMG.treasure + "' alt='手作りの手鞠'><p style='font-size:13px;text-align:center;color:#96754d;margin-top:6px;'>てまりさん手作りの手鞠（満開の日にいただきました）</p>";
