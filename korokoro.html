@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>てまりころころラン</title>
+<title>てまりの大冒険</title>
 <link rel="apple-touch-icon" href="koro-icon-192.png">
 <link rel="icon" href="koro-icon-192.png">
 <style>
@@ -28,7 +28,7 @@
 </style>
 </head>
 <body>
-<header><h1>🧶 てまりころころラン</h1><span id="verLabel"></span></header>
+<header><h1>🧶 てまりの大冒険</h1><span id="verLabel"></span></header>
 <div id="wrap">
   <div id="hud"><span id="hpLabel">❤️❤️❤️</span><span id="distLabel">0 m</span><span id="yarnLabel">🧶 0</span><span id="bestLabel">ベスト 0 m</span></div>
   <div id="gameBox">
@@ -58,7 +58,7 @@
 </div>
 <script>
 "use strict";
-var APP_VERSION = "20261212-10";
+var APP_VERSION = "20261212-11";
 var $ = function(id){ return document.getElementById(id); };
 $("verLabel").textContent = APP_VERSION;
 
@@ -593,7 +593,7 @@ function saveCard(){
   x.fillStyle = g; x.fillRect(0, 0, 1080, 1080);
   x.fillStyle = "#92342c";
   x.font = "bold 64px sans-serif"; x.textAlign = "center";
-  x.fillText("てまりころころラン", 540, 130);
+  x.fillText("てまりの大冒険", 540, 130);
   if (imgHead.complete && imgHead.naturalWidth) x.drawImage(imgHead, 340, 190, 400, 400);
   x.fillStyle = "#4a3421";
   x.font = "bold 92px sans-serif";
@@ -610,7 +610,7 @@ function saveCard(){
     var file = null;
     try { file = new File([blob], "korokoro-card.png", { type: "image/png" }); } catch(e){}
     if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
-      navigator.share({ files: [file], title: "てまりころころラン" }).catch(function(){});
+      navigator.share({ files: [file], title: "てまりの大冒険" }).catch(function(){});
     } else {
       var a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
