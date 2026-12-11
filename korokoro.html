@@ -30,7 +30,7 @@
 <body>
 <header><h1>🧶 てまりころころラン</h1><span id="verLabel"></span></header>
 <div id="wrap">
-  <div id="hud"><span id="distLabel">0 m</span><span id="yarnLabel">🧶 0</span><span id="bestLabel">ベスト 0 m</span></div>
+  <div id="hud"><span id="hpLabel">❤️❤️❤️</span><span id="distLabel">0 m</span><span id="yarnLabel">🧶 0</span><span id="bestLabel">ベスト 0 m</span></div>
   <div id="gameBox">
     <canvas id="cv" width="720" height="560"></canvas>
     <div id="overlay">
@@ -45,14 +45,16 @@
     ・空中の石棚に乗って転がることもできます。棚の上の糸玉も集めてね。<br>
     ・金の扇子を取ると、しばらく無敵になって障害物を壊せます（BGM付き）。<br>
     ・糸玉を集めると見た目が変わります。10個で桜のかんざし、25個で一回り大きく、50個で虹の残像がつきます。<br>
-    ・進むほど速くなります。湯のみや座布団にぶつかるとおしまいです。<br>
+    ・体力はハート3つ。ぶつかると1つ減って、全部なくなるとおしまいです。糸玉の段階が上がるとハートが1つ回復します。<br>
+    ・たまに黒ポメちゃんが並走して、糸玉を落としてくれます。<br>
+    ・進むほど速くなります。<br>
     ※キャラクター「てまりさん」は、原作者さまの作品です。許可をいただいて公開しています。
   </div>
   <div id="produce">MEGANE NO OSSAN PRODUCE</div>
 </div>
 <script>
 "use strict";
-var APP_VERSION = "20261212-5";
+var APP_VERSION = "20261212-6";
 var $ = function(id){ return document.getElementById(id); };
 $("verLabel").textContent = APP_VERSION;
 
@@ -80,6 +82,7 @@ var imgZabuton = new Image(); imgZabuton.src = "koro-zabuton.webp";
 var imgYarn = new Image(); imgYarn.src = "koro-itodama.webp";
 var imgOugi = new Image(); imgOugi.src = "tem-acc-ougi.webp";
 var imgSakura = new Image(); imgSakura.src = "tem-acc-sakura.webp";
+var imgPome = new Image(); imgPome.src = "tem-guest-pome.webp";
 
 var state = "ready"; /* ready | run | over */
 var dist = 0, yarnGot = 0, speed = 0, frame = 0;
@@ -87,6 +90,8 @@ var headY = GROUND_Y - HEAD_R, vy = 0, jumps = 0, angle = 0;
 var obstacles = [], yarns = [], platforms = [], items = [], nextSpawn = 0, nextPlat = 0, groundOff = 0, hillOff = 0;
 var invincibleUntil = 0, milestone = 0, floatText = null;
 var particles = [], trail = [], lastStage = 0;
+var hp = 3, hurtUntil = 0;
+var pome = null, nextPome = 0;
 function yarnStage(n){ return n >= 50 ? 3 : n >= 25 ? 2 : n >= 10 ? 1 : 0; }
 var rafId = null, lastTs = 0;
 
@@ -128,6 +133,7 @@ function reset(){
   obstacles = []; yarns = []; platforms = []; items = []; nextSpawn = 90; nextPlat = 160;
   invincibleUntil = 0; milestone = 0; floatText = null;
   particles = []; trail = []; lastStage = 0; stopBgm();
+  hp = 3; hurtUntil = 0; pome = null; nextPome = 700 + Math.random() * 700;
 }
 function jump(){
   if (state !== "run") return;
@@ -211,6 +217,23 @@ function step(){
     if (platforms[pj].x + platforms[pj].w < -20) platforms.splice(pj, 1);
   }
   if (bgmTimer && frame >= invincibleUntil) stopBgm();
+  if (!pome && frame >= nextPome) {
+    pome = { x: W + 90, until: frame + 520, nextDrop: frame + 60 };
+    floatText = { text: "黒ポメちゃんが並走中！", until: frame + 100 };
+    beep(990, 0.12);
+  }
+  if (pome) {
+    var targetX = frame > pome.until - 90 ? W + 140 : HEAD_X + 150;
+    pome.x += (targetX - pome.x) * 0.045;
+    if (frame >= pome.nextDrop && frame < pome.until - 90) {
+      yarns.push({ x: pome.x, y: GROUND_Y - 150, r: 24, got:false });
+      pome.nextDrop = frame + 95;
+    }
+    if (frame >= pome.until && pome.x > W + 80) {
+      pome = null;
+      nextPome = frame + 900 + Math.random() * 900;
+    }
+  }
   if (Math.floor(dist / 100) > milestone) {
     milestone = Math.floor(dist / 100);
     floatText = { text: (milestone * 100) + " m！", until: frame + 80 };
@@ -223,8 +246,15 @@ function step(){
     if (o.x + o.w < -20) { obstacles.splice(i, 1); continue; }
     if (circleRectHit(HEAD_X, headY, HEAD_R * 0.72, o.x + 6, o.baseY - o.h + 8, o.w - 12, o.h - 8)) {
       if (frame < invincibleUntil) { obstacles.splice(i, 1); beep(880, 0.08); continue; }
-      gameOver();
-      return;
+      if (frame < hurtUntil) continue;
+      obstacles.splice(i, 1);
+      hp--;
+      hurtUntil = frame + 110;
+      beep(220, 0.2);
+      updateHud();
+      if (hp <= 0) { gameOver(); return; }
+      floatText = { text: "いたっ！ ハートが減りました", until: frame + 80 };
+      continue;
     }
   }
   for (i = yarns.length - 1; i >= 0; i--) {
@@ -242,6 +272,7 @@ function step(){
       var st = yarnStage(yarnGot);
       if (st > lastStage) {
         lastStage = st;
+        if (hp < 3) hp++;
         floatText = { text: st === 1 ? "糸玉10個！ 桜のかんざし" : st === 2 ? "糸玉25個！ 大きくなりました" : "糸玉50個！ 虹の残像", until: frame + 110 };
         beep(1760, 0.18);
       }
@@ -348,6 +379,12 @@ function draw(){
     if (img.complete && img.naturalWidth) ctx.drawImage(img, o.x, o.baseY - o.h, o.w, o.h);
     else { ctx.fillStyle = "#7a5c3d"; ctx.fillRect(o.x, o.baseY - o.h, o.w, o.h); }
   });
+  /* pome running alongside */
+  if (pome && imgPome.complete && imgPome.naturalWidth) {
+    var pw = 118, ph = 110;
+    var bobP = Math.abs(Math.sin(frame / 5)) * 12;
+    ctx.drawImage(imgPome, pome.x - pw / 2, GROUND_Y - ph - bobP, pw, ph);
+  }
   /* rainbow trail (stage 3) */
   var stage = yarnStage(yarnGot);
   if (stage >= 3) {
@@ -358,12 +395,14 @@ function draw(){
   }
   /* head */
   var drawR = stage >= 2 ? HEAD_R * 1.16 : HEAD_R;
+  if (frame < hurtUntil && Math.floor(frame / 5) % 2 === 0) ctx.globalAlpha = 0.35;
   ctx.save();
   ctx.translate(HEAD_X, headY);
   ctx.rotate(angle);
   if (imgHead.complete && imgHead.naturalWidth) ctx.drawImage(imgHead, -drawR, -drawR, drawR * 2, drawR * 2);
   else { ctx.fillStyle = "#e8a0a0"; ctx.beginPath(); ctx.arc(0, 0, drawR, 0, Math.PI * 2); ctx.fill(); }
   ctx.restore();
+  ctx.globalAlpha = 1;
   if (stage >= 2) {
     ctx.strokeStyle = "rgba(230,184,0,.65)"; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.arc(HEAD_X, headY, drawR + 5, 0, Math.PI * 2); ctx.stroke();
@@ -390,6 +429,7 @@ function draw(){
   }
 }
 function updateHud(){
+  $("hpLabel").textContent = "❤️".repeat(Math.max(0, hp)) + "🤍".repeat(Math.max(0, 3 - hp));
   $("distLabel").textContent = Math.floor(dist) + " m";
   $("yarnLabel").textContent = "🧶 " + yarnGot;
   $("bestLabel").textContent = "ベスト " + save.best + " m";
