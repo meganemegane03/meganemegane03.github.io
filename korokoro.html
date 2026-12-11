@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>てまりころころラン</title>
+<link rel="apple-touch-icon" href="koro-icon-192.png">
+<link rel="icon" href="koro-icon-192.png">
+<style>
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; font-family:"Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif; background:#f7efe2; color:#4a3421; }
+  header { background:#92342c; color:#fff; padding:10px 14px; display:flex; justify-content:space-between; align-items:baseline; }
+  header h1 { font-size:19px; margin:0; }
+  #verLabel { font-size:11px; opacity:.75; }
+  #wrap { max-width:560px; margin:0 auto; padding:10px; }
+  #hud { display:flex; justify-content:space-between; font-size:15px; font-weight:bold; padding:2px 4px 8px; }
+  #gameBox { position:relative; border-radius:16px; overflow:hidden; box-shadow:0 4px 14px rgba(90,60,30,.25); }
+  canvas { display:block; width:100%; touch-action:manipulation; }
+  #overlay { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; background:rgba(255,248,235,.82); text-align:center; padding:16px; }
+  #overlay h2 { margin:0; font-size:22px; color:#92342c; }
+  #overlay p { margin:0; font-size:14px; line-height:1.7; }
+  .bigBtn { font-size:18px; font-weight:bold; padding:12px 34px; border:none; border-radius:999px; background:#92342c; color:#fff; box-shadow:0 3px 8px rgba(90,40,30,.35); }
+  .bigBtn:active { transform:translateY(2px); }
+  #note { font-size:12.5px; line-height:1.8; color:#7a5c3d; padding:12px 6px; }
+  #produce { text-align:center; font-size:11px; letter-spacing:2px; color:#a98a63; padding-bottom:16px; }
+</style>
+</head>
+<body>
+<header><h1>🧶 てまりころころラン</h1><span id="verLabel"></span></header>
+<div id="wrap">
+  <div id="hud"><span id="distLabel">0 m</span><span id="yarnLabel">🧶 0</span><span id="bestLabel">ベスト 0 m</span></div>
+  <div id="gameBox">
+    <canvas id="cv" width="720" height="560"></canvas>
+    <div id="overlay">
+      <h2 id="ovTitle">丸いものは、転がる……</h2>
+      <p id="ovText">てまりさんの頭が、ころころ転がっていきます。<br>タップで跳ねて、湯のみと座布団を避けてね。<br>糸玉を集めるとボーナスです。</p>
+      <button class="bigBtn" id="startBtn">転がりはじめる</button>
+    </div>
+  </div>
+  <div id="note">
+    ・タップ（またはスペースキー）でジャンプします。空中でもう一度タップすると二段ジャンプできます。<br>
+    ・進むほど速くなります。湯のみや座布団にぶつかるとおしまいです。<br>
+    ・てまりっちから開くと、1日1回、転がった距離に応じて絆ポイントが届きます。<br>
+    ※キャラクター「てまりさん」は、原作者さまの作品です。許可をいただいて公開しています。
+  </div>
+  <div id="produce">MEGANE NO OSSAN PRODUCE</div>
+</div>
+<script>
+"use strict";
+var APP_VERSION = "20261212-1";
+var $ = function(id){ return document.getElementById(id); };
+$("verLabel").textContent = APP_VERSION;
+
+var SAVE_KEY = "megane_korokoro_v1";
+var LINK_KEY = "megane_korokoro_link";
+function loadSave(){
+  try { var s = JSON.parse(localStorage.getItem(SAVE_KEY) || "null"); if (s) return s; } catch(e){}
+  return { best:0, plays:0, bestYarn:0 };
+}
+function storeSave(s){ try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch(e){} }
+var save = loadSave();
+function todayStr(){
+  var d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+}
+function pointsFor(dist){ return dist >= 400 ? 3 : dist >= 200 ? 2 : 1; }
+function fromTemaritchi(){
+  try { return new URLSearchParams(location.search).get("from") === "temaritchi"; } catch(e){ return false; }
+}
+function writeLink(dist, yarn){
+  if (!fromTemaritchi()) return false;
+  try {
+    var cur = JSON.parse(localStorage.getItem(LINK_KEY) || "null");
+    if (cur && cur.date === todayStr()) return false;
+    localStorage.setItem(LINK_KEY, JSON.stringify({
+      date: todayStr(), dist: dist, yarn: yarn, points: pointsFor(dist), from: "temaritchi"
+    }));
+    return true;
+  } catch(e){ return false; }
+}
+
+/* ---------- game ---------- */
+var cv = $("cv"), ctx = cv.getContext("2d");
+var W = cv.width, H = cv.height;
+var GROUND_Y = H - 84;
+var HEAD_R = 46;
+var HEAD_X = 150;
+
+var imgHead = new Image(); imgHead.src = "tem-ball.webp";
+var imgYunomi = new Image(); imgYunomi.src = "koro-yunomi.webp";
+var imgZabuton = new Image(); imgZabuton.src = "koro-zabuton.webp";
+var imgYarn = new Image(); imgYarn.src = "koro-itodama.webp";
+
+var state = "ready"; /* ready | run | over */
+var dist = 0, yarnGot = 0, speed = 0, frame = 0;
+var headY = GROUND_Y - HEAD_R, vy = 0, jumps = 0, angle = 0;
+var obstacles = [], yarns = [], nextSpawn = 0, groundOff = 0, hillOff = 0;
+var rafId = null, lastTs = 0;
+
+function reset(){
+  dist = 0; yarnGot = 0; speed = 6.2; frame = 0;
+  headY = GROUND_Y - HEAD_R; vy = 0; jumps = 0; angle = 0;
+  obstacles = []; yarns = []; nextSpawn = 90;
+}
+function jump(){
+  if (state !== "run") return;
+  if (jumps >= 2) return;
+  vy = jumps === 0 ? -17.5 : -14.5;
+  jumps++;
+}
+function spawn(){
+  var kind = Math.random() < 0.55 ? "yunomi" : "zabuton";
+  if (kind === "yunomi") obstacles.push({ kind:kind, x:W + 60, w:58, h:74 });
+  else obstacles.push({ kind:kind, x:W + 60, w:104, h:56 });
+  if (Math.random() < 0.45) {
+    yarns.push({ x: W + 60 + 130 + Math.random() * 160, y: GROUND_Y - 150 - Math.random() * 90, r: 26, got:false });
+  }
+  var gap = 300 + Math.random() * 260;
+  nextSpawn = gap / speed;
+}
+function circleRectHit(cx, cy, r, rx, ry, rw, rh){
+  var nx = Math.max(rx, Math.min(cx, rx + rw));
+  var ny = Math.max(ry, Math.min(cy, ry + rh));
+  var dx = cx - nx, dy = cy - ny;
+  return dx * dx + dy * dy < r * r;
+}
+function step(){
+  frame++;
+  speed = Math.min(12.5, 6.2 + dist / 900);
+  dist += speed / 6;
+  angle += speed / HEAD_R;
+  groundOff = (groundOff + speed) % 72;
+  hillOff = (hillOff + speed * 0.25) % 480;
+
+  vy += 0.85;
+  headY += vy;
+  if (headY >= GROUND_Y - HEAD_R) { headY = GROUND_Y - HEAD_R; vy = 0; jumps = 0; }
+
+  nextSpawn -= 1;
+  if (nextSpawn <= 0) spawn();
+
+  var i, o;
+  for (i = obstacles.length - 1; i >= 0; i--) {
+    o = obstacles[i];
+    o.x -= speed;
+    if (o.x + o.w < -20) { obstacles.splice(i, 1); continue; }
+    if (circleRectHit(HEAD_X, headY, HEAD_R * 0.72, o.x + 6, GROUND_Y - o.h + 8, o.w - 12, o.h - 8)) {
+      gameOver();
+      return;
+    }
+  }
+  for (i = yarns.length - 1; i >= 0; i--) {
+    var y = yarns[i];
+    y.x -= speed;
+    if (y.x < -40) { yarns.splice(i, 1); continue; }
+    var dx = HEAD_X - y.x, dy = headY - y.y;
+    if (dx * dx + dy * dy < (HEAD_R + y.r) * (HEAD_R + y.r) * 0.8) {
+      yarns.splice(i, 1);
+      yarnGot++;
+    }
+  }
+  updateHud();
+}
+function draw(){
+  /* sky */
+  var g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, "#fdf3df"); g.addColorStop(0.7, "#f9e3c8"); g.addColorStop(1, "#f3d9b8");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  /* sun */
+  ctx.fillStyle = "rgba(214,90,70,.55)";
+  ctx.beginPath(); ctx.arc(W - 110, 92, 44, 0, Math.PI * 2); ctx.fill();
+  /* hills */
+  ctx.fillStyle = "rgba(140,160,120,.5)";
+  for (var k = -1; k < 3; k++) {
+    var hx = k * 480 - hillOff;
+    ctx.beginPath();
+    ctx.moveTo(hx, GROUND_Y);
+    ctx.quadraticCurveTo(hx + 160, GROUND_Y - 150, hx + 320, GROUND_Y);
+    ctx.quadraticCurveTo(hx + 400, GROUND_Y - 90, hx + 480, GROUND_Y);
+    ctx.fill();
+  }
+  /* ground */
+  ctx.fillStyle = "#c9a876"; ctx.fillRect(0, GROUND_Y, W, H - GROUND_Y);
+  ctx.fillStyle = "#b8935c"; ctx.fillRect(0, GROUND_Y, W, 6);
+  ctx.strokeStyle = "rgba(120,85,45,.45)"; ctx.lineWidth = 3;
+  for (var x = -groundOff; x < W; x += 72) {
+    ctx.beginPath(); ctx.moveTo(x, GROUND_Y + 14); ctx.lineTo(x - 18, H); ctx.stroke();
+  }
+  /* yarns */
+  yarns.forEach(function(y){
+    if (imgYarn.complete && imgYarn.naturalWidth) ctx.drawImage(imgYarn, y.x - y.r, y.y - y.r, y.r * 2, y.r * 2);
+    else { ctx.fillStyle = "#c0392b"; ctx.beginPath(); ctx.arc(y.x, y.y, y.r, 0, Math.PI * 2); ctx.fill(); }
+  });
+  /* obstacles */
+  obstacles.forEach(function(o){
+    var img = o.kind === "yunomi" ? imgYunomi : imgZabuton;
+    if (img.complete && img.naturalWidth) ctx.drawImage(img, o.x, GROUND_Y - o.h, o.w, o.h);
+    else { ctx.fillStyle = "#7a5c3d"; ctx.fillRect(o.x, GROUND_Y - o.h, o.w, o.h); }
+  });
+  /* head */
+  ctx.save();
+  ctx.translate(HEAD_X, headY);
+  ctx.rotate(angle);
+  if (imgHead.complete && imgHead.naturalWidth) ctx.drawImage(imgHead, -HEAD_R, -HEAD_R, HEAD_R * 2, HEAD_R * 2);
+  else { ctx.fillStyle = "#e8a0a0"; ctx.beginPath(); ctx.arc(0, 0, HEAD_R, 0, Math.PI * 2); ctx.fill(); }
+  ctx.restore();
+}
+function updateHud(){
+  $("distLabel").textContent = Math.floor(dist) + " m";
+  $("yarnLabel").textContent = "🧶 " + yarnGot;
+  $("bestLabel").textContent = "ベスト " + save.best + " m";
+}
+function loop(ts){
+  if (state !== "run") return;
+  if (!lastTs) lastTs = ts;
+  var elapsed = ts - lastTs;
+  lastTs = ts;
+  var steps = Math.max(1, Math.min(3, Math.round(elapsed / 16.7)));
+  for (var i = 0; i < steps && state === "run"; i++) step();
+  draw();
+  if (state === "run") rafId = requestAnimationFrame(loop);
+}
+function start(){
+  reset();
+  state = "run";
+  lastTs = 0;
+  $("overlay").style.display = "none";
+  updateHud();
+  draw();
+  rafId = requestAnimationFrame(loop);
+}
+function gameOver(){
+  state = "over";
+  if (rafId) cancelAnimationFrame(rafId);
+  draw();
+  var d = Math.floor(dist);
+  save.plays = (save.plays || 0) + 1;
+  var isBest = d > save.best;
+  if (isBest) save.best = d;
+  if (yarnGot > (save.bestYarn || 0)) save.bestYarn = yarnGot;
+  storeSave(save);
+  var linked = writeLink(d, yarnGot);
+  $("ovTitle").textContent = "ころん、と止まりました";
+  $("ovText").innerHTML =
+    "「丸いものは、転がる……それが、性。」<br>" +
+    d + " m 転がりました。糸玉は " + yarnGot + " 個。" +
+    (isBest ? "<br>🎉 ベスト記録更新です！" : "<br>ベストは " + save.best + " m です。") +
+    (linked ? "<br>🧶 てまりっちに絆ポイントが届きます。" : "");
+  $("startBtn").textContent = "もう一度転がる";
+  $("overlay").style.display = "flex";
+  updateHud();
+}
+
+$("startBtn").addEventListener("click", function(e){ e.stopPropagation(); start(); });
+$("gameBox").addEventListener("pointerdown", function(e){
+  if (state === "run") { e.preventDefault(); jump(); }
+});
+document.addEventListener("keydown", function(e){
+  if (e.code === "Space") {
+    e.preventDefault();
+    if (state === "run") jump();
+    else start();
+  }
+});
+
+reset();
+updateHud();
+draw();
+</script>
+</body>
+</html>
