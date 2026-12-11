@@ -102,7 +102,7 @@
 <div id="toast"></div>
 <script>
 "use strict";
-var APP_VERSION = "20261211-5";
+var APP_VERSION = "20261211-6";
 var SAVE_KEY = "temaritchi_v1";
 var SET_KEY = "temaritchi_settings";
 
@@ -110,7 +110,7 @@ var IMG = {
   normal:"tem-normal.webp", hohomi:"tem-hohomi.webp", egao:"tem-egao.webp",
   komari:"tem-komari.webp", nemui:"tem-nemui.webp",
   komariN:"tem-komari-navy.webp", nemuiN:"tem-nemui-navy.webp",
-  oishii:"tem-oishii.webp", bikkuri:"tem-bikkuri.webp", doya:"tem-doya.webp", aiinFace:"tem-aiinface.webp", ball:"tem-ball.webp", warashi:"tem-warashi.webp", tere:"tem-tere.webp", uttori:"tem-uttori.webp", akubi:"tem-akubi.webp", mu:"tem-mu.webp",
+  oishii:"tem-oishii.webp", bikkuri:"tem-bikkuri.webp", doya:"tem-doya.webp", aiinFace:"tem-aiinface.webp", ball:"tem-ball.webp", warashi:"tem-warashi.webp", warashi2:"tem-warashi2.webp", dash2:"tem-dash2.webp", tere:"tem-tere.webp", uttori:"tem-uttori.webp", akubi:"tem-akubi.webp", mu:"tem-mu.webp",
   spring:"tem-kimono-spring.webp", summer:"tem-kimono-summer.webp",
   autumn:"tem-kimono-autumn.webp", winter:"tem-kimono-winter.webp",
   room:"tem-room.jpg",
@@ -866,11 +866,17 @@ function claimPome(){
 /* ---------- 必死の疾走＆あいーん ---------- */
 var dashing = false;
 var crossing = false;
+function runFrames(img, a, b, ms){
+  var flip = false;
+  img.src = a;
+  var iv = setInterval(function(){ flip = !flip; img.src = flip ? b : a; }, 130);
+  setTimeout(function(){ clearInterval(iv); }, ms);
+}
 function warashiEvent(){
   if (dashing || crossing) return;
   crossing = true;
   var img = $("warashiImg");
-  img.src = IMG.warashi;
+  runFrames(img, IMG.warashi, IMG.warashi2, 2000);
   var cls = Math.random() < 0.5 ? "crossR" : "crossL";
   img.classList.remove("crossR", "crossL"); void img.offsetWidth;
   img.classList.add(cls);
@@ -888,7 +894,7 @@ function dashEvent(){
   if (dashing) return;
   dashing = true;
   var img = $("dashImg");
-  img.src = IMG.dash;
+  runFrames(img, IMG.dash, IMG.dash2, 2200);
   img.classList.remove("dashing"); void img.offsetWidth;
   img.classList.add("dashing");
   $("pet").style.visibility = "hidden";
@@ -982,6 +988,7 @@ claimSenryu();
 claimKaiawase();
 claimPome();
 checkAiin(); checkNagi();
+[IMG.dash, IMG.dash2, IMG.warashi, IMG.warashi2].forEach(function(u){ var i = new Image(); i.src = u; });
 if (Math.random() < 0.06) setTimeout(dashEvent, 1500);
 else if (Math.random() < 0.05) setTimeout(warashiEvent, 1800);
 if (bondLevel() >= BOND_LEVELS.length-1 && !S.mankai) mankaiGrant(true);
