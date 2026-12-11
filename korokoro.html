@@ -39,6 +39,8 @@
   </div>
   <div id="note">
     ・タップ（またはスペースキー）でジャンプします。空中でもう一度タップすると二段ジャンプできます。<br>
+    ・空中の石棚に乗って転がることもできます。棚の上の糸玉も集めてね。<br>
+    ・金の扇子を取ると、しばらく無敵になって障害物を壊せます。<br>
     ・進むほど速くなります。湯のみや座布団にぶつかるとおしまいです。<br>
     ※キャラクター「てまりさん」は、原作者さまの作品です。許可をいただいて公開しています。
   </div>
@@ -46,7 +48,7 @@
 </div>
 <script>
 "use strict";
-var APP_VERSION = "20261212-2";
+var APP_VERSION = "20261212-3";
 var $ = function(id){ return document.getElementById(id); };
 $("verLabel").textContent = APP_VERSION;
 
@@ -72,33 +74,75 @@ var imgHead = new Image(); imgHead.src = "tem-ball.webp";
 var imgYunomi = new Image(); imgYunomi.src = "koro-yunomi.webp";
 var imgZabuton = new Image(); imgZabuton.src = "koro-zabuton.webp";
 var imgYarn = new Image(); imgYarn.src = "koro-itodama.webp";
+var imgOugi = new Image(); imgOugi.src = "tem-acc-ougi.webp";
 
 var state = "ready"; /* ready | run | over */
 var dist = 0, yarnGot = 0, speed = 0, frame = 0;
 var headY = GROUND_Y - HEAD_R, vy = 0, jumps = 0, angle = 0;
-var obstacles = [], yarns = [], nextSpawn = 0, groundOff = 0, hillOff = 0;
+var obstacles = [], yarns = [], platforms = [], items = [], nextSpawn = 0, nextPlat = 0, groundOff = 0, hillOff = 0;
+var invincibleUntil = 0, milestone = 0, floatText = null;
 var rafId = null, lastTs = 0;
 
+var audioCtx = null;
+function beep(freq, dur){
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    var o = audioCtx.createOscillator(), gn = audioCtx.createGain();
+    o.type = "sine"; o.frequency.value = freq;
+    gn.gain.setValueAtTime(0.12, audioCtx.currentTime);
+    gn.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    o.connect(gn); gn.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + dur);
+  } catch(e){}
+}
 function reset(){
   dist = 0; yarnGot = 0; speed = 6.2; frame = 0;
   headY = GROUND_Y - HEAD_R; vy = 0; jumps = 0; angle = 0;
-  obstacles = []; yarns = []; nextSpawn = 90;
+  obstacles = []; yarns = []; platforms = []; items = []; nextSpawn = 90; nextPlat = 160;
+  invincibleUntil = 0; milestone = 0; floatText = null;
 }
 function jump(){
   if (state !== "run") return;
   if (jumps >= 2) return;
   vy = jumps === 0 ? -17.5 : -14.5;
   jumps++;
+  beep(jumps === 1 ? 660 : 880, 0.07);
 }
 function spawn(){
   var kind = Math.random() < 0.55 ? "yunomi" : "zabuton";
-  if (kind === "yunomi") obstacles.push({ kind:kind, x:W + 60, w:58, h:74 });
-  else obstacles.push({ kind:kind, x:W + 60, w:104, h:56 });
-  if (Math.random() < 0.45) {
-    yarns.push({ x: W + 60 + 130 + Math.random() * 160, y: GROUND_Y - 150 - Math.random() * 90, r: 26, got:false });
+  if (kind === "yunomi") obstacles.push({ kind:kind, x:W + 60, w:58, h:74, baseY:GROUND_Y });
+  else obstacles.push({ kind:kind, x:W + 60, w:104, h:56, baseY:GROUND_Y });
+  var r = Math.random();
+  if (r < 0.4) {
+    /* yarn arc trail */
+    var bx = W + 200, by = GROUND_Y - 130;
+    for (var i = 0; i < 5; i++) {
+      yarns.push({ x: bx + i * 56, y: by - Math.sin(i / 4 * Math.PI) * 80, r: 24, got:false });
+    }
+  } else if (r < 0.75) {
+    yarns.push({ x: W + 190 + Math.random() * 160, y: GROUND_Y - 150 - Math.random() * 90, r: 26, got:false });
+  }
+  if (Math.random() < 0.07) {
+    items.push({ x: W + 320, y: GROUND_Y - 190 - Math.random() * 80, r: 30 });
   }
   var gap = 300 + Math.random() * 260;
   nextSpawn = gap / speed;
+}
+function spawnPlatform(){
+  var w = 200 + Math.random() * 220;
+  var top = GROUND_Y - 140 - Math.random() * 150;
+  var p = { x: W + 60, y: top, w: w };
+  platforms.push(p);
+  /* yarn row on the shelf */
+  var n = Math.floor(w / 64);
+  for (var i = 0; i < n; i++) {
+    if (Math.random() < 0.8) yarns.push({ x: p.x + 40 + i * 64, y: top - 44, r: 24, got:false });
+  }
+  /* sometimes a teacup sits on the shelf */
+  if (Math.random() < 0.35 && w > 260) {
+    obstacles.push({ kind:"yunomi", x: p.x + w - 90, w:58, h:74, baseY: top });
+  }
+  nextPlat = (520 + Math.random() * 420) / speed;
 }
 function circleRectHit(cx, cy, r, rx, ry, rw, rh){
   var nx = Math.max(rx, Math.min(cx, rx + rw));
@@ -114,19 +158,42 @@ function step(){
   groundOff = (groundOff + speed) % 72;
   hillOff = (hillOff + speed * 0.25) % 480;
 
+  var prevBottom = headY + HEAD_R;
   vy += 0.85;
   headY += vy;
-  if (headY >= GROUND_Y - HEAD_R) { headY = GROUND_Y - HEAD_R; vy = 0; jumps = 0; }
+  var grounded = false;
+  if (vy >= 0) {
+    for (var pi = 0; pi < platforms.length; pi++) {
+      var p = platforms[pi];
+      if (HEAD_X >= p.x - 8 && HEAD_X <= p.x + p.w + 8 &&
+          prevBottom <= p.y + 2 && headY + HEAD_R >= p.y) {
+        headY = p.y - HEAD_R; vy = 0; jumps = 0; grounded = true;
+        break;
+      }
+    }
+  }
+  if (!grounded && headY >= GROUND_Y - HEAD_R) { headY = GROUND_Y - HEAD_R; vy = 0; jumps = 0; }
 
   nextSpawn -= 1;
   if (nextSpawn <= 0) spawn();
+  nextPlat -= 1;
+  if (nextPlat <= 0) spawnPlatform();
+  for (var pj = platforms.length - 1; pj >= 0; pj--) {
+    platforms[pj].x -= speed;
+    if (platforms[pj].x + platforms[pj].w < -20) platforms.splice(pj, 1);
+  }
+  if (Math.floor(dist / 100) > milestone) {
+    milestone = Math.floor(dist / 100);
+    floatText = { text: (milestone * 100) + " m！", until: frame + 80 };
+  }
 
   var i, o;
   for (i = obstacles.length - 1; i >= 0; i--) {
     o = obstacles[i];
     o.x -= speed;
     if (o.x + o.w < -20) { obstacles.splice(i, 1); continue; }
-    if (circleRectHit(HEAD_X, headY, HEAD_R * 0.72, o.x + 6, GROUND_Y - o.h + 8, o.w - 12, o.h - 8)) {
+    if (circleRectHit(HEAD_X, headY, HEAD_R * 0.72, o.x + 6, o.baseY - o.h + 8, o.w - 12, o.h - 8)) {
+      if (frame < invincibleUntil) { obstacles.splice(i, 1); beep(880, 0.08); continue; }
       gameOver();
       return;
     }
@@ -139,6 +206,19 @@ function step(){
     if (dx * dx + dy * dy < (HEAD_R + y.r) * (HEAD_R + y.r) * 0.8) {
       yarns.splice(i, 1);
       yarnGot++;
+      beep(1320, 0.06);
+    }
+  }
+  for (i = items.length - 1; i >= 0; i--) {
+    var it = items[i];
+    it.x -= speed;
+    if (it.x < -40) { items.splice(i, 1); continue; }
+    var idx = HEAD_X - it.x, idy = headY - it.y;
+    if (idx * idx + idy * idy < (HEAD_R + it.r) * (HEAD_R + it.r) * 0.8) {
+      items.splice(i, 1);
+      invincibleUntil = frame + 360;
+      floatText = { text: "金の扇子！ 無敵です", until: frame + 100 };
+      beep(1560, 0.15);
     }
   }
   updateHud();
@@ -168,6 +248,30 @@ function draw(){
   for (var x = -groundOff; x < W; x += 72) {
     ctx.beginPath(); ctx.moveTo(x, GROUND_Y + 14); ctx.lineTo(x - 18, H); ctx.stroke();
   }
+  /* stone shelves */
+  platforms.forEach(function(p){
+    ctx.fillStyle = "#8f8a80";
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(p.x, p.y, p.w, 26, 10); else ctx.rect(p.x, p.y, p.w, 26);
+    ctx.fill();
+    ctx.fillStyle = "#a8a294";
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(p.x, p.y, p.w, 10, 5); else ctx.rect(p.x, p.y, p.w, 10);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(90,85,75,.6)"; ctx.lineWidth = 2;
+    for (var sx = p.x + 34; sx < p.x + p.w - 10; sx += 52) {
+      ctx.beginPath(); ctx.moveTo(sx, p.y + 12); ctx.lineTo(sx - 8, p.y + 24); ctx.stroke();
+    }
+    ctx.fillStyle = "rgba(110,150,90,.75)";
+    for (var mx = p.x + 16; mx < p.x + p.w - 8; mx += 68) {
+      ctx.beginPath(); ctx.arc(mx, p.y + 3, 7, 0, Math.PI * 2); ctx.fill();
+    }
+  });
+  /* items */
+  items.forEach(function(it){
+    if (imgOugi.complete && imgOugi.naturalWidth) ctx.drawImage(imgOugi, it.x - it.r, it.y - it.r, it.r * 2, it.r * 2);
+    else { ctx.fillStyle = "#e6b800"; ctx.beginPath(); ctx.arc(it.x, it.y, it.r, 0, Math.PI * 2); ctx.fill(); }
+  });
   /* yarns */
   yarns.forEach(function(y){
     if (imgYarn.complete && imgYarn.naturalWidth) ctx.drawImage(imgYarn, y.x - y.r, y.y - y.r, y.r * 2, y.r * 2);
@@ -176,8 +280,8 @@ function draw(){
   /* obstacles */
   obstacles.forEach(function(o){
     var img = o.kind === "yunomi" ? imgYunomi : imgZabuton;
-    if (img.complete && img.naturalWidth) ctx.drawImage(img, o.x, GROUND_Y - o.h, o.w, o.h);
-    else { ctx.fillStyle = "#7a5c3d"; ctx.fillRect(o.x, GROUND_Y - o.h, o.w, o.h); }
+    if (img.complete && img.naturalWidth) ctx.drawImage(img, o.x, o.baseY - o.h, o.w, o.h);
+    else { ctx.fillStyle = "#7a5c3d"; ctx.fillRect(o.x, o.baseY - o.h, o.w, o.h); }
   });
   /* head */
   ctx.save();
@@ -186,6 +290,17 @@ function draw(){
   if (imgHead.complete && imgHead.naturalWidth) ctx.drawImage(imgHead, -HEAD_R, -HEAD_R, HEAD_R * 2, HEAD_R * 2);
   else { ctx.fillStyle = "#e8a0a0"; ctx.beginPath(); ctx.arc(0, 0, HEAD_R, 0, Math.PI * 2); ctx.fill(); }
   ctx.restore();
+  if (frame < invincibleUntil) {
+    ctx.strokeStyle = "rgba(230,184,0," + (0.55 + 0.35 * Math.sin(frame / 4)) + ")";
+    ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.arc(HEAD_X, headY, HEAD_R + 9, 0, Math.PI * 2); ctx.stroke();
+  }
+  if (floatText && frame < floatText.until) {
+    ctx.fillStyle = "rgba(146,52,44,.92)";
+    ctx.font = "bold 34px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(floatText.text, W / 2, 70);
+  }
 }
 function updateHud(){
   $("distLabel").textContent = Math.floor(dist) + " m";
