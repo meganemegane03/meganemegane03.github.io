@@ -102,7 +102,7 @@
 <div id="toast"></div>
 <script>
 "use strict";
-var APP_VERSION = "20261211-7";
+var APP_VERSION = "20261211-8";
 var SAVE_KEY = "temaritchi_v1";
 var SET_KEY = "temaritchi_settings";
 
@@ -196,14 +196,14 @@ function todayEvent(){
   return null;
 }
 var ACCESSORIES = [
-  { id:"sakura", name:"桜のかんざし", how:"3日連続でアプリを開くと" },
-  { id:"furin", name:"風鈴の帯留め", how:"おみくじ連動を3回受けると" },
-  { id:"momiji", name:"紅葉のかんざし", how:"お茶を通算20回出すと" },
-  { id:"yuki", name:"雪うさぎの帯留め", how:"糸の手入れを通算15回すると" },
-  { id:"tsuru", name:"鶴の帯留め", how:"お客さん全員と会うと" },
-  { id:"temari", name:"手鞠の根付", how:"絆が「心の友」に深まると" },
-  { id:"ougi", name:"金の扇子", how:"扇子さんと3回会うと" },
-  { id:"tsuki", name:"月の帯留め", how:"合計20日アプリを開くと" }
+  { id:"sakura", icon:"🌸", name:"桜のかんざし", how:"3日連続でアプリを開くと" },
+  { id:"furin", icon:"🎐", name:"風鈴の帯留め", how:"おみくじ連動を3回受けると" },
+  { id:"momiji", icon:"🍁", name:"紅葉のかんざし", how:"お茶を通算20回出すと" },
+  { id:"yuki", icon:"🐰", name:"雪うさぎの帯留め", how:"糸の手入れを通算15回すると" },
+  { id:"tsuru", icon:"🕊️", name:"鶴の帯留め", how:"お客さん全員と会うと" },
+  { id:"temari", icon:"🧶", name:"手鞠の根付", how:"絆が「心の友」に深まると" },
+  { id:"ougi", icon:"🪭", name:"金の扇子", how:"扇子さんと3回会うと" },
+  { id:"tsuki", icon:"🌙", name:"月の帯留め", how:"合計20日アプリを開くと" }
 ];
 var WX_LINES = {
   "晴れ":["今日は良いお天気ですね。障子が明るいですわ","青空が見えますね。心まで晴れるようです","洗濯物が、よく乾きそうですわ"],
@@ -668,7 +668,7 @@ $("btnZukan").addEventListener("click", function(){
   html += "</div><h2 style='margin-top:18px;'>🎀 小物コレクション</h2><div class='zukanGrid'>";
   for (var a=0;a<ACCESSORIES.length;a++){
     var ac = ACCESSORIES[a], gotA = !!S.accessories[ac.id];
-    html += "<div class='zukanCell" + (gotA ? "" : " locked") + "'><div style='font-size:30px;padding:10px 0;'>" + (gotA ? "🎀" : "？") + "</div>" + (gotA ? ac.name : "？？？") + "<br><small>" + ac.how + "もらえます</small></div>";
+    html += "<div class='zukanCell" + (gotA ? "" : " locked") + "'><div style='font-size:30px;padding:10px 0;'>" + (gotA ? (ac.icon || "🎀") : "？") + "</div>" + (gotA ? ac.name : "？？？") + "<br><small>" + ac.how + "もらえます</small></div>";
   }
   html += "</div>";
   if (S.treasure) html += "<h2 style='margin-top:18px;'>🌸 宝物</h2><img class='bigImg' src='" + IMG.treasure + "' alt='手作りの手鞠'><p style='font-size:13px;text-align:center;color:#96754d;margin-top:6px;'>てまりさん手作りの手鞠（満開の日にいただきました）</p>";
