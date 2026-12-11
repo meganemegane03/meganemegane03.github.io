@@ -55,7 +55,7 @@
 </div>
 <script>
 "use strict";
-var APP_VERSION = "20261212-7";
+var APP_VERSION = "20261212-8";
 var $ = function(id){ return document.getElementById(id); };
 $("verLabel").textContent = APP_VERSION;
 
@@ -130,7 +130,7 @@ function startBgm(){
 }
 function stopBgm(){ if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; } }
 function reset(){
-  dist = 0; yarnGot = 0; speed = 6.2; frame = 0;
+  dist = 0; yarnGot = 0; speed = 5.2; frame = 0;
   headY = GROUND_Y - HEAD_R; vy = 0; jumps = 0; angle = 0;
   obstacles = []; yarns = []; platforms = []; items = []; nextSpawn = 90; nextPlat = 160;
   invincibleUntil = 0; milestone = 0; floatText = null;
@@ -159,10 +159,10 @@ function spawn(){
   } else if (r < 0.75) {
     yarns.push({ x: W + 190 + Math.random() * 160, y: GROUND_Y - 150 - Math.random() * 90, r: 26, got:false });
   }
-  if (Math.random() < 0.07) {
+  if (Math.random() < 0.09) {
     items.push({ x: W + 320, y: GROUND_Y - 190 - Math.random() * 80, r: 30 });
   }
-  var gap = 300 + Math.random() * 260;
+  var gap = 390 + Math.random() * 320;
   nextSpawn = gap / speed;
 }
 function spawnPlatform(){
@@ -179,10 +179,10 @@ function spawnPlatform(){
   if (Math.random() < 0.35 && w > 260) {
     obstacles.push({ kind:"yunomi", x: p.x + w - 90, w:58, h:74, baseY: top });
   }
-  nextPlat = (520 + Math.random() * 420) / speed;
+  nextPlat = (470 + Math.random() * 360) / speed;
 }
 function obstacleTop(o){
-  var bounce = o.kind === "kyusu" ? Math.abs(Math.sin(frame / 8 + (o.phase || 0))) * 78 : 0;
+  var bounce = o.kind === "kyusu" ? Math.abs(Math.sin(frame / 10 + (o.phase || 0))) * 58 : 0;
   return o.baseY - o.h - bounce;
 }
 function circleRectHit(cx, cy, r, rx, ry, rw, rh){
@@ -193,14 +193,14 @@ function circleRectHit(cx, cy, r, rx, ry, rw, rh){
 }
 function step(){
   frame++;
-  speed = Math.min(12.5, 6.2 + dist / 900);
+  speed = Math.min(10.5, 5.2 + dist / 1400);
   dist += speed / 6;
   angle += speed / HEAD_R;
   groundOff = (groundOff + speed) % 72;
   hillOff = (hillOff + speed * 0.25) % 480;
 
   var prevBottom = headY + HEAD_R;
-  vy += 0.85;
+  vy += 0.8;
   headY += vy;
   var grounded = false;
   if (vy >= 0) {
@@ -256,7 +256,7 @@ function step(){
       if (frame < hurtUntil) continue;
       obstacles.splice(i, 1);
       hp--;
-      hurtUntil = frame + 110;
+      hurtUntil = frame + 145;
       beep(220, 0.2);
       updateHud();
       if (hp <= 0) { gameOver(); return; }
