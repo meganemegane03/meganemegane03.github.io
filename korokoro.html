@@ -21,6 +21,8 @@
   #overlay p { margin:0; font-size:14px; line-height:1.7; }
   .bigBtn { font-size:18px; font-weight:bold; padding:12px 34px; border:none; border-radius:999px; background:#92342c; color:#fff; box-shadow:0 3px 8px rgba(90,40,30,.35); }
   .bigBtn:active { transform:translateY(2px); }
+  #jumpBtn { display:block; width:100%; margin-top:12px; padding:20px 0; font-size:21px; font-weight:bold; letter-spacing:4px; border:none; border-radius:18px; background:#2e6b4f; color:#fff; box-shadow:0 4px 10px rgba(40,80,60,.35); touch-action:manipulation; user-select:none; -webkit-user-select:none; }
+  #jumpBtn:active { transform:translateY(2px); background:#265a42; }
   #note { font-size:12.5px; line-height:1.8; color:#7a5c3d; padding:12px 6px; }
   #produce { text-align:center; font-size:11px; letter-spacing:2px; color:#a98a63; padding-bottom:16px; }
 </style>
@@ -37,8 +39,9 @@
       <button class="bigBtn" id="startBtn">転がりはじめる</button>
     </div>
   </div>
+  <button id="jumpBtn">ジャンプ</button>
   <div id="note">
-    ・タップ（またはスペースキー）でジャンプします。空中でもう一度タップすると二段ジャンプできます。<br>
+    ・「ジャンプ」ボタン（またはスペースキー）で跳びます。空中でもう一度押すと二段ジャンプできます。<br>
     ・空中の石棚に乗って転がることもできます。棚の上の糸玉も集めてね。<br>
     ・金の扇子を取ると、しばらく無敵になって障害物を壊せます。<br>
     ・進むほど速くなります。湯のみや座布団にぶつかるとおしまいです。<br>
@@ -48,7 +51,7 @@
 </div>
 <script>
 "use strict";
-var APP_VERSION = "20261212-3";
+var APP_VERSION = "20261212-4";
 var $ = function(id){ return document.getElementById(id); };
 $("verLabel").textContent = APP_VERSION;
 
@@ -347,8 +350,10 @@ function gameOver(){
 }
 
 $("startBtn").addEventListener("click", function(e){ e.stopPropagation(); start(); });
-$("gameBox").addEventListener("pointerdown", function(e){
-  if (state === "run") { e.preventDefault(); jump(); }
+$("jumpBtn").addEventListener("pointerdown", function(e){
+  e.preventDefault();
+  if (state === "run") jump();
+  else start();
 });
 document.addEventListener("keydown", function(e){
   if (e.code === "Space") {
