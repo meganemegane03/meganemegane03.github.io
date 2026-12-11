@@ -102,7 +102,7 @@
 <div id="toast"></div>
 <script>
 "use strict";
-var APP_VERSION = "20261211-6";
+var APP_VERSION = "20261211-7";
 var SAVE_KEY = "temaritchi_v1";
 var SET_KEY = "temaritchi_settings";
 
@@ -150,7 +150,7 @@ var GUESTS = {
   washi:{ name:"和紙さん", img:"tem-guest-washi.webp", lines:["……（紙が、かさりと鳴りました）","……（静かに、こちらを見ているようです）","……（風に、少しだけ揺れました）","……（今日は言葉が多いようです。三言も話しました）"] },
   mizuhiki:{ name:"水引さん", img:"tem-guest-mizuhiki.webp", lines:["結び目が、今日もきれいに決まりました","ご縁というのは、結ぶものではなく、結ばれるものですわ","お祝いの心で、参りました","結びすぎて、自分でも解けなくなりました……"] },
   sensu:{ name:"扇子さん", img:"tem-guest-sensu.webp", lines:["ごめんなさ〜い！ お待たせしました♡","やっぱり急いでも、美しくありたいですもの〜！","ふぅ〜、間に合いましたわ（間に合っていません）","あら、今日は早かったでしょう？（いつも通り遅刻です）","遅れた理由は内緒です。聞かないのが粋、ですわ♡"] },
-  pome:{ name:"黒ポメちゃん", img:"tem-guest-pome.webp", lines:["（しっぽを、ぶんぶん振っています）","（てまりさんの周りを、うれしそうに回っています）","（手鞠に鼻をくっつけて、くんくんしています）","わんっ！（元気いっぱいです）","（おやつの匂いの方へ、全力で走っていきました）","（てまりさんの袖に顔をうずめて、寝てしまいました）"] }
+  pome:{ name:"黒ポメちゃん", img:"tem-guest-pome.webp", h:108, lines:["（しっぽを、ぶんぶん振っています）","（てまりさんの周りを、うれしそうに回っています）","（手鞠に鼻をくっつけて、くんくんしています）","わんっ！（元気いっぱいです）","（おやつの匂いの方へ、全力で走っていきました）","（てまりさんの袖に顔をうずめて、寝てしまいました）"] }
 };
 var SENRYU = ["お茶どうぞ 今日も平和で ありがたい","ポメ来た日 部屋の空気が かき回る","扇子さん 来るの遅くて 二度寝した","糸切れた 心もほつれる そんな日も","お菓子もう 一つだけよと 二つ目が","紺色の 日もあるけれど また明日","眠い日は 無理はしないと 決めている","雨の日は 糸もしっとり 心まで","待つ時間 嫌いじゃないの ほんとだよ"];
 var LINES = {
@@ -351,6 +351,9 @@ function render(){
   if (!g) $("guestBubble").style.display = "none";
   if (g) {
     $("guest").src = g.img;
+    $("guest").style.height = (g.h || 172) + "px";
+    $("guestName").style.bottom = ((g.h || 172) + 10) + "px";
+    $("guestBubble").style.bottom = ((g.h || 172) + 36) + "px";
     $("guestName").textContent = g.name;
   }
   $("statusLine").innerHTML =
