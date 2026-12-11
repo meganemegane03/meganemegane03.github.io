@@ -47,6 +47,7 @@
     ・糸玉を集めると見た目が変わります。10個で桜のかんざし、25個で一回り大きく、50個で虹の残像がつきます。<br>
     ・体力はハート3つ。ぶつかると1つ減って、全部なくなるとおしまいです。糸玉の段階が上がるとハートが1つ回復します。<br>
     ・たまに黒ポメちゃんが並走して、糸玉を落としてくれます。<br>
+    ・急須はぴょんぴょん跳ねながら近づいてきます。タイミングを見て跳んでね。<br>
     ・進むほど速くなります。<br>
     ※キャラクター「てまりさん」は、原作者さまの作品です。許可をいただいて公開しています。
   </div>
@@ -54,7 +55,7 @@
 </div>
 <script>
 "use strict";
-var APP_VERSION = "20261212-6";
+var APP_VERSION = "20261212-7";
 var $ = function(id){ return document.getElementById(id); };
 $("verLabel").textContent = APP_VERSION;
 
@@ -83,6 +84,7 @@ var imgYarn = new Image(); imgYarn.src = "koro-itodama.webp";
 var imgOugi = new Image(); imgOugi.src = "tem-acc-ougi.webp";
 var imgSakura = new Image(); imgSakura.src = "tem-acc-sakura.webp";
 var imgPome = new Image(); imgPome.src = "tem-guest-pome.webp";
+var imgKyusu = new Image(); imgKyusu.src = "koro-kyusu.webp";
 
 var state = "ready"; /* ready | run | over */
 var dist = 0, yarnGot = 0, speed = 0, frame = 0;
@@ -143,9 +145,10 @@ function jump(){
   beep(jumps === 1 ? 660 : 880, 0.07);
 }
 function spawn(){
-  var kind = Math.random() < 0.55 ? "yunomi" : "zabuton";
-  if (kind === "yunomi") obstacles.push({ kind:kind, x:W + 60, w:58, h:74, baseY:GROUND_Y });
-  else obstacles.push({ kind:kind, x:W + 60, w:104, h:56, baseY:GROUND_Y });
+  var kr = Math.random();
+  if (kr < 0.42) obstacles.push({ kind:"yunomi", x:W + 60, w:58, h:74, baseY:GROUND_Y });
+  else if (kr < 0.75) obstacles.push({ kind:"zabuton", x:W + 60, w:104, h:56, baseY:GROUND_Y });
+  else obstacles.push({ kind:"kyusu", x:W + 60, w:92, h:60, baseY:GROUND_Y, phase:Math.random() * 6.28 });
   var r = Math.random();
   if (r < 0.4) {
     /* yarn arc trail */
@@ -177,6 +180,10 @@ function spawnPlatform(){
     obstacles.push({ kind:"yunomi", x: p.x + w - 90, w:58, h:74, baseY: top });
   }
   nextPlat = (520 + Math.random() * 420) / speed;
+}
+function obstacleTop(o){
+  var bounce = o.kind === "kyusu" ? Math.abs(Math.sin(frame / 8 + (o.phase || 0))) * 78 : 0;
+  return o.baseY - o.h - bounce;
 }
 function circleRectHit(cx, cy, r, rx, ry, rw, rh){
   var nx = Math.max(rx, Math.min(cx, rx + rw));
@@ -244,7 +251,7 @@ function step(){
     o = obstacles[i];
     o.x -= speed;
     if (o.x + o.w < -20) { obstacles.splice(i, 1); continue; }
-    if (circleRectHit(HEAD_X, headY, HEAD_R * 0.72, o.x + 6, o.baseY - o.h + 8, o.w - 12, o.h - 8)) {
+    if (circleRectHit(HEAD_X, headY, HEAD_R * 0.72, o.x + 6, obstacleTop(o) + 8, o.w - 12, o.h - 8)) {
       if (frame < invincibleUntil) { obstacles.splice(i, 1); beep(880, 0.08); continue; }
       if (frame < hurtUntil) continue;
       obstacles.splice(i, 1);
@@ -375,9 +382,9 @@ function draw(){
   });
   /* obstacles */
   obstacles.forEach(function(o){
-    var img = o.kind === "yunomi" ? imgYunomi : imgZabuton;
-    if (img.complete && img.naturalWidth) ctx.drawImage(img, o.x, o.baseY - o.h, o.w, o.h);
-    else { ctx.fillStyle = "#7a5c3d"; ctx.fillRect(o.x, o.baseY - o.h, o.w, o.h); }
+    var img = o.kind === "yunomi" ? imgYunomi : o.kind === "kyusu" ? imgKyusu : imgZabuton;
+    if (img.complete && img.naturalWidth) ctx.drawImage(img, o.x, obstacleTop(o), o.w, o.h);
+    else { ctx.fillStyle = "#7a5c3d"; ctx.fillRect(o.x, obstacleTop(o), o.w, o.h); }
   });
   /* pome running alongside */
   if (pome && imgPome.complete && imgPome.naturalWidth) {
