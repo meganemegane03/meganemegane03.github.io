@@ -40,19 +40,17 @@
   <div id="note">
     ・タップ（またはスペースキー）でジャンプします。空中でもう一度タップすると二段ジャンプできます。<br>
     ・進むほど速くなります。湯のみや座布団にぶつかるとおしまいです。<br>
-    ・てまりっちから開くと、1日1回、転がった距離に応じて絆ポイントが届きます。<br>
     ※キャラクター「てまりさん」は、原作者さまの作品です。許可をいただいて公開しています。
   </div>
   <div id="produce">MEGANE NO OSSAN PRODUCE</div>
 </div>
 <script>
 "use strict";
-var APP_VERSION = "20261212-1";
+var APP_VERSION = "20261212-2";
 var $ = function(id){ return document.getElementById(id); };
 $("verLabel").textContent = APP_VERSION;
 
 var SAVE_KEY = "megane_korokoro_v1";
-var LINK_KEY = "megane_korokoro_link";
 function loadSave(){
   try { var s = JSON.parse(localStorage.getItem(SAVE_KEY) || "null"); if (s) return s; } catch(e){}
   return { best:0, plays:0, bestYarn:0 };
@@ -63,22 +61,6 @@ function todayStr(){
   var d = new Date();
   return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
 }
-function pointsFor(dist){ return dist >= 400 ? 3 : dist >= 200 ? 2 : 1; }
-function fromTemaritchi(){
-  try { return new URLSearchParams(location.search).get("from") === "temaritchi"; } catch(e){ return false; }
-}
-function writeLink(dist, yarn){
-  if (!fromTemaritchi()) return false;
-  try {
-    var cur = JSON.parse(localStorage.getItem(LINK_KEY) || "null");
-    if (cur && cur.date === todayStr()) return false;
-    localStorage.setItem(LINK_KEY, JSON.stringify({
-      date: todayStr(), dist: dist, yarn: yarn, points: pointsFor(dist), from: "temaritchi"
-    }));
-    return true;
-  } catch(e){ return false; }
-}
-
 /* ---------- game ---------- */
 var cv = $("cv"), ctx = cv.getContext("2d");
 var W = cv.width, H = cv.height;
@@ -239,13 +221,11 @@ function gameOver(){
   if (isBest) save.best = d;
   if (yarnGot > (save.bestYarn || 0)) save.bestYarn = yarnGot;
   storeSave(save);
-  var linked = writeLink(d, yarnGot);
   $("ovTitle").textContent = "ころん、と止まりました";
   $("ovText").innerHTML =
     "「丸いものは、転がる……それが、性。」<br>" +
     d + " m 転がりました。糸玉は " + yarnGot + " 個。" +
-    (isBest ? "<br>🎉 ベスト記録更新です！" : "<br>ベストは " + save.best + " m です。") +
-    (linked ? "<br>🧶 てまりっちに絆ポイントが届きます。" : "");
+    (isBest ? "<br>🎉 ベスト記録更新です！" : "<br>ベストは " + save.best + " m です。");
   $("startBtn").textContent = "もう一度転がる";
   $("overlay").style.display = "flex";
   updateHud();
