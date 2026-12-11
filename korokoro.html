@@ -37,6 +37,7 @@
       <h2 id="ovTitle">丸いものは、転がる……</h2>
       <p id="ovText">てまりさんの頭が、ころころ転がっていきます。<br>タップで跳ねて、湯のみと座布団を避けてね。<br>糸玉を集めるとボーナスです。</p>
       <button class="bigBtn" id="startBtn">転がりはじめる</button>
+      <button class="bigBtn" id="cardBtn" style="display:none;background:#2e6b4f;font-size:15px;padding:10px 26px;">記録カードを保存</button>
     </div>
   </div>
   <button id="jumpBtn">跳ねる</button>
@@ -48,6 +49,8 @@
     ・体力はハート3つ。ぶつかると1つ減って、全部なくなるとおしまいです。糸玉の段階が上がるとハートが1つ回復します。<br>
     ・たまに黒ポメちゃんが並走して、糸玉を落としてくれます。<br>
     ・急須はぴょんぴょん跳ねながら近づいてきます。タイミングを見て跳んでね。<br>
+    ・400mごとに季節が巡ります。沿道のお客さんの応援で糸玉ボーナス、座敷わらしが障害物を消してくれることも。<br>
+    ・1000mを超えると必死モードです。<br>
     ・進むほど速くなります。<br>
     ※キャラクター「てまりさん」は、原作者さまの作品です。許可をいただいて公開しています。
   </div>
@@ -55,7 +58,7 @@
 </div>
 <script>
 "use strict";
-var APP_VERSION = "20261212-9";
+var APP_VERSION = "20261212-10";
 var $ = function(id){ return document.getElementById(id); };
 $("verLabel").textContent = APP_VERSION;
 
@@ -85,6 +88,12 @@ var imgOugi = new Image(); imgOugi.src = "tem-acc-ougi.webp";
 var imgSakura = new Image(); imgSakura.src = "tem-acc-sakura.webp";
 var imgPome = new Image(); imgPome.src = "tem-guest-pome.webp";
 var imgKyusu = new Image(); imgKyusu.src = "koro-kyusu.webp";
+var imgWarashi = new Image(); imgWarashi.src = "tem-warashi.webp";
+var imgWarashi2 = new Image(); imgWarashi2.src = "tem-warashi2.webp";
+var GUEST_IMGS = ["tem-guest-otsuru.webp","tem-guest-kokeshi.webp","tem-guest-washi.webp","tem-guest-mizuhiki.webp","tem-guest-sensu.webp"].map(function(u){ var i = new Image(); i.src = u; return i; });
+var GUEST_NAMES = ["お鶴さん","こけしさん","和紙さん","水引さん","扇子さん"];
+var SEASONS = ["春","夏","秋","冬"];
+function seasonOf(d){ return Math.floor(d / 400) % 4; }
 
 var state = "ready"; /* ready | run | over */
 var dist = 0, yarnGot = 0, speed = 0, frame = 0;
@@ -94,6 +103,8 @@ var invincibleUntil = 0, milestone = 0, floatText = null;
 var particles = [], trail = [], lastStage = 0;
 var hp = 3, hurtUntil = 0;
 var pome = null, nextPome = 0;
+var guest = null, nextGuest = 0, warashi = null, nextWarashi = 0;
+var seasonParticles = [], lastSeason = 0, hisshi = false;
 function yarnStage(n){ return n >= 50 ? 3 : n >= 25 ? 2 : n >= 10 ? 1 : 0; }
 var rafId = null, lastTs = 0;
 
@@ -136,6 +147,9 @@ function reset(){
   invincibleUntil = 0; milestone = 0; floatText = null;
   particles = []; trail = []; lastStage = 0; stopBgm();
   hp = 3; hurtUntil = 0; pome = null; nextPome = 700 + Math.random() * 700;
+  guest = null; nextGuest = 500 + Math.random() * 500;
+  warashi = null; nextWarashi = 1400 + Math.random() * 1200;
+  seasonParticles = []; lastSeason = 0; hisshi = false;
 }
 function jump(){
   if (state !== "run") return;
@@ -240,6 +254,56 @@ function step(){
       pome = null;
       nextPome = frame + 900 + Math.random() * 900;
     }
+  }
+  var sea = seasonOf(dist);
+  if (sea !== lastSeason) {
+    lastSeason = sea;
+    floatText = { text: SEASONS[sea] + "になりました", until: frame + 100 };
+  }
+  if (!hisshi && dist >= 1000) {
+    hisshi = true;
+    floatText = { text: "1000m！ 必死モードです", until: frame + 120 };
+    beep(1175, 0.2);
+  }
+  if (!guest && frame >= nextGuest) {
+    var gi = Math.floor(Math.random() * GUEST_IMGS.length);
+    guest = { x: W + 70, idx: gi, cheered: false };
+  }
+  if (guest) {
+    guest.x -= speed;
+    if (!guest.cheered && guest.x < HEAD_X + 30) {
+      guest.cheered = true;
+      yarnGot += 3;
+      floatText = { text: GUEST_NAMES[guest.idx] + "の応援！ 糸玉+3", until: frame + 100 };
+      beep(1480, 0.12);
+      var st2 = yarnStage(yarnGot);
+      if (st2 > lastStage) { lastStage = st2; if (hp < 3) hp++; }
+    }
+    if (guest.x < -80) { guest = null; nextGuest = frame + 700 + Math.random() * 700; }
+  }
+  if (!warashi && frame >= nextWarashi) {
+    warashi = { x: -80 };
+    if (obstacles.length) {
+      obstacles = [];
+      floatText = { text: "座敷わらしのいたずら！ 障害物が消えました", until: frame + 120 };
+    } else {
+      floatText = { text: "座敷わらしが横切りました", until: frame + 100 };
+    }
+    beep(880, 0.15);
+  }
+  if (warashi) {
+    warashi.x += 11;
+    if (warashi.x > W + 100) { warashi = null; nextWarashi = frame + 1600 + Math.random() * 1400; }
+  }
+  /* season particles */
+  if (frame % 6 === 0 && seasonParticles.length < 60) {
+    seasonParticles.push({ x: Math.random() * W, y: -12, vx: -1 - Math.random() * 2, vy: 1 + Math.random() * 2, r: 3 + Math.random() * 5, ph: Math.random() * 6.28 });
+  }
+  for (var si = seasonParticles.length - 1; si >= 0; si--) {
+    var sp = seasonParticles[si];
+    sp.x += sp.vx - speed * 0.15 + Math.sin(frame / 18 + sp.ph) * 0.8;
+    sp.y += sp.vy;
+    if (sp.y > GROUND_Y + 10 || sp.x < -16) seasonParticles.splice(si, 1);
   }
   if (Math.floor(dist / 100) > milestone) {
     milestone = Math.floor(dist / 100);
@@ -386,6 +450,30 @@ function draw(){
     if (img.complete && img.naturalWidth) ctx.drawImage(img, o.x, obstacleTop(o), o.w, o.h);
     else { ctx.fillStyle = "#7a5c3d"; ctx.fillRect(o.x, obstacleTop(o), o.w, o.h); }
   });
+  /* cheering guest at roadside */
+  if (guest) {
+    var gimg = GUEST_IMGS[guest.idx];
+    if (gimg.complete && gimg.naturalWidth) {
+      var gw = 74, gh = 128;
+      var wave = Math.abs(Math.sin(frame / 6)) * 10;
+      ctx.drawImage(gimg, guest.x - gw / 2, GROUND_Y - gh - wave, gw, gh);
+    }
+  }
+  /* warashi crossing */
+  if (warashi) {
+    var wimg = Math.floor(frame / 8) % 2 === 0 ? imgWarashi : imgWarashi2;
+    if (wimg.complete && wimg.naturalWidth) {
+      var ww = 84, wh = 140;
+      var hop = Math.abs(Math.sin(frame / 5)) * 16;
+      ctx.drawImage(wimg, warashi.x - ww / 2, GROUND_Y - wh - hop, ww, wh);
+    }
+  }
+  /* season particles */
+  var seaCols = ["rgba(244,160,185,.85)", "rgba(255,230,120,.9)", "rgba(220,110,50,.85)", "rgba(255,255,255,.95)"];
+  ctx.fillStyle = seaCols[seasonOf(dist)];
+  seasonParticles.forEach(function(sp){
+    ctx.beginPath(); ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2); ctx.fill();
+  });
   /* pome running alongside */
   if (pome && imgPome.complete && imgPome.naturalWidth) {
     var pw = 118, ph = 110;
@@ -413,6 +501,18 @@ function draw(){
   if (stage >= 2) {
     ctx.strokeStyle = "rgba(230,184,0,.65)"; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.arc(HEAD_X, headY, drawR + 5, 0, Math.PI * 2); ctx.stroke();
+  }
+  if (hisshi) {
+    ctx.fillStyle = "#fffdf5";
+    ctx.strokeStyle = "#c0392b"; ctx.lineWidth = 2;
+    var bw = 62, bh = 40, bx = HEAD_X - bw / 2, by = headY + drawR - 12;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(bx, by, bw, bh, 8); else ctx.rect(bx, by, bw, bh);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#c0392b";
+    ctx.font = "bold 24px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("必死", HEAD_X, by + 29);
   }
   if (stage >= 1 && imgSakura.complete && imgSakura.naturalWidth) {
     var bob = Math.sin(frame / 6) * 3;
@@ -477,11 +577,49 @@ function gameOver(){
     d + " m 転がりました。糸玉は " + yarnGot + " 個。" +
     (isBest ? "<br>🎉 ベスト記録更新です！" : "<br>ベストは " + save.best + " m です。");
   $("startBtn").textContent = "もう一度転がる";
+  $("cardBtn").style.display = "block";
   $("overlay").style.display = "flex";
   updateHud();
 }
 
 $("startBtn").addEventListener("click", function(e){ e.stopPropagation(); start(); });
+$("cardBtn").addEventListener("click", function(e){ e.stopPropagation(); saveCard(); });
+function saveCard(){
+  var c = document.createElement("canvas");
+  c.width = 1080; c.height = 1080;
+  var x = c.getContext("2d");
+  var g = x.createLinearGradient(0, 0, 0, 1080);
+  g.addColorStop(0, "#fdf3df"); g.addColorStop(1, "#f3d9b8");
+  x.fillStyle = g; x.fillRect(0, 0, 1080, 1080);
+  x.fillStyle = "#92342c";
+  x.font = "bold 64px sans-serif"; x.textAlign = "center";
+  x.fillText("てまりころころラン", 540, 130);
+  if (imgHead.complete && imgHead.naturalWidth) x.drawImage(imgHead, 340, 190, 400, 400);
+  x.fillStyle = "#4a3421";
+  x.font = "bold 92px sans-serif";
+  x.fillText(Math.floor(dist) + " m", 540, 720);
+  x.font = "44px sans-serif";
+  x.fillText("糸玉 " + yarnGot + " 個　ベスト " + save.best + " m", 540, 800);
+  x.font = "36px sans-serif";
+  x.fillStyle = "#7a5c3d";
+  x.fillText("「丸いものは、転がる……それが、性。」", 540, 890);
+  x.font = "28px sans-serif";
+  x.fillText(todayStr() + "　MEGANE NO OSSAN PRODUCE", 540, 980);
+  c.toBlob(function(blob){
+    if (!blob) return;
+    var file = null;
+    try { file = new File([blob], "korokoro-card.png", { type: "image/png" }); } catch(e){}
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file], title: "てまりころころラン" }).catch(function(){});
+    } else {
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "korokoro-card.png";
+      a.click();
+      setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
+    }
+  }, "image/png");
+}
 $("jumpBtn").addEventListener("pointerdown", function(e){
   e.preventDefault();
   if (state === "run") jump();
