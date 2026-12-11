@@ -38,6 +38,7 @@
       <p id="ovText">てまりさんの頭が、ころころ転がっていきます。<br>タップで跳ねて、湯のみと座布団を避けてね。<br>糸玉を集めるとボーナスです。</p>
       <button class="bigBtn" id="startBtn">転がりはじめる</button>
       <button class="bigBtn" id="cardBtn" style="display:none;background:#2e6b4f;font-size:15px;padding:10px 26px;">記録カードを保存</button>
+      <button class="bigBtn" id="backBtn" style="display:none;background:#8d6e4c;font-size:15px;padding:10px 26px;">てまりっちに戻る</button>
     </div>
   </div>
   <button id="jumpBtn">跳ねる</button>
@@ -59,7 +60,7 @@
 </div>
 <script>
 "use strict";
-var APP_VERSION = "20261212-12";
+var APP_VERSION = "20261212-13";
 var $ = function(id){ return document.getElementById(id); };
 $("verLabel").textContent = APP_VERSION;
 
@@ -598,12 +599,17 @@ function gameOver(){
     (linked ? "<br>🧶 てまりっちに絆ポイントが届きます。" : "");
   $("startBtn").textContent = "もう一度転がる";
   $("cardBtn").style.display = "block";
+  if (fromTemaritchi()) $("backBtn").style.display = "block";
   $("overlay").style.display = "flex";
   updateHud();
 }
 
 $("startBtn").addEventListener("click", function(e){ e.stopPropagation(); start(); });
 $("cardBtn").addEventListener("click", function(e){ e.stopPropagation(); saveCard(); });
+$("backBtn").addEventListener("click", function(e){
+  e.stopPropagation();
+  location.href = "https://meganemegane03.github.io/temaritchi.html";
+});
 function saveCard(){
   var c = document.createElement("canvas");
   c.width = 1080; c.height = 1080;
