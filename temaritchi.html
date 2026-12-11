@@ -16,6 +16,11 @@
   #dashImg { position:absolute; bottom:8%; width:150px; display:none; z-index:6; pointer-events:none; }
   #dashImg.dashing { display:block; animation:dashRun 2.1s linear forwards; }
   @keyframes dashRun { from { left:104%; } to { left:-42%; } }
+  #warashiImg { position:absolute; bottom:4%; width:118px; display:none; z-index:6; pointer-events:none; }
+  #warashiImg.crossR { display:block; animation:warashiR 1.9s linear forwards; }
+  #warashiImg.crossL { display:block; animation:warashiL 1.9s linear forwards; }
+  @keyframes warashiR { 0% { left:-36%; transform:translateY(0); } 25% { transform:translateY(-9px); } 50% { transform:translateY(0); } 75% { transform:translateY(-9px); } 100% { left:104%; transform:translateY(0); } }
+  @keyframes warashiL { 0% { left:104%; transform:scaleX(-1) translateY(0); } 25% { transform:scaleX(-1) translateY(-9px); } 50% { transform:scaleX(-1) translateY(0); } 75% { transform:scaleX(-1) translateY(-9px); } 100% { left:-36%; transform:scaleX(-1) translateY(0); } }
   #seasonChip { position:absolute; top:10px; left:10px; background:rgba(90,62,38,.75); color:#fdf6e3; font-size:12px; padding:4px 10px; border-radius:999px; }
   #eventChip { position:absolute; top:40px; left:10px; background:rgba(163,59,59,.88); color:#fff6e0; font-size:12px; padding:4px 10px; border-radius:999px; display:none; }
   .bigImg { width:100%; border-radius:12px; margin-top:8px; }
@@ -68,6 +73,7 @@
   <div id="bubble"></div>
   <img id="pet" alt="てまりさん">
   <img id="dashImg" alt="必死のてまりさん">
+  <img id="warashiImg" alt="座敷わらし">
   <div id="guestName"></div>
   <div id="guestBubble"></div>
   <img id="guest" alt="お客さん">
@@ -96,7 +102,7 @@
 <div id="toast"></div>
 <script>
 "use strict";
-var APP_VERSION = "20261211-4";
+var APP_VERSION = "20261211-5";
 var SAVE_KEY = "temaritchi_v1";
 var SET_KEY = "temaritchi_settings";
 
@@ -104,7 +110,7 @@ var IMG = {
   normal:"tem-normal.webp", hohomi:"tem-hohomi.webp", egao:"tem-egao.webp",
   komari:"tem-komari.webp", nemui:"tem-nemui.webp",
   komariN:"tem-komari-navy.webp", nemuiN:"tem-nemui-navy.webp",
-  oishii:"tem-oishii.webp", bikkuri:"tem-bikkuri.webp", doya:"tem-doya.webp", aiinFace:"tem-aiinface.webp", ball:"tem-ball.webp", tere:"tem-tere.webp", uttori:"tem-uttori.webp", akubi:"tem-akubi.webp", mu:"tem-mu.webp",
+  oishii:"tem-oishii.webp", bikkuri:"tem-bikkuri.webp", doya:"tem-doya.webp", aiinFace:"tem-aiinface.webp", ball:"tem-ball.webp", warashi:"tem-warashi.webp", tere:"tem-tere.webp", uttori:"tem-uttori.webp", akubi:"tem-akubi.webp", mu:"tem-mu.webp",
   spring:"tem-kimono-spring.webp", summer:"tem-kimono-summer.webp",
   autumn:"tem-kimono-autumn.webp", winter:"tem-kimono-winter.webp",
   room:"tem-room.jpg",
@@ -218,7 +224,7 @@ function freshState(){
     kimonoGot:{ aka:true, spring:false, summer:false, autumn:false, winter:false },
     guestsMet:{}, diary:[], days:0, firstDay:todayStr(), lastDay:"", lastTick:Date.now(),
     sleeping:false, blue:false, napUntil:0, visitor:null, visitorUntil:0, careToday:0, careDay:"", omikujiDay:"", senryuDay:"", kaiDay:"", pomeDay:"",
-    counts:{ tea:0, snack:0, thread:0, talk:0, wait:0 }, streak:0, omikujiCount:0, senryuCount:0, kaiCount:0, pomeCount:0, accessories:{}, mankai:false, treasure:false, memorial:false, aiin:false, nagi:false, dashDay:"",
+    counts:{ tea:0, snack:0, thread:0, talk:0, wait:0 }, streak:0, omikujiCount:0, senryuCount:0, kaiCount:0, pomeCount:0, accessories:{}, mankai:false, treasure:false, memorial:false, aiin:false, nagi:false, dashDay:"", warashiDay:"", warashiCount:0,
     pendingSensu:0, eventDay:"", bondDay:"", bondToday:0, catchBest:0, catchDay:""
   };
 }
@@ -520,6 +526,7 @@ $("btnTalk").addEventListener("click", function(){
 });
 $("btnWait").addEventListener("click", function(){
   if (Math.random() < 0.10) dashEvent();
+  else if (Math.random() < 0.07) setTimeout(warashiEvent, 700);
   S.lastTick = Date.now() - 2 * 3600000;
   tick();
   S.counts.wait++; checkAccessories(); checkNagi();
@@ -726,6 +733,7 @@ $("btnManual").addEventListener("click", function(){
     "<p>お世話をすると、てまりさんがいろんな表情を見せてくれます。たまに本音が漏れることも……？ 日記に川柳が混ざる日もあります。</p>" +
     "<p>「🧶 手鞠つき」は、落ちてくるてまりさんのお顔ボールを、タップで打ち返すミニゲームです。地面に3回落としたら終わりです。1日1回だけ、絆のおまけがつきます。</p>" +
     "<p>たまに、てまりさんが「必死」のゼッケンで、部屋を全力で走り抜けることがあります。何かあったのでしょうか。</p>" +
+    "<p>眼鏡をかけた座敷わらしが、部屋を横切っていくこともあります。見かけたら、福が来るかもしれません。</p>" +
     "<p>てまりさんとお話ししたり、一緒に待つ時間を重ねたりしていると、ずかんに「おもいで絵」が増えることがあります。</p>" +
     "<p>記録はこの端末の中だけに保存されます。</p>" +
     "<p>お茶とお菓子は、季節や日によって中身が変わります。和の行事の日には、特別なお菓子と挨拶があります。</p>" +
@@ -857,6 +865,25 @@ function claimPome(){
 
 /* ---------- 必死の疾走＆あいーん ---------- */
 var dashing = false;
+var crossing = false;
+function warashiEvent(){
+  if (dashing || crossing) return;
+  crossing = true;
+  var img = $("warashiImg");
+  img.src = IMG.warashi;
+  var cls = Math.random() < 0.5 ? "crossR" : "crossL";
+  img.classList.remove("crossR", "crossL"); void img.offsetWidth;
+  img.classList.add(cls);
+  S.mood = clamp(S.mood + 8);
+  S.warashiCount = (S.warashiCount || 0) + 1;
+  say(pick(["あら、座敷わらしさん。……なんだか、見覚えのあるお顔ですわ", "今の子、眼鏡をかけていましたね。福を運んできてくれたのかしら"]));
+  setTimeout(function(){ img.classList.remove("crossR", "crossL"); crossing = false; }, 2000);
+  if (S.warashiDay !== todayStr()) {
+    S.warashiDay = todayStr();
+    pushDiary("眼鏡をかけた座敷わらしが、部屋を横切っていきました。福が来るかもしれません");
+  }
+  render(); save();
+}
 function dashEvent(){
   if (dashing) return;
   dashing = true;
@@ -956,6 +983,7 @@ claimKaiawase();
 claimPome();
 checkAiin(); checkNagi();
 if (Math.random() < 0.06) setTimeout(dashEvent, 1500);
+else if (Math.random() < 0.05) setTimeout(warashiEvent, 1800);
 if (bondLevel() >= BOND_LEVELS.length-1 && !S.mankai) mankaiGrant(true);
 wxFetch();
 if (Math.random() < 0.4) maybeVisitor(false);
