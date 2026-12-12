@@ -17,6 +17,28 @@
   #dashImg.dashing { display:block; animation:dashRun 2.1s linear forwards; }
   @keyframes dashRun { from { left:104%; } to { left:-42%; } }
   #warashiImg { position:absolute; bottom:4%; width:118px; display:none; z-index:6; pointer-events:none; }
+  #headBall { position:absolute; bottom:168px; left:50%; width:104px; height:104px; object-fit:contain; display:none; z-index:7; pointer-events:none; filter:drop-shadow(0 4px 5px rgba(60,35,15,.3)); }
+  #headBall.rolling { display:block; animation:headRoll 3.2s ease-in-out forwards; }
+  @keyframes headRoll {
+    0% { left:50%; bottom:168px; transform:translateX(-50%) rotate(0deg); }
+    18% { left:56%; bottom:26px; transform:translateX(-50%) rotate(150deg); }
+    48% { left:86%; bottom:14px; transform:translateX(-50%) rotate(520deg); }
+    62% { left:86%; bottom:14px; transform:translateX(-50%) rotate(520deg); }
+    88% { left:56%; bottom:26px; transform:translateX(-50%) rotate(190deg); }
+    100% { left:50%; bottom:168px; transform:translateX(-50%) rotate(0deg); }
+  }
+  #pet.headless { height:196px; }
+  #pet.chasing { animation:chaseHop 3.2s ease-in-out forwards; }
+  @keyframes chaseHop {
+    0%, 14% { transform:translateX(-50%) translateY(0); }
+    24% { transform:translateX(-38%) translateY(-16px); }
+    34% { transform:translateX(-26%) translateY(0); }
+    44% { transform:translateX(-16%) translateY(-16px); }
+    56%, 66% { transform:translateX(-12%) translateY(0); }
+    76% { transform:translateX(-26%) translateY(-14px); }
+    88% { transform:translateX(-40%) translateY(0); }
+    100% { transform:translateX(-50%) translateY(0); }
+  }
   #warashiImg.crossR { display:block; animation:warashiR 1.9s linear forwards; }
   #warashiImg.crossL { display:block; animation:warashiL 1.9s linear forwards; }
   @keyframes warashiR { 0% { left:-36%; transform:translateY(0); } 25% { transform:translateY(-9px); } 50% { transform:translateY(0); } 75% { transform:translateY(-9px); } 100% { left:104%; transform:translateY(0); } }
@@ -74,6 +96,7 @@
   <img id="pet" alt="てまりさん">
   <img id="dashImg" alt="必死のてまりさん">
   <img id="warashiImg" alt="座敷わらし">
+  <img id="headBall" alt="転がる頭">
   <div id="guestName"></div>
   <div id="guestBubble"></div>
   <img id="guest" alt="お客さん">
@@ -102,7 +125,7 @@
 <div id="toast"></div>
 <script>
 "use strict";
-var APP_VERSION = "20261212-3";
+var APP_VERSION = "20261212-4";
 var SAVE_KEY = "temaritchi_v1";
 var SET_KEY = "temaritchi_settings";
 
@@ -110,7 +133,7 @@ var IMG = {
   normal:"tem-normal.webp", hohomi:"tem-hohomi.webp", egao:"tem-egao.webp",
   komari:"tem-komari.webp", nemui:"tem-nemui.webp",
   komariN:"tem-komari-navy.webp", nemuiN:"tem-nemui-navy.webp",
-  oishii:"tem-oishii.webp", bikkuri:"tem-bikkuri.webp", doya:"tem-doya.webp", aiinFace:"tem-aiinface.webp", ball:"tem-ball.webp", warashi:"tem-warashi.webp", warashi2:"tem-warashi2.webp", dash2:"tem-dash2.webp", tere:"tem-tere.webp", uttori:"tem-uttori.webp", akubi:"tem-akubi.webp", mu:"tem-mu.webp",
+  oishii:"tem-oishii.webp", bikkuri:"tem-bikkuri.webp", doya:"tem-doya.webp", aiinFace:"tem-aiinface.webp", ball:"tem-ball.webp", warashi:"tem-warashi.webp", warashi2:"tem-warashi2.webp", dash2:"tem-dash2.webp", tere:"tem-tere.webp", uttori:"tem-uttori.webp", akubi:"tem-akubi.webp", mu:"tem-mu.webp", headless:"tem-headless.webp",
   spring:"tem-kimono-spring.webp", summer:"tem-kimono-summer.webp",
   autumn:"tem-kimono-autumn.webp", winter:"tem-kimono-winter.webp",
   room:"tem-room.jpg",
@@ -224,7 +247,7 @@ function freshState(){
     kimonoGot:{ aka:true, spring:false, summer:false, autumn:false, winter:false },
     guestsMet:{}, diary:[], days:0, firstDay:todayStr(), lastDay:"", lastTick:Date.now(),
     sleeping:false, blue:false, napUntil:0, visitor:null, visitorUntil:0, careToday:0, careDay:"", omikujiDay:"", senryuDay:"", kaiDay:"", pomeDay:"", koroDay:"",
-    counts:{ tea:0, snack:0, thread:0, talk:0, wait:0 }, streak:0, omikujiCount:0, senryuCount:0, kaiCount:0, pomeCount:0, koroCount:0, accessories:{}, mankai:false, treasure:false, memorial:false, aiin:false, nagi:false, dashDay:"", warashiDay:"", warashiCount:0,
+    counts:{ tea:0, snack:0, thread:0, talk:0, wait:0 }, streak:0, omikujiCount:0, senryuCount:0, kaiCount:0, pomeCount:0, koroCount:0, accessories:{}, mankai:false, treasure:false, memorial:false, aiin:false, nagi:false, dashDay:"", warashiDay:"", warashiCount:0, headDay:"", headCount:0,
     pendingSensu:0, eventDay:"", bondDay:"", bondToday:0, catchBest:0, catchDay:""
   };
 }
@@ -344,7 +367,7 @@ function render(){
   var evR = todayEvent();
   $("eventChip").style.display = evR ? "block" : "none";
   if (evR) $("eventChip").textContent = evR.emoji + " 今日は" + evR.name;
-  $("pet").src = currentImg();
+  if (!headRolling) $("pet").src = currentImg();
   var g = S.visitor ? GUESTS[S.visitor] : null;
   $("guest").style.display = g ? "block" : "none";
   $("guestName").style.display = g ? "block" : "none";
@@ -530,6 +553,7 @@ $("btnTalk").addEventListener("click", function(){
 $("btnWait").addEventListener("click", function(){
   if (Math.random() < 0.10) dashEvent();
   else if (Math.random() < 0.07) setTimeout(warashiEvent, 700);
+  else if (Math.random() < 0.06) setTimeout(headRollEvent, 900);
   S.lastTick = Date.now() - 2 * 3600000;
   tick();
   S.counts.wait++; checkAccessories(); checkNagi();
@@ -914,6 +938,31 @@ function warashiEvent(){
   }
   render(); save();
 }
+var headRolling = false;
+function headRollEvent(){
+  if (dashing || crossing || headRolling || S.sleeping || S.blue) return;
+  headRolling = true;
+  var pet = $("pet"), ball = $("headBall");
+  ball.src = IMG.ball;
+  pet.src = IMG.headless;
+  pet.classList.add("headless", "chasing");
+  ball.classList.remove("rolling"); void ball.offsetWidth;
+  ball.classList.add("rolling");
+  say("あら、頭が……");
+  setTimeout(function(){
+    ball.classList.remove("rolling");
+    pet.classList.remove("headless", "chasing");
+    headRolling = false;
+    S.mood = clamp(S.mood + 6);
+    S.headCount = (S.headCount || 0) + 1;
+    if (S.headDay !== todayStr()) {
+      S.headDay = todayStr();
+      pushDiary("頭がぽろっと取れて、部屋を転がっていきました。本人は平然としています。");
+    }
+    say("失礼いたしました。丸いものは、転がる……それが、性ですわ");
+    render(); save();
+  }, 3250);
+}
 function dashEvent(){
   if (dashing) return;
   dashing = true;
@@ -1013,9 +1062,10 @@ claimKaiawase();
 claimPome();
 claimKoro();
 checkAiin(); checkNagi();
-[IMG.dash, IMG.dash2, IMG.warashi, IMG.warashi2].forEach(function(u){ var i = new Image(); i.src = u; });
+[IMG.dash, IMG.dash2, IMG.warashi, IMG.warashi2, IMG.headless, IMG.ball].forEach(function(u){ var i = new Image(); i.src = u; });
 if (Math.random() < 0.06) setTimeout(dashEvent, 1500);
 else if (Math.random() < 0.05) setTimeout(warashiEvent, 1800);
+else if (Math.random() < 0.05) setTimeout(headRollEvent, 2000);
 if (bondLevel() >= BOND_LEVELS.length-1 && !S.mankai) mankaiGrant(true);
 wxFetch();
 if (Math.random() < 0.4) maybeVisitor(false);
