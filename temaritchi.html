@@ -125,7 +125,7 @@
 <div id="toast"></div>
 <script>
 "use strict";
-var APP_VERSION = "20261212-5";
+var APP_VERSION = "20261212-6";
 var SAVE_KEY = "temaritchi_v1";
 var SET_KEY = "temaritchi_settings";
 
@@ -133,7 +133,7 @@ var IMG = {
   normal:"tem-normal.webp", hohomi:"tem-hohomi.webp", egao:"tem-egao.webp",
   komari:"tem-komari.webp", nemui:"tem-nemui.webp",
   komariN:"tem-komari-navy.webp", nemuiN:"tem-nemui-navy.webp",
-  oishii:"tem-oishii.webp", bikkuri:"tem-bikkuri.webp", doya:"tem-doya.webp", aiinFace:"tem-aiinface.webp", ball:"tem-ball.webp", warashi:"tem-warashi.webp", warashi2:"tem-warashi2.webp", dash2:"tem-dash2.webp", tere:"tem-tere.webp", uttori:"tem-uttori.webp", akubi:"tem-akubi.webp", mu:"tem-mu.webp", headless:"tem-headless.webp",
+  oishii:"tem-oishii.webp", bikkuri:"tem-bikkuri.webp", doya:"tem-doya.webp", aiinFace:"tem-aiinface.webp", ball:"tem-ball.webp", warashi:"tem-warashi.webp", warashi2:"tem-warashi2.webp", dash2:"tem-dash2.webp", tere:"tem-tere.webp", uttori:"tem-uttori.webp", akubi:"tem-akubi.webp", mu:"tem-mu.webp", headless:"tem-headless.webp", ballNavy:"tem-ball-navy.webp",
   spring:"tem-kimono-spring.webp", summer:"tem-kimono-summer.webp",
   autumn:"tem-kimono-autumn.webp", winter:"tem-kimono-winter.webp",
   room:"tem-room.jpg",
@@ -943,7 +943,7 @@ function headRollEvent(){
   if (dashing || crossing || headRolling || S.sleeping) return;
   headRolling = true;
   var pet = $("pet"), ball = $("headBall");
-  ball.src = IMG.ball;
+  ball.src = S.blue ? IMG.ballNavy : IMG.ball;
   pet.src = IMG.headless;
   pet.classList.add("headless", "chasing");
   ball.classList.remove("rolling"); void ball.offsetWidth;
@@ -1062,7 +1062,7 @@ claimKaiawase();
 claimPome();
 claimKoro();
 checkAiin(); checkNagi();
-[IMG.dash, IMG.dash2, IMG.warashi, IMG.warashi2, IMG.headless, IMG.ball].forEach(function(u){ var i = new Image(); i.src = u; });
+[IMG.dash, IMG.dash2, IMG.warashi, IMG.warashi2, IMG.headless, IMG.ball, IMG.ballNavy].forEach(function(u){ var i = new Image(); i.src = u; });
 if (Math.random() < 0.06) setTimeout(dashEvent, 1500);
 else if (Math.random() < 0.05) setTimeout(warashiEvent, 1800);
 else if (Math.random() < 0.05) setTimeout(headRollEvent, 2000);
