@@ -125,7 +125,7 @@
 <div id="toast"></div>
 <script>
 "use strict";
-var APP_VERSION = "20261212-4";
+var APP_VERSION = "20261212-5";
 var SAVE_KEY = "temaritchi_v1";
 var SET_KEY = "temaritchi_settings";
 
@@ -940,7 +940,7 @@ function warashiEvent(){
 }
 var headRolling = false;
 function headRollEvent(){
-  if (dashing || crossing || headRolling || S.sleeping || S.blue) return;
+  if (dashing || crossing || headRolling || S.sleeping) return;
   headRolling = true;
   var pet = $("pet"), ball = $("headBall");
   ball.src = IMG.ball;
