@@ -178,7 +178,7 @@
 "use strict";
 var KEY = "osewatchi_v1";
 var PHOTO_KEY = "osewatchi_photo_v1";
-var APP_VERSION = "20251213-4";
+var APP_VERSION = "20251213-5";
 var IMG = {
   egg: "ose-egg.webp",
   baby: { normal:"ose-baby.webp", play:"ose-baby-play.webp", calm:"ose-baby-calm.webp" },
@@ -1493,10 +1493,10 @@ $("btnStatus").addEventListener("click", function(){
       ? "<p style='text-align:center;font-weight:700;'>今日のモグラたたき分は受け取り済みやで</p>"
       : "<div class='hRow'><a class='miniBtn' href='mogura.html?from=osewatchi' style='text-decoration:none;display:inline-block;'>🔨 モグラたたきへ行く</a></div><p style='font-size:11px;text-align:center;color:#a35;margin:2px 0;'>モグラたたきでスコアを出すと、成長ポイントとポイントが入るで</p>")
     + "</div>";
-  html += "<div class='healthBox'><h3>🍮 おやつ集めラン連動</h3>"
+  html += "<div class='healthBox'><h3>🍮 JJのオヤツ集め連動</h3>"
     + (S.oyatsuDay === dayKey()
-      ? "<p style='text-align:center;font-weight:700;'>今日のおやつ集めラン分は受け取り済みやで</p>"
-      : "<div class='hRow'><a class='miniBtn' href='oyatsu.html?from=osewatchi' style='text-decoration:none;display:inline-block;'>🍮 おやつ集めランへ行く</a></div><p style='font-size:11px;text-align:center;color:#a35;margin:2px 0;'>おやつを集めると、成長ポイントとポイントが入るで</p>")
+      ? "<p style='text-align:center;font-weight:700;'>今日のJJのオヤツ集め分は受け取り済みやで</p>"
+      : "<div class='hRow'><a class='miniBtn' href='oyatsu.html?from=osewatchi' style='text-decoration:none;display:inline-block;'>🍮 JJのオヤツ集めへ行く</a></div><p style='font-size:11px;text-align:center;color:#a35;margin:2px 0;'>おやつを集めると、成長ポイントとポイントが入るで</p>")
     + "</div>";
   html += "<div class='healthBox'><h3>🖼 部屋の写真</h3>"
     + "<div class='hRow'><button class='miniBtn' id='btnPhoto'>📷 写真を選ぶ</button> <button class='miniBtn' id='btnPhotoDel'>外す</button></div>"
