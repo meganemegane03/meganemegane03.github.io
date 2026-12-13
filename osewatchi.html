@@ -178,7 +178,7 @@
 "use strict";
 var KEY = "osewatchi_v1";
 var PHOTO_KEY = "osewatchi_photo_v1";
-var APP_VERSION = "20251213-3";
+var APP_VERSION = "20251213-4";
 var IMG = {
   egg: "ose-egg.webp",
   baby: { normal:"ose-baby.webp", play:"ose-baby-play.webp", calm:"ose-baby-calm.webp" },
@@ -533,6 +533,7 @@ if (S.trainDaysLife===undefined) S.trainDaysLife=0;
 if (S.trainRepsLife===undefined) S.trainRepsLife=0;
 if (S.fortuneDay===undefined) S.fortuneDay="";
 if (S.moguraDay===undefined) S.moguraDay="";
+if (S.oyatsuDay===undefined) S.oyatsuDay="";
 if (S.tendFood===undefined) S.tendFood=0;
 if (S.fridgeAt===undefined) S.fridgeAt=0;
 if (S.zukan){
@@ -614,6 +615,24 @@ function checkMoguraLink(){
   if (S.stage >= 1 && S.stage < 4 && !S.pendingEvo) S.growth += pts * 2;
   pushDiary("モグラたたきで " + (r.score||0) + " 点！ 成長+" + (pts*2) + "・+" + pts + "pt");
   toast("🔨 モグラたたき " + (r.score||0) + "点！ 成長+" + (pts*2) + "・+" + pts + "pt入ったで");
+  save(); render();
+}
+function checkOyatsuLink(){
+  var t = dayKey();
+  if (S.oyatsuDay === t) return;
+  var raw = null;
+  try { raw = localStorage.getItem("megane_oyatsu_link"); } catch(e) {}
+  if (!raw) return;
+  var r = null;
+  try { r = JSON.parse(raw); } catch(e) {}
+  if (!r || r.date !== t) return;
+  var pts = Math.max(0, Math.min(5, Math.floor(Number(r.points) || 0)));
+  if (pts <= 0) return;
+  S.oyatsuDay = t;
+  S.points += pts;
+  if (S.stage >= 1 && S.stage < 4 && !S.pendingEvo) S.growth += pts * 2;
+  pushDiary("おやつ集めランで " + (r.score||0) + " 個！ 成長+" + (pts*2) + "・+" + pts + "pt");
+  toast("🍮 おやつ集めラン " + (r.score||0) + "個！ 成長+" + (pts*2) + "・+" + pts + "pt入ったで");
   save(); render();
 }
 function applySteps(n){
@@ -894,7 +913,7 @@ function currentLine(){
 /* ----------時間経過---------- */
 function tick(){
   ensureHealthDay();
-  checkFortuneLink(); checkMoguraLink();
+  checkFortuneLink(); checkMoguraLink(); checkOyatsuLink();
   var now = Date.now();
   var hours = (now - S.lastTick) / 3600000;
   if (hours <= 0) { S.lastTick = now; return; }
@@ -1474,6 +1493,11 @@ $("btnStatus").addEventListener("click", function(){
       ? "<p style='text-align:center;font-weight:700;'>今日のモグラたたき分は受け取り済みやで</p>"
       : "<div class='hRow'><a class='miniBtn' href='mogura.html?from=osewatchi' style='text-decoration:none;display:inline-block;'>🔨 モグラたたきへ行く</a></div><p style='font-size:11px;text-align:center;color:#a35;margin:2px 0;'>モグラたたきでスコアを出すと、成長ポイントとポイントが入るで</p>")
     + "</div>";
+  html += "<div class='healthBox'><h3>🍮 おやつ集めラン連動</h3>"
+    + (S.oyatsuDay === dayKey()
+      ? "<p style='text-align:center;font-weight:700;'>今日のおやつ集めラン分は受け取り済みやで</p>"
+      : "<div class='hRow'><a class='miniBtn' href='oyatsu.html?from=osewatchi' style='text-decoration:none;display:inline-block;'>🍮 おやつ集めランへ行く</a></div><p style='font-size:11px;text-align:center;color:#a35;margin:2px 0;'>おやつを集めると、成長ポイントとポイントが入るで</p>")
+    + "</div>";
   html += "<div class='healthBox'><h3>🖼 部屋の写真</h3>"
     + "<div class='hRow'><button class='miniBtn' id='btnPhoto'>📷 写真を選ぶ</button> <button class='miniBtn' id='btnPhotoDel'>外す</button></div>"
     + "<p style='font-size:11px;text-align:center;color:#a35;margin:2px 0;'>選んだ写真が部屋の壁に飾られるで（この端末の中だけに保存）</p></div>";
@@ -1713,7 +1737,7 @@ $("btnShop").addEventListener("click", function(){
 
 /* ----------メインループ---------- */
 renderPhoto();
-checkFortuneLink(); checkMoguraLink();
+checkFortuneLink(); checkMoguraLink(); checkOyatsuLink();
 $("photoFile").addEventListener("change", function(){ if (this.files && this.files[0]) setPhotoFromFile(this.files[0]); this.value = ""; closeSheet(); });
 applyWeather(); checkDateEvents(); fetchWeather();
 tick(); maybeSpawnVisitor(); render(); say((S.fridge && S.stage>0) ? "あれ…冷蔵庫に空のプリンカップが落ちてる。まさか夜中に…？" : currentLine()); save();
