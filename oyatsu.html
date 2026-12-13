@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>おやつ集めラン</title>
+<title>JJのオヤツ集め</title>
 <link rel="apple-touch-icon" href="ose-icon-512.png">
 <link rel="icon" href="ose-icon-192.png">
 <style>
@@ -21,20 +21,20 @@ a.back{display:inline-block;margin-top:6px;font-size:16px;font-weight:bold;color
 </style>
 </head>
 <body>
-<h1>🍮 おやつ集めラン</h1>
-<div class="sub">ボタンか画面タップでジャンプ！ おやつを集めて、💩と🥦は避けてな</div>
+<h1>🍮 JJのオヤツ集め</h1>
+<div class="sub">ボタンか画面タップでジャンプ（2段ジャンプOK）！ おやつを集めて、💩と🥦は避けてな</div>
 <div id="hud"><span>🍮 <span id="score">0</span></span><span>❤️ <span id="hp">3</span></span><span>🏃 <span id="dist">0</span>m</span><span>🏆 <span id="best">0</span></span></div>
 <canvas id="cv" width="440" height="320"></canvas>
 <div id="msg">スタートを押してな</div>
 <button id="jumpBtn">⬆ ジャンプ</button>
 <div id="backWrap"></div>
-<div class="small">おせわっち連動：1日1回、おやつの数で成長ポイントとポイントが入るで<br>MEGANE NO OSSAN PRODUCE / ver 20261213-1</div>
+<div class="small">おせわっち連動：1日1回、おやつの数で成長ポイントとポイントが入るで<br>MEGANE NO OSSAN PRODUCE / ver 20261213-2</div>
 <script>
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
-var jj=new Image();jj.src='ose-adult.webp';
+var run1=new Image();run1.src='oya-run1.webp';var run2=new Image();run2.src='oya-run2.webp';var catImg=new Image();catImg.src='ose-cat.webp';
 var SNACKS=['🍮','🍩','🍰','🍪','🍫','🧁'];
 var playing=false,score=0,hp=3,dist=0,speed=3.2,frame=0;
-var py=0,vy=0,ground=248,items=[],spawnAt=0,inv=0;
+var py=0,vy=0,ground=248,items=[],spawnAt=0,inv=0,jumps=0,cat=null,catAt=900;
 var best=0;try{best=+localStorage.getItem('megane_oyatsu_best')||0;}catch(e){}
 document.getElementById('best').textContent=best;
 var fromOse=/[?&]from=osewatchi/.test(location.search);
@@ -42,10 +42,11 @@ if(fromOse)document.getElementById('backWrap').innerHTML='<a class="back" href="
 function dayKey(){var d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();}
 function jump(){
   if(!playing){start();return;}
-  if(py>=ground-1)vy=-11.5;
+  if(py>=ground-1){vy=-11.5;jumps=1;}
+  else if(jumps===1){vy=-10;jumps=2;}
 }
 function start(){
-  playing=true;score=0;hp=3;dist=0;speed=3.2;frame=0;py=ground;vy=0;items=[];spawnAt=30;inv=0;
+  playing=true;score=0;hp=3;dist=0;speed=3.2;frame=0;py=ground;vy=0;items=[];spawnAt=30;inv=0;jumps=0;cat=null;catAt=700+Math.random()*500;
   document.getElementById('msg').textContent='おやつ集めろ〜！';
   upd();loop();
 }
@@ -66,6 +67,12 @@ function loop(){
   frame++;dist+=speed/18;speed=Math.min(7,3.2+dist/220);
   vy+=0.62;py+=vy;if(py>ground){py=ground;vy=0;}
   if(frame>=spawnAt){spawn();spawnAt=frame+Math.max(34,72-dist/14)+Math.random()*26;}
+  if(!cat&&frame>=catAt){cat={x:470,until:frame+520,drop:frame+40};document.getElementById('msg').textContent='🐱 お助け猫が来た！';}
+  if(cat){
+    cat.x+=(150-cat.x)*0.02;
+    if(frame>=cat.drop){items.push({x:cat.x+30,y:ground-52,emoji:SNACKS[Math.floor(Math.random()*SNACKS.length)],bad:false});cat.drop=frame+55;}
+    if(frame>=cat.until){cat=null;catAt=frame+1100+Math.random()*700;}
+  }
   items.forEach(function(it){it.x-=speed;});
   items=items.filter(function(it){return it.x>-40;});
   var px=64;
@@ -95,10 +102,12 @@ function draw(px){
   ctx.fillStyle='#8fbf6f';ctx.fillRect(0,286,440,34);
   ctx.fillStyle='#7aa95c';
   for(var x=-((frame*speed)%44);x<440;x+=44)ctx.fillRect(x,286,22,6);
+  if(cat&&catImg.complete&&catImg.naturalWidth)ctx.drawImage(catImg,cat.x-26,ground+2,52,52);
   ctx.font='34px serif';ctx.textAlign='center';
   items.forEach(function(it){ctx.fillText(it.emoji,it.x,it.y);});
   if(!(inv>0&&frame%8<4)){
-    if(jj.complete&&jj.naturalWidth)ctx.drawImage(jj,px-30,py-38,60,86);
+    var spr=(py<ground-2)?run1:(Math.floor(frame/7)%2?run1:run2);
+    if(spr.complete&&spr.naturalWidth)ctx.drawImage(spr,px-36,py-30,72,72);
     else{ctx.font='44px serif';ctx.fillText('🏃',px,py+30);}
   }
 }
