@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>JJのモグラたたき</title>
+<link rel="apple-touch-icon" href="ose-icon-512.png">
+<link rel="icon" href="ose-icon-192.png">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,"Hiragino Maru Gothic ProN",sans-serif;background:linear-gradient(#ffe9f3,#fff7e6);color:#5a3a2a;text-align:center;padding:14px}
+h1{font-size:24px;margin:6px 0 2px}
+.sub{font-size:13px;color:#a35;margin-bottom:10px}
+#hud{display:flex;justify-content:center;gap:18px;font-size:18px;font-weight:bold;margin:8px 0}
+#grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:420px;margin:0 auto}
+.hole{position:relative;aspect-ratio:1;background:radial-gradient(ellipse at 50% 78%,#8a5a33 0 34%,#c98d54 36% 52%,#a8d08d 54%);border-radius:16px;overflow:hidden;cursor:pointer}
+.hole img{position:absolute;left:50%;bottom:8%;width:74%;transform:translate(-50%,115%);transition:transform .16s ease-out;pointer-events:none}
+.hole.up img{transform:translate(-50%,0)}
+.hole .hit{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:bold;opacity:0;pointer-events:none}
+.hole .hit.show{opacity:1}
+button{font-size:20px;font-weight:bold;padding:14px 36px;border:none;border-radius:999px;background:#e75480;color:#fff;box-shadow:0 4px 0 #b83a63;cursor:pointer;margin:14px 4px}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #b83a63}
+#msg{font-size:16px;font-weight:bold;min-height:24px;margin-top:8px}
+.small{font-size:12px;color:#a35;margin-top:10px;line-height:1.7}
+a.back{display:inline-block;margin-top:8px;font-size:16px;font-weight:bold;color:#e75480}
+</style>
+</head>
+<body>
+<h1>🔨 JJのモグラたたき</h1>
+<div class="sub">JJをタップで+1点！ 猫・小鳥・パンダは+3点、おっさんは−2点やで</div>
+<div id="hud"><span>⏱ <span id="time">30</span></span><span>⭐ <span id="score">0</span></span><span>🏆 <span id="best">0</span></span></div>
+<div id="grid"></div>
+<div id="msg">スタートを押してな</div>
+<button id="startBtn">スタート！</button>
+<div id="backWrap"></div>
+<div class="small">おせわっち連動：1日1回、スコアに応じて成長ポイントとポイントが入るで<br>MEGANE NO OSSAN PRODUCE / ver 20261213-1</div>
+<script>
+var CHARS=[
+ {img:'ose-adult.webp',pt:1,w:62,label:'+1'},
+ {img:'ose-cat.webp',pt:3,w:10,label:'+3 🐱'},
+ {img:'ose-bird.webp',pt:3,w:10,label:'+3 🐦'},
+ {img:'ose-panda.webp',pt:3,w:8,label:'+3 🐼'},
+ {img:'meg-adult-normal.webp',pt:-2,w:10,label:'−2 😱'}
+];
+var grid=document.getElementById('grid'),holes=[];
+for(var i=0;i<9;i++){
+  var d=document.createElement('div');d.className='hole';
+  d.innerHTML='<img alt=""><div class="hit"></div>';
+  (function(idx){d.addEventListener('pointerdown',function(){tap(idx);});})(i);
+  grid.appendChild(d);holes.push({el:d,img:d.querySelector('img'),hit:d.querySelector('.hit'),char:null,timer:null});
+}
+var playing=false,score=0,timeLeft=30,spawnTimer=null,clockTimer=null;
+var best=0;try{best=+localStorage.getItem('megane_mogura_best')||0;}catch(e){}
+document.getElementById('best').textContent=best;
+var fromOse=/[?&]from=osewatchi/.test(location.search);
+if(fromOse)document.getElementById('backWrap').innerHTML='<a class="back" href="osewatchi.html">🐣 おせわっちに戻る</a>';
+function pick(){
+  var total=0;CHARS.forEach(function(c){total+=c.w;});
+  var r=Math.random()*total;
+  for(var i=0;i<CHARS.length;i++){r-=CHARS[i].w;if(r<=0)return CHARS[i];}
+  return CHARS[0];
+}
+function spawn(){
+  if(!playing)return;
+  var free=holes.filter(function(h){return !h.char;});
+  if(free.length){
+    var h=free[Math.floor(Math.random()*free.length)];
+    h.char=pick();h.img.src=h.char.img;h.el.classList.add('up');
+    var stay=Math.max(520,950-(30-timeLeft)*14);
+    h.timer=setTimeout(function(){hide(h);},stay);
+  }
+  var gap=Math.max(380,750-(30-timeLeft)*12);
+  spawnTimer=setTimeout(spawn,gap);
+}
+function hide(h){h.char=null;h.el.classList.remove('up');clearTimeout(h.timer);}
+function tap(idx){
+  if(!playing)return;
+  var h=holes[idx];if(!h.char)return;
+  score+=h.char.pt;
+  document.getElementById('score').textContent=score;
+  h.hit.textContent=h.char.label;
+  h.hit.style.color=h.char.pt<0?'#d33':'#e75480';
+  h.hit.classList.add('show');
+  setTimeout(function(){h.hit.classList.remove('show');},450);
+  hide(h);
+}
+function dayKey(){var d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();}
+function finish(){
+  playing=false;clearTimeout(spawnTimer);clearInterval(clockTimer);
+  holes.forEach(hide);
+  if(score>best){best=score;try{localStorage.setItem('megane_mogura_best',best);}catch(e){}document.getElementById('best').textContent=best;}
+  var msg='おわり！ スコア '+score+' 点やで🎉';
+  if(fromOse&&score>=5){
+    var pts=score>=25?5:score>=18?4:score>=12?3:2;
+    try{
+      var prev=JSON.parse(localStorage.getItem('megane_mogura_link')||'null');
+      if(!prev||prev.date!==dayKey()){
+        localStorage.setItem('megane_mogura_link',JSON.stringify({date:dayKey(),score:score,points:pts}));
+        msg+=' おせわっちに成長+'+(pts*2)+'・+'+pts+'pt入るで！';
+      }
+    }catch(e){}
+  }
+  document.getElementById('msg').textContent=msg;
+  document.getElementById('startBtn').textContent='もう一回！';
+}
+document.getElementById('startBtn').onclick=function(){
+  if(playing)return;
+  playing=true;score=0;timeLeft=30;
+  document.getElementById('score').textContent=0;
+  document.getElementById('time').textContent=30;
+  document.getElementById('msg').textContent='JJをたたけ〜！';
+  spawn();
+  clockTimer=setInterval(function(){
+    timeLeft--;document.getElementById('time').textContent=timeLeft;
+    if(timeLeft<=0)finish();
+  },1000);
+};
+</script>
+</body>
+</html>
