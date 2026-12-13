@@ -28,13 +28,13 @@ a.back{display:inline-block;margin-top:6px;font-size:16px;font-weight:bold;color
 <div id="msg">スタートを押してな</div>
 <button id="jumpBtn">⬆ ジャンプ</button>
 <div id="cardWrap"></div><div id="backWrap"></div>
-<div class="small">おせわっち連動：1日1回、おやつの数で成長ポイントとポイントが入るで<br>MEGANE NO OSSAN PRODUCE / ver 20261213-3</div>
+<div class="small">おせわっち連動：1日1回、おやつの数で成長ポイントとポイントが入るで<br>MEGANE NO OSSAN PRODUCE / ver 20261213-4</div>
 <script>
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var run1=new Image();run1.src='oya-run1.webp';var run2=new Image();run2.src='oya-run2.webp';var catImg=new Image();catImg.src='ose-cat.webp';var ossanImg=new Image();ossanImg.src='mog-ossan.webp';var bossImg=new Image();bossImg.src='ose-boss.webp';
 var SNACKS=['🍮','🍩','🍰','🍪','🍫','🧁'];
 var playing=false,score=0,hp=3,dist=0,speed=3.2,frame=0;
-var py=0,vy=0,ground=248,items=[],spawnAt=0,inv=0,jumps=0,cat=null,catAt=900,goldUntil=0,boss=null,bossAt=1500,season=0;
+var py=0,vy=0,ground=248,items=[],spawnAt=0,inv=0,jumps=0,cat=null,catAt=900,goldUntil=0,boss=null,bossAt=1500,season=0,plats=[],platAt=240;
 var best=0;try{best=+localStorage.getItem('megane_oyatsu_best')||0;}catch(e){}
 document.getElementById('best').textContent=best;
 var fromOse=/[?&]from=osewatchi/.test(location.search);
@@ -42,11 +42,11 @@ if(fromOse)document.getElementById('backWrap').innerHTML='<a class="back" href="
 function dayKey(){var d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();}
 function jump(){
   if(!playing){start();return;}
-  if(py>=ground-1){vy=-11.5;jumps=1;}
+  if(py>=ground-1||jumps===0&&vy===0){vy=-11.5;jumps=1;}
   else if(jumps===1){vy=-10;jumps=2;}
 }
 function start(){
-  playing=true;score=0;hp=3;dist=0;speed=3.2;frame=0;py=ground;vy=0;items=[];spawnAt=30;inv=0;jumps=0;cat=null;catAt=700+Math.random()*500;goldUntil=0;boss=null;bossAt=1400+Math.random()*600;season=0;document.getElementById("cardWrap").innerHTML="";
+  playing=true;score=0;hp=3;dist=0;speed=3.2;frame=0;py=ground;vy=0;items=[];spawnAt=30;inv=0;jumps=0;cat=null;catAt=700+Math.random()*500;goldUntil=0;boss=null;bossAt=1400+Math.random()*600;season=0;plats=[];platAt=240;document.getElementById("cardWrap").innerHTML="";
   document.getElementById('msg').textContent='おやつ集めろ〜！';
   upd();loop();
 }
@@ -67,7 +67,14 @@ function spawn(){
 function loop(){
   if(!playing)return;
   frame++;dist+=speed/18;speed=Math.min(7,3.2+dist/220);
-  vy+=0.62;py+=vy;if(py>ground){py=ground;vy=0;}
+  vy+=0.62;var prevY=py;py+=vy;
+  if(frame>=platAt){var pw=110+Math.random()*70;plats.push({x:460,w:pw,y:ground-86});platAt=frame+260+Math.random()*220;
+    for(var si=0;si<3;si++)items.push({x:490+si*36,y:ground-112,emoji:SNACKS[Math.floor(Math.random()*SNACKS.length)],bad:false});}
+  plats.forEach(function(p){p.x-=speed*(boss?1.45:1);});
+  plats=plats.filter(function(p){return p.x+p.w>-20;});
+  var landed=false;
+  if(vy>=0){plats.forEach(function(p){if(112>p.x-6&&112<p.x+p.w+6&&prevY<=p.y+2&&py>=p.y){py=p.y;vy=0;jumps=0;landed=true;}});}
+  if(py>ground){py=ground;vy=0;jumps=0;}
   if(frame>=spawnAt){spawn();spawnAt=frame+Math.max(34,72-dist/14)+Math.random()*26;}
   if(!cat&&frame>=catAt){cat={x:470,until:frame+520,drop:frame+40};document.getElementById('msg').textContent='🐱 お助け猫が来た！';}
   if(cat){
@@ -80,7 +87,7 @@ function loop(){
   var curSpeed=speed*(boss?1.45:1);
   items.forEach(function(it){it.x-=curSpeed;});
   items=items.filter(function(it){return it.x>-40;});
-  var px=64;
+  var px=112;
   items.forEach(function(it){
     if(it.hit)return;
     if(Math.abs(it.x-px)<34&&Math.abs(it.y-(py+26))<52){
@@ -119,6 +126,7 @@ function draw(px){
   ctx.fillStyle='rgba(0,0,0,0.12)';ctx.fillRect(0,286,440,34);
   ctx.fillStyle='#7aa95c';
   for(var x=-((frame*speed)%44);x<440;x+=44)ctx.fillRect(x,286,22,6);
+  plats.forEach(function(p){ctx.fillStyle='#b08968';ctx.beginPath();ctx.roundRect(p.x,p.y,p.w,14,7);ctx.fill();ctx.fillStyle='#8a6a4a';ctx.fillRect(p.x+6,p.y+10,p.w-12,4);});
   if(cat&&catImg.complete&&catImg.naturalWidth)ctx.drawImage(catImg,cat.x-26,ground+2,52,52);
   ctx.font='34px serif';ctx.textAlign='center';
   items.forEach(function(it){
@@ -126,7 +134,7 @@ function draw(px){
     else if(it.gold){ctx.save();ctx.shadowColor='#ffd700';ctx.shadowBlur=18;ctx.font='40px serif';ctx.fillText('🍮',it.x,it.y);ctx.restore();ctx.font='34px serif';}
     else ctx.fillText(it.emoji,it.x,it.y);
   });
-  if(boss&&bossImg.complete&&bossImg.naturalWidth)ctx.drawImage(bossImg,-6,ground-52,64,96);
+  if(boss&&bossImg.complete&&bossImg.naturalWidth)ctx.drawImage(bossImg,-14,ground-44,56,84);
   if(frame<goldUntil){ctx.save();ctx.strokeStyle='#ffd700';ctx.lineWidth=4;ctx.beginPath();ctx.arc(px,py+6,44,0,7);ctx.stroke();ctx.restore();}
   if(!(inv>0&&frame%8<4)){
     var spr=(py<ground-2)?run1:(Math.floor(frame/7)%2?run1:run2);
@@ -170,7 +178,7 @@ function makeCard(){
 }
 document.getElementById('jumpBtn').addEventListener('pointerdown',function(e){e.preventDefault();jump();});
 cv.addEventListener('pointerdown',function(e){e.preventDefault();jump();});
-py=ground;draw(64);
+py=ground;draw(112);
 </script>
 </body>
 </html>
