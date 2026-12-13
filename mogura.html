@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>JJのモグラたたき</title>
+<title>おせわっちモグラたたき</title>
 <link rel="apple-touch-icon" href="ose-icon-512.png">
 <link rel="icon" href="ose-icon-192.png">
 <style>
@@ -27,14 +27,14 @@ a.back{display:inline-block;margin-top:8px;font-size:16px;font-weight:bold;color
 </style>
 </head>
 <body>
-<h1>🔨 JJのモグラたたき</h1>
-<div class="sub">JJをタップで+1点！ 猫・小鳥・パンダは+3点、おっさんは−2点やで</div>
+<h1>🔨 おせわっちモグラたたき</h1>
+<div class="sub">紫髪の子をタップで+1点！ 猫・小鳥・パンダは+3点、おっさんは−2点やで</div>
 <div id="hud"><span>⏱ <span id="time">30</span></span><span>⭐ <span id="score">0</span></span><span>🏆 <span id="best">0</span></span></div>
 <div id="grid"></div>
 <div id="msg">スタートを押してな</div>
 <button id="startBtn">スタート！</button>
 <div id="backWrap"></div>
-<div class="small">おせわっち連動：1日1回、スコアに応じて成長ポイントとポイントが入るで<br>MEGANE NO OSSAN PRODUCE / ver 20261213-4</div>
+<div class="small">おせわっち連動：1日1回、スコアに応じて成長ポイントとポイントが入るで<br>MEGANE NO OSSAN PRODUCE / ver 20261213-5</div>
 <script>
 var CHARS=[
  {img:'ose-adult.webp',pt:1,w:62,label:'+1'},
@@ -109,7 +109,7 @@ document.getElementById('startBtn').onclick=function(){
   playing=true;score=0;timeLeft=30;
   document.getElementById('score').textContent=0;
   document.getElementById('time').textContent=30;
-  document.getElementById('msg').textContent='JJをたたけ〜！';
+  document.getElementById('msg').textContent='ぴょこぴょこ出てくるで〜！';
   spawn();
   clockTimer=setInterval(function(){
     timeLeft--;document.getElementById('time').textContent=timeLeft;
