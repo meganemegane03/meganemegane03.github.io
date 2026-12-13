@@ -26,9 +26,9 @@ a.back{display:inline-block;margin-top:6px;font-size:16px;font-weight:bold;color
 <div id="hud"><span>🍮 <span id="score">0</span></span><span>❤️ <span id="hp">3</span></span><span>🏃 <span id="dist">0</span>m</span><span>🏆 <span id="best">0</span></span></div>
 <canvas id="cv" width="440" height="320"></canvas>
 <div id="msg">スタートを押してな</div>
-<button id="jumpBtn">⬆ ジャンプ</button>
+<button id="jumpBtn">⬆ ジャンプ</button><button id="sndBtn" style="font-size:16px;padding:12px 20px">🔊 音ON</button>
 <div id="cardWrap"></div><div id="backWrap"></div>
-<div class="small">おせわっち連動：1日1回、おやつの数で成長ポイントとポイントが入るで<br>MEGANE NO OSSAN PRODUCE / ver 20261213-4</div>
+<div class="small">おせわっち連動：1日1回、おやつの数で成長ポイントとポイントが入るで<br>MEGANE NO OSSAN PRODUCE / ver 20261214-1</div>
 <script>
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var run1=new Image();run1.src='oya-run1.webp';var run2=new Image();run2.src='oya-run2.webp';var catImg=new Image();catImg.src='ose-cat.webp';var ossanImg=new Image();ossanImg.src='mog-ossan.webp';var bossImg=new Image();bossImg.src='ose-boss.webp';
@@ -39,13 +39,44 @@ var best=0;try{best=+localStorage.getItem('megane_oyatsu_best')||0;}catch(e){}
 document.getElementById('best').textContent=best;
 var fromOse=/[?&]from=osewatchi/.test(location.search);
 if(fromOse)document.getElementById('backWrap').innerHTML='<a class="back" href="osewatchi.html">🐣 おせわっちに戻る</a>';
+
+var AC=null,sndOn=true,bgmTimer=null,bgmStep=0;
+function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC;}
+function tone(f,dur,type,vol,when,slide){
+  if(!sndOn)return;var c=ac();if(!c)return;
+  var o=c.createOscillator(),g=c.createGain(),t=c.currentTime+(when||0);
+  o.type=type||'sine';o.frequency.setValueAtTime(f,t);
+  if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+dur);
+  g.gain.setValueAtTime(vol||0.12,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+  o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+dur+0.02);
+}
+function sfx(name){
+  if(!sndOn)return;
+  if(name==='jump')tone(500,0.16,'sine',0.08,0,900);
+  else if(name==='jump2')tone(700,0.16,'sine',0.08,0,1200);
+  else if(name==='get'){tone(1047,0.1,'sine',0.1);tone(1568,0.14,'sine',0.1,0.06);}
+  else if(name==='hit')tone(220,0.25,'square',0.09,0,70);
+  else if(name==='gold'){[784,988,1175,1568].forEach(function(f,i){tone(f,0.22,'triangle',0.13,i*0.08);});}
+  else if(name==='cat'){tone(880,0.14,'sine',0.1,0,1175);tone(1175,0.18,'sine',0.1,0.12,880);}
+  else if(name==='over'){[392,330,262,196].forEach(function(f,i){tone(f,0.35,'triangle',0.12,i*0.18);});}
+}
+var BGM_NOTES=[659,784,880,784,659,587,659,784,880,988,880,784,659,587,523,587];
+function bgmTick(){
+  if(!sndOn||!playing)return;
+  var f=BGM_NOTES[bgmStep%BGM_NOTES.length];
+  tone(f,0.3,'triangle',0.05);
+  if(bgmStep%4===0)tone(f/2,0.45,'sine',0.045);
+  bgmStep++;
+}
+function bgmStart(){if(bgmTimer)clearInterval(bgmTimer);bgmStep=0;bgmTimer=setInterval(bgmTick,280);}
+function bgmStop(){if(bgmTimer)clearInterval(bgmTimer);bgmTimer=null;}
 function dayKey(){var d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();}
 function jump(){
   if(!playing){start();return;}
-  if(py>=ground-1||jumps===0&&vy===0){vy=-11.5;jumps=1;}
-  else if(jumps===1){vy=-10;jumps=2;}
+  if(py>=ground-1||jumps===0&&vy===0){vy=-11.5;jumps=1;sfx('jump');}
+  else if(jumps===1){vy=-10;jumps=2;sfx('jump2');}
 }
-function start(){
+function start(){ac();bgmStart();
   playing=true;score=0;hp=3;dist=0;speed=3.2;frame=0;py=ground;vy=0;items=[];spawnAt=30;inv=0;jumps=0;cat=null;catAt=700+Math.random()*500;goldUntil=0;boss=null;bossAt=1400+Math.random()*600;season=0;plats=[];platAt=240;document.getElementById("cardWrap").innerHTML="";
   document.getElementById('msg').textContent='おやつ集めろ〜！';
   upd();loop();
@@ -76,7 +107,7 @@ function loop(){
   if(vy>=0){plats.forEach(function(p){if(112>p.x-6&&112<p.x+p.w+6&&prevY<=p.y+2&&py>=p.y){py=p.y;vy=0;jumps=0;landed=true;}});}
   if(py>ground){py=ground;vy=0;jumps=0;}
   if(frame>=spawnAt){spawn();spawnAt=frame+Math.max(34,72-dist/14)+Math.random()*26;}
-  if(!cat&&frame>=catAt){cat={x:470,until:frame+520,drop:frame+40};document.getElementById('msg').textContent='🐱 お助け猫が来た！';}
+  if(!cat&&frame>=catAt){cat={x:470,until:frame+520,drop:frame+40};document.getElementById('msg').textContent='🐱 お助け猫が来た！';sfx('cat');}
   if(cat){
     cat.x+=(150-cat.x)*0.02;
     if(frame>=cat.drop){items.push({x:cat.x+30,y:ground-52,emoji:SNACKS[Math.floor(Math.random()*SNACKS.length)],bad:false});cat.drop=frame+55;}
@@ -94,11 +125,11 @@ function loop(){
       it.hit=true;
       if(it.gold){
         goldUntil=frame+300;score+=2;
-        document.getElementById('msg').textContent='✨ 金のプリン！ 5秒無敵＋おやつ2倍！';
+        document.getElementById('msg').textContent='✨ 金のプリン！ 5秒無敵＋おやつ2倍！';sfx('gold');
       }else if(it.bad){
-        if(inv<=0&&frame>=goldUntil){hp--;inv=70;document.getElementById('msg').textContent=(it.ossan?'おっさん':it.emoji)+' あいたっ！';}
+        if(inv<=0&&frame>=goldUntil){hp--;inv=70;sfx('hit');document.getElementById('msg').textContent=(it.ossan?'おっさん':it.emoji)+' あいたっ！';}
       }else{
-        score+=(frame<goldUntil?2:1);document.getElementById('msg').textContent=it.emoji+' ゲット！ '+score+'個';
+        score+=(frame<goldUntil?2:1);sfx('get');document.getElementById('msg').textContent=it.emoji+' ゲット！ '+score+'個';
       }
       upd();
     }
@@ -143,7 +174,7 @@ function draw(px){
   }
 }
 function finish(){
-  playing=false;
+  playing=false;bgmStop();sfx('over');
   if(score>best){best=score;try{localStorage.setItem('megane_oyatsu_best',best);}catch(e){}document.getElementById('best').textContent=best;}
   var msg='おわり！ おやつ '+score+'個・'+Math.floor(dist)+'mやったで🍮';
   if(fromOse&&score>=5){
@@ -176,6 +207,7 @@ function makeCard(){
   var url=c.toDataURL('image/png');
   document.getElementById('cardWrap').innerHTML='<a href="'+url+'" download="jj-oyatsu-card.png" style="display:inline-block;margin-top:8px;font-size:16px;font-weight:bold;color:#e75480;">📸 記録カードを保存</a><br><img src="'+url+'" style="width:220px;border-radius:12px;margin-top:8px;">';
 }
+document.getElementById('sndBtn').onclick=function(){sndOn=!sndOn;this.textContent=sndOn?'🔊 音ON':'🔇 音OFF';if(!sndOn)bgmStop();else if(playing)bgmStart();};
 document.getElementById('jumpBtn').addEventListener('pointerdown',function(e){e.preventDefault();jump();});
 cv.addEventListener('pointerdown',function(e){e.preventDefault();jump();});
 py=ground;draw(112);
