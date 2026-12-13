@@ -27,14 +27,14 @@ a.back{display:inline-block;margin-top:6px;font-size:16px;font-weight:bold;color
 <canvas id="cv" width="440" height="320"></canvas>
 <div id="msg">スタートを押してな</div>
 <button id="jumpBtn">⬆ ジャンプ</button>
-<div id="backWrap"></div>
-<div class="small">おせわっち連動：1日1回、おやつの数で成長ポイントとポイントが入るで<br>MEGANE NO OSSAN PRODUCE / ver 20261213-2</div>
+<div id="cardWrap"></div><div id="backWrap"></div>
+<div class="small">おせわっち連動：1日1回、おやつの数で成長ポイントとポイントが入るで<br>MEGANE NO OSSAN PRODUCE / ver 20261213-3</div>
 <script>
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
-var run1=new Image();run1.src='oya-run1.webp';var run2=new Image();run2.src='oya-run2.webp';var catImg=new Image();catImg.src='ose-cat.webp';
+var run1=new Image();run1.src='oya-run1.webp';var run2=new Image();run2.src='oya-run2.webp';var catImg=new Image();catImg.src='ose-cat.webp';var ossanImg=new Image();ossanImg.src='mog-ossan.webp';var bossImg=new Image();bossImg.src='ose-boss.webp';
 var SNACKS=['🍮','🍩','🍰','🍪','🍫','🧁'];
 var playing=false,score=0,hp=3,dist=0,speed=3.2,frame=0;
-var py=0,vy=0,ground=248,items=[],spawnAt=0,inv=0,jumps=0,cat=null,catAt=900;
+var py=0,vy=0,ground=248,items=[],spawnAt=0,inv=0,jumps=0,cat=null,catAt=900,goldUntil=0,boss=null,bossAt=1500,season=0;
 var best=0;try{best=+localStorage.getItem('megane_oyatsu_best')||0;}catch(e){}
 document.getElementById('best').textContent=best;
 var fromOse=/[?&]from=osewatchi/.test(location.search);
@@ -46,7 +46,7 @@ function jump(){
   else if(jumps===1){vy=-10;jumps=2;}
 }
 function start(){
-  playing=true;score=0;hp=3;dist=0;speed=3.2;frame=0;py=ground;vy=0;items=[];spawnAt=30;inv=0;jumps=0;cat=null;catAt=700+Math.random()*500;
+  playing=true;score=0;hp=3;dist=0;speed=3.2;frame=0;py=ground;vy=0;items=[];spawnAt=30;inv=0;jumps=0;cat=null;catAt=700+Math.random()*500;goldUntil=0;boss=null;bossAt=1400+Math.random()*600;season=0;document.getElementById("cardWrap").innerHTML="";
   document.getElementById('msg').textContent='おやつ集めろ〜！';
   upd();loop();
 }
@@ -57,6 +57,8 @@ function upd(){
 }
 function spawn(){
   var r=Math.random();
+  if(r<0.045){items.push({x:460,y:ground-52,emoji:'🍮',bad:false,gold:true});return;}
+  if(r<0.11){items.push({x:460,y:ground+30,emoji:'',bad:true,ossan:true});return;}
   var bad=r<0.30;
   var emoji=bad?(Math.random()<0.6?'💩':'🥦'):SNACKS[Math.floor(Math.random()*SNACKS.length)];
   var y=bad?ground+26:(Math.random()<0.5?ground+26:ground-52);
@@ -73,17 +75,23 @@ function loop(){
     if(frame>=cat.drop){items.push({x:cat.x+30,y:ground-52,emoji:SNACKS[Math.floor(Math.random()*SNACKS.length)],bad:false});cat.drop=frame+55;}
     if(frame>=cat.until){cat=null;catAt=frame+1100+Math.random()*700;}
   }
-  items.forEach(function(it){it.x-=speed;});
+  if(!boss&&frame>=bossAt){boss={until:frame+420};document.getElementById('msg').textContent='😈 BOSSが追いかけてきた！ 逃げろ〜！';}
+  if(boss&&frame>=boss.until){boss=null;bossAt=frame+1600+Math.random()*800;}
+  var curSpeed=speed*(boss?1.45:1);
+  items.forEach(function(it){it.x-=curSpeed;});
   items=items.filter(function(it){return it.x>-40;});
   var px=64;
   items.forEach(function(it){
     if(it.hit)return;
     if(Math.abs(it.x-px)<34&&Math.abs(it.y-(py+26))<52){
       it.hit=true;
-      if(it.bad){
-        if(inv<=0){hp--;inv=70;document.getElementById('msg').textContent=it.emoji+' あいたっ！';}
+      if(it.gold){
+        goldUntil=frame+300;score+=2;
+        document.getElementById('msg').textContent='✨ 金のプリン！ 5秒無敵＋おやつ2倍！';
+      }else if(it.bad){
+        if(inv<=0&&frame>=goldUntil){hp--;inv=70;document.getElementById('msg').textContent=(it.ossan?'おっさん':it.emoji)+' あいたっ！';}
       }else{
-        score++;document.getElementById('msg').textContent=it.emoji+' ゲット！ '+score+'個';
+        score+=(frame<goldUntil?2:1);document.getElementById('msg').textContent=it.emoji+' ゲット！ '+score+'個';
       }
       upd();
     }
@@ -94,17 +102,32 @@ function loop(){
   if(hp<=0){finish();return;}
   requestAnimationFrame(loop);
 }
+var SEASONS=[{sky:'#bfe8ff',ground:'#a8d08d',label:'🌸 春'},{sky:'#8fd4ff',ground:'#7ec850',label:'🌻 夏'},{sky:'#ffd9a8',ground:'#d9a05b',label:'🍁 秋'},{sky:'#dfe9f5',ground:'#ffffff',label:'⛄ 冬'}];
 function draw(px){
-  ctx.clearRect(0,0,440,320);
+  var sIdx=Math.floor(dist/400)%4;
+  if(sIdx!==season){season=sIdx;if(playing)document.getElementById('msg').textContent=SEASONS[sIdx].label+'になったで';}
+  var S=SEASONS[sIdx];
+  ctx.fillStyle=S.sky;ctx.fillRect(0,0,440,200);
+  ctx.fillStyle=S.ground;ctx.fillRect(0,200,440,120);
+  ctx.font='22px serif';ctx.textAlign='left';
+  var parts=['🌸','🌻','🍁','❄️'][sIdx];
+  for(var p=0;p<8;p++){var pxp=((p*67-frame*1.2)%480+480)%480-20;var pyp=(p*43+frame*1.6)%300;ctx.fillText(parts,pxp,pyp);}
+  ctx.textAlign='center';
   ctx.fillStyle='#fff';ctx.globalAlpha=.85;
   for(var i=0;i<3;i++){var cx=((i*190-frame*0.7)%560+560)%560-60;ctx.beginPath();ctx.ellipse(cx,42+i*22,34,13,0,0,7);ctx.fill();}
   ctx.globalAlpha=1;
-  ctx.fillStyle='#8fbf6f';ctx.fillRect(0,286,440,34);
+  ctx.fillStyle='rgba(0,0,0,0.12)';ctx.fillRect(0,286,440,34);
   ctx.fillStyle='#7aa95c';
   for(var x=-((frame*speed)%44);x<440;x+=44)ctx.fillRect(x,286,22,6);
   if(cat&&catImg.complete&&catImg.naturalWidth)ctx.drawImage(catImg,cat.x-26,ground+2,52,52);
   ctx.font='34px serif';ctx.textAlign='center';
-  items.forEach(function(it){ctx.fillText(it.emoji,it.x,it.y);});
+  items.forEach(function(it){
+    if(it.ossan){if(ossanImg.complete&&ossanImg.naturalWidth)ctx.drawImage(ossanImg,it.x-22,ground-58,44,96);}
+    else if(it.gold){ctx.save();ctx.shadowColor='#ffd700';ctx.shadowBlur=18;ctx.font='40px serif';ctx.fillText('🍮',it.x,it.y);ctx.restore();ctx.font='34px serif';}
+    else ctx.fillText(it.emoji,it.x,it.y);
+  });
+  if(boss&&bossImg.complete&&bossImg.naturalWidth)ctx.drawImage(bossImg,-6,ground-52,64,96);
+  if(frame<goldUntil){ctx.save();ctx.strokeStyle='#ffd700';ctx.lineWidth=4;ctx.beginPath();ctx.arc(px,py+6,44,0,7);ctx.stroke();ctx.restore();}
   if(!(inv>0&&frame%8<4)){
     var spr=(py<ground-2)?run1:(Math.floor(frame/7)%2?run1:run2);
     if(spr.complete&&spr.naturalWidth)ctx.drawImage(spr,px-36,py-30,72,72);
@@ -127,6 +150,23 @@ function finish(){
   }
   document.getElementById('msg').textContent=msg;
   document.getElementById('jumpBtn').textContent='もう一回！';
+  makeCard();
+}
+function makeCard(){
+  var c=document.createElement('canvas');c.width=1080;c.height=1080;
+  var g=c.getContext('2d');
+  g.fillStyle='#fff0f6';g.fillRect(0,0,1080,1080);
+  g.fillStyle='#e75480';g.font='bold 84px sans-serif';g.textAlign='center';
+  g.fillText('🍮 JJのオヤツ集め',540,180);
+  if(run1.complete&&run1.naturalWidth)g.drawImage(run1,340,240,400,400);
+  g.fillStyle='#5a3a2a';g.font='bold 76px sans-serif';
+  g.fillText('おやつ '+score+'個',540,760);
+  g.font='bold 60px sans-serif';
+  g.fillText(Math.floor(dist)+'m 走ったで！',540,860);
+  g.font='40px sans-serif';g.fillStyle='#a35';
+  g.fillText('MEGANE NO OSSAN PRODUCE',540,990);
+  var url=c.toDataURL('image/png');
+  document.getElementById('cardWrap').innerHTML='<a href="'+url+'" download="jj-oyatsu-card.png" style="display:inline-block;margin-top:8px;font-size:16px;font-weight:bold;color:#e75480;">📸 記録カードを保存</a><br><img src="'+url+'" style="width:220px;border-radius:12px;margin-top:8px;">';
 }
 document.getElementById('jumpBtn').addEventListener('pointerdown',function(e){e.preventDefault();jump();});
 cv.addEventListener('pointerdown',function(e){e.preventDefault();jump();});
