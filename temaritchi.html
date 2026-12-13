@@ -125,7 +125,7 @@
 <div id="toast"></div>
 <script>
 "use strict";
-var APP_VERSION = "20261212-7";
+var APP_VERSION = "20261213-1";
 var SAVE_KEY = "temaritchi_v1";
 var SET_KEY = "temaritchi_settings";
 
@@ -246,8 +246,8 @@ function freshState(){
     mood:70, belly:70, thread:90, bond:0, kimono:"aka",
     kimonoGot:{ aka:true, spring:false, summer:false, autumn:false, winter:false },
     guestsMet:{}, diary:[], days:0, firstDay:todayStr(), lastDay:"", lastTick:Date.now(),
-    sleeping:false, blue:false, napUntil:0, visitor:null, visitorUntil:0, careToday:0, careDay:"", omikujiDay:"", senryuDay:"", kaiDay:"", pomeDay:"", koroDay:"",
-    counts:{ tea:0, snack:0, thread:0, talk:0, wait:0 }, streak:0, omikujiCount:0, senryuCount:0, kaiCount:0, pomeCount:0, koroCount:0, accessories:{}, mankai:false, treasure:false, memorial:false, aiin:false, nagi:false, dashDay:"", warashiDay:"", warashiCount:0, headDay:"", headCount:0,
+    sleeping:false, blue:false, napUntil:0, visitor:null, visitorUntil:0, careToday:0, careDay:"", omikujiDay:"", senryuDay:"", kaiDay:"", pomeDay:"", koroDay:"", haiDay:"",
+    counts:{ tea:0, snack:0, thread:0, talk:0, wait:0 }, streak:0, omikujiCount:0, senryuCount:0, kaiCount:0, pomeCount:0, koroCount:0, haiCount:0, accessories:{}, mankai:false, treasure:false, memorial:false, aiin:false, nagi:false, dashDay:"", warashiDay:"", warashiCount:0, headDay:"", headCount:0,
     pendingSensu:0, eventDay:"", bondDay:"", bondToday:0, catchBest:0, catchDay:""
   };
 }
@@ -746,11 +746,13 @@ $("btnStatus").addEventListener("click", function(){
     "<div class='statRow'><span>🐚 貝合わせ連動</span><b>" + kaiStatus() + "</b></div>" +
     "<div class='statRow'><span>🐾 かくれんぼ連動</span><b>" + pomeStatus() + "</b></div>" +
     "<div class='statRow'><span>🧶 大冒険連動</span><b>" + koroStatus() + "</b></div>" +
+    "<div class='statRow'><span>🚲 配達連動</span><b>" + haiStatus() + "</b></div>" +
     "<button class='linkBtn' onclick='goOmikuji()'>🔮 めがね神社のおみくじを引く</button>" +
     "<button class='linkBtn' onclick='goSenryu()'>🍃 川柳スロットで詠む</button>" +
     "<button class='linkBtn' onclick='goKai()'>🐚 貝合わせで遊ぶ</button>" +
     "<button class='linkBtn' onclick='goPome()'>🐾 黒ポメちゃんのかくれんぼ</button>" +
-    "<button class='linkBtn' onclick='goKoro()'>🧶 てまりの大冒険</button>");
+    "<button class='linkBtn' onclick='goKoro()'>🧶 てまりの大冒険</button>" +
+    "<button class='linkBtn' onclick='goHai()'>🚲 目指せ！配達完了！</button>");
 });
 $("btnManual").addEventListener("click", function(){
   openSheet("<h2>❓ せつめい</h2><div class='manual'>" +
@@ -911,6 +913,26 @@ function claimKoro(){
   toast("🧶 大冒険の報告が届きました（" + L.dist + "m）");
   save();
 }
+function goHai(){ location.href = "https://meganemegane03.github.io/haitatsu.html?from=temaritchi"; }
+function haiLink(){ try { return JSON.parse(localStorage.getItem("megane_haitatsu_link") || "null"); } catch(e){ return null; } }
+function haiStatus(){
+  if (S.haiDay === todayStr()) return "今日は受け取り済みです";
+  var L = haiLink();
+  if (L && L.date === todayStr()) return "配達の報告が届いています";
+  return "まだ配達していません";
+}
+function claimHai(){
+  var L = haiLink(); if (!L) return;
+  if (L.date !== todayStr() || S.haiDay === L.date) return;
+  S.haiDay = L.date;
+  S.haiCount = (S.haiCount || 0) + 1;
+  S.mood = Math.min(100, S.mood + 10);
+  pushDiary("配達員さんが" + L.dist + "m走ったそうです。グラコロのお礼に、絆が深まりました。");
+  addBond(L.points || 1);
+  say("配達、お疲れさまでした。グラコロ、美味しかったですわ♡");
+  toast("🚲 配達の報告が届きました（" + L.dist + "m）");
+  save();
+}
 /* ---------- 必死の疾走＆あいーん ---------- */
 var dashing = false;
 var crossing = false;
@@ -1061,6 +1083,7 @@ claimSenryu();
 claimKaiawase();
 claimPome();
 claimKoro();
+claimHai();
 checkAiin(); checkNagi();
 [IMG.dash, IMG.dash2, IMG.warashi, IMG.warashi2, IMG.headless, IMG.ball, IMG.ballNavy].forEach(function(u){ var i = new Image(); i.src = u; });
 if (Math.random() < 0.06) setTimeout(dashEvent, 1500);
