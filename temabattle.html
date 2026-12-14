@@ -44,8 +44,8 @@ button:disabled{opacity:.4}
  </div>
  <div class="box">
   <div id="status"></div>
-  <div>HP<div class="bar"><i id="hpBar"></i></div></div>
-  <div>MP<div class="bar mp"><i id="mpBar"></i></div></div>
+  <div id="hpTxt"></div><div class="bar"><i id="hpBar"></i></div>
+  <div id="mpTxt"></div><div class="bar mp"><i id="mpBar"></i></div>
   <div id="careInfo" style="font-size:14px"></div>
  </div>
  <div class="grid">
@@ -77,7 +77,7 @@ button:disabled{opacity:.4}
  <div class="cmd" id="sub" style="display:none"></div>
 </div>
 
-<p class="small">お世話ポイントは10分に1回復（最大10）<br>MEGANE NO OSSAN PRODUCE / ver 20261214-2</p>
+<p class="small">お世話ポイントは10分に1回復（最大10）<br>MEGANE NO OSSAN PRODUCE / ver 20261214-3</p>
 
 <script>
 var ENEMIES=[
@@ -107,8 +107,10 @@ function regen(){
 function render(){
  regen();
  document.getElementById('status').innerHTML=
-  '<span>てまりちゃん Lv'+S.lv+'</span><span>HP '+S.hp+'/'+maxHp()+'</span><span>MP '+S.mp+'/'+maxMp()+'</span>'+
+  '<span>てまりちゃん Lv'+S.lv+'</span>'+
   '<span>攻撃 '+atk()+'</span><span>防御 '+def()+'</span><span>経験値 '+S.exp+'/'+need()+'</span>';
+ document.getElementById('hpTxt').textContent='HP '+S.hp+'/'+maxHp();
+ document.getElementById('mpTxt').textContent='MP '+S.mp+'/'+maxMp();
  document.getElementById('hpBar').style.width=(S.hp/maxHp()*100)+'%';
  document.getElementById('mpBar').style.width=(S.mp/maxMp()*100)+'%';
  var next=S.care>=10?'満タン':('あと'+Math.ceil((600000-(Date.now()-S.careAt))/60000)+'分で1回復');
@@ -120,7 +122,7 @@ function render(){
 }
 function gainExp(n){
  S.exp+=n;var up='';
- while(S.exp>=need()){S.exp-=need();S.lv++;S.hp=maxHp();S.mp=maxMp();up+='\nレベルアップ！ Lv'+S.lv+'になった！ HP・攻撃・防御が上がった！'}
+ while(S.exp>=need()){S.exp-=need();S.lv++;S.hp=maxHp();S.mp=maxMp();up+='\nレベルアップ！ Lv'+S.lv+'になった！ HP・攻撃・防御が上がった！'+(S.lv===3?'\nじゅもん「糸巻き」を覚えた！':S.lv===5?'\nじゅもん「桜吹雪」を覚えた！':S.lv===7?'\nじゅもん「満開」を覚えた！':'')}
  return up;
 }
 function care(kind){
@@ -167,7 +169,12 @@ function menu(kind){
  var sub=document.getElementById('sub'),cmds=document.getElementById('cmds');
  var items='';
  if(kind==='atk')items='<button onclick="act(\'atk\')">通常こうげき</button><button onclick="act(\'temari\')">手鞠アタック MP3</button><button onclick="act(\'head\')">頭転がり（ピンチ時）</button>';
- if(kind==='spell')items='<button onclick="act(\'aiin\')">あいーん MP2</button><button onclick="act(\'heal\')">かいふく MP2</button><button onclick="act(\'drain\')">糸巻き MP3（敵MP吸収）</button>';
+ if(kind==='spell'){
+  items='<button onclick="act(\'aiin\')">あいーん MP2</button><button onclick="act(\'heal\')">かいふく MP2</button>';
+  items+=S.lv>=3?'<button onclick="act(\'drain\')">糸巻き MP3（敵MP吸収）</button>':'<button disabled>？？？ Lv3で覚える</button>';
+  items+=S.lv>=5?'<button onclick="act(\'sakura\')">桜吹雪 MP5（大ダメージ）</button>':'<button disabled>？？？ Lv5で覚える</button>';
+  items+=S.lv>=7?'<button onclick="act(\'mankai\')">満開 MP8（HP全回復＋ダメージ）</button>':'<button disabled>？？？ Lv7で覚える</button>';
+ }
  if(kind==='item')items='<button onclick="act(\'itemSweet\')">🍡 お菓子 ×'+S.items.sweet+'（HP回復）</button><button onclick="act(\'itemTea\')">🍵 お茶 ×'+S.items.tea+'（MP回復）</button><button onclick="act(\'itemGracoro\')">🍔 グラコロ ×'+S.items.gracoro+'（敵が休む）</button>';
  sub.innerHTML=items+'<button onclick="closeMenu()">もどる</button>';
  cmds.style.display='none';sub.style.display='grid';
@@ -190,6 +197,8 @@ function act(kind){
  var skip=false;
  if(kind==='aiin'){S.mp-=2;skip=true;msg='あいーん！\n'+E.name+'は笑って動けへん！'}
  if(kind==='drain'){if(S.mp<3){busy=false;setMsg('MPが足りへん！');return}S.mp-=3;var dr=Math.min(E.mp,4);E.mp-=dr;S.mp=Math.min(maxMp(),S.mp+dr);msg='糸巻き！ '+E.name+'のMPを '+dr+' 吸収した！'}
+ if(kind==='sakura'){if(S.mp<5){busy=false;setMsg('MPが足りへん！');return}S.mp-=5;var sd=dmg(atk(),E.def,2.4);E.hp-=sd;msg='桜吹雪！ 花びらが舞って '+E.name+'に '+sd+' のダメージ！'}
+ if(kind==='mankai'){if(S.mp<8){busy=false;setMsg('MPが足りへん！');return}S.mp-=8;S.hp=maxHp();var md=dmg(atk(),E.def,1.5);E.hp-=md;msg='満開！ HP全回復＋'+E.name+'に '+md+' のダメージ！'}
  if(kind==='itemSweet'){if(S.items.sweet<1){busy=false;setMsg('お菓子がない！');return}S.items.sweet--;var ih=Math.round(maxHp()*0.5);S.hp=Math.min(maxHp(),S.hp+ih);msg='お菓子を食べた！ HPが '+ih+' 回復した！'}
  if(kind==='itemTea'){if(S.items.tea<1){busy=false;setMsg('お茶がない！');return}S.items.tea--;S.mp=maxMp();msg='お茶を飲んだ！ MPが全回復した！'}
  if(kind==='itemGracoro'){if(S.items.gracoro<1){busy=false;setMsg('グラコロがない！');return}S.items.gracoro--;skip=true;msg='グラコロをあげた！ '+E.name+'は食べてて動けへん！'}
