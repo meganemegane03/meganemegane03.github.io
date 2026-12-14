@@ -60,7 +60,7 @@
 </div>
 <script>
 "use strict";
-var APP_VERSION = "20261214-1";
+var APP_VERSION = "20261215-1";
 var $ = function(id){ return document.getElementById(id); };
 $("verLabel").textContent = APP_VERSION;
 
@@ -140,26 +140,17 @@ function beep(freq, dur){
     o.start(); o.stop(audioCtx.currentTime + dur);
   } catch(e){}
 }
-var bgmTimer = null, bgmStep = 0;
-var BGM_NOTES = [523.25, 587.33, 659.25, 783.99, 880.0, 783.99, 659.25, 587.33,
-                 523.25, 659.25, 783.99, 1046.5, 880.0, 783.99, 659.25, 587.33];
-function startBgm(){
-  stopBgm();
-  bgmStep = 0;
-  bgmTimer = setInterval(function(){
-    try {
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      var o = audioCtx.createOscillator(), gn = audioCtx.createGain();
-      o.type = "triangle"; o.frequency.value = BGM_NOTES[bgmStep % BGM_NOTES.length];
-      gn.gain.setValueAtTime(0.09, audioCtx.currentTime);
-      gn.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.22);
-      o.connect(gn); gn.connect(audioCtx.destination);
-      o.start(); o.stop(audioCtx.currentTime + 0.24);
-    } catch(e){}
-    bgmStep++;
-  }, 190);
+var bgmAudio = null, bgmMode = "";
+function playBgm(mode){
+  if (bgmMode === mode && bgmAudio && !bgmAudio.paused) return;
+  bgmMode = mode;
+  if (typeof Audio === "undefined") return;
+  if (!bgmAudio) { bgmAudio = new Audio(); bgmAudio.loop = true; bgmAudio.volume = 0.4; }
+  bgmAudio.src = mode === "inv" ? "koro-inv.mp3" : "koro-main.mp3";
+  bgmAudio.play().catch(function(){});
 }
-function stopBgm(){ if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; } }
+function startBgm(){ playBgm("inv"); }
+function stopBgm(){ bgmMode = ""; if (bgmAudio) bgmAudio.pause(); }
 function reset(){
   dist = 0; yarnGot = 0; speed = 5.2; frame = 0;
   headY = GROUND_Y - HEAD_R; vy = 0; jumps = 0; angle = 0;
@@ -258,7 +249,7 @@ function step(){
     platforms[pj].x -= speed;
     if (platforms[pj].x + platforms[pj].w < -20) platforms.splice(pj, 1);
   }
-  if (bgmTimer && frame >= invincibleUntil) stopBgm();
+  if (bgmMode === "inv" && frame >= invincibleUntil) playBgm("main");
   if (!pome && frame >= nextPome) {
     pome = { x: W + 90, until: frame + 520, nextDrop: frame + 60 };
     floatText = { text: "黒ポメちゃんが並走中！", until: frame + 100 };
@@ -575,6 +566,7 @@ function loop(ts){
 function start(){
   reset();
   state = "run";
+  playBgm("main");
   lastTs = 0;
   $("overlay").style.display = "none";
   updateHud();
