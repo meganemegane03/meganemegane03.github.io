@@ -58,6 +58,8 @@ button:disabled{opacity:.4}
   <button onclick="care('talk')">💬 話しかける<br><small>経験値+8・たまに大当たり</small></button>
  </div>
  <button id="battleBtn" onclick="startBattle()">⚔️ たたかう</button>
+ <div class="box"><b>お買い物</b> <span id="coinTxt"></span><div class="grid" id="shop"></div>
+ <div class="small">装備は買うと自動で身につける（攻撃・防御アップ）</div></div>
  <div class="box"><b>次の相手</b><div id="enemyList"></div></div>
 </div>
 
@@ -78,9 +80,10 @@ button:disabled{opacity:.4}
   <button onclick="act('run')">にげる</button>
  </div>
  <div class="cmd" id="sub" style="display:none"></div>
+ <button id="backBtn" style="display:none;width:100%;background:#14532d;font-size:18px" onclick="endBattle()">お世話画面にもどる</button>
 </div>
 
-<p class="small">お世話ポイントは10分に1回復（最大10）<br>MEGANE NO OSSAN PRODUCE / ver 20261214-4</p>
+<p class="small">お世話ポイントは10分に1回復（最大10）<br>MEGANE NO OSSAN PRODUCE / ver 20261214-5</p>
 
 <script>
 var ENEMIES=[
@@ -95,12 +98,12 @@ var ENEMIES=[
 ];
 var S;
 try{S=JSON.parse(localStorage.getItem('temabattle_v1'))}catch(e){}
-if(!S||!S.lv)S={lv:1,exp:0,hp:40,mp:10,stage:0,care:10,careAt:Date.now(),wins:0,items:{sweet:3,tea:3,gracoro:1}};
-if(!S.items)S.items={sweet:3,tea:3,gracoro:1};
+if(!S||!S.lv)S={lv:1,exp:0,hp:40,mp:10,stage:0,care:10,careAt:Date.now(),wins:0,items:{sweet:3,tea:3,gracoro:1},coins:0,equip:[]};
+if(!S.items)S.items={sweet:3,tea:3,gracoro:1};if(S.coins==null)S.coins=0;if(!S.equip)S.equip=[];
 function maxHp(){return 40+(S.lv-1)*8}
 function maxMp(){return 10+(S.lv-1)*2}
-function atk(){return 10+(S.lv-1)*2}
-function def(){return 3+(S.lv-1)}
+function atk(){return 10+(S.lv-1)*2+(S.equip.includes('kanzashi')?3:0)+(S.equip.includes('ougi')?6:0)}
+function def(){return 3+(S.lv-1)+(S.equip.includes('kimono')?3:0)+(S.equip.includes('obi')?5:0)}
 function need(){return 30+(S.lv-1)*20}
 function save(){localStorage.setItem('temabattle_v1',JSON.stringify(S))}
 function regen(){
@@ -121,6 +124,7 @@ function render(){
  document.getElementById('enemyList').innerHTML=ENEMIES.map(function(e,i){
   return '<span class="'+(i<=S.stage?'open':'')+(i===S.stage?' now':'')+'">'+(i<=S.stage?e.name:'？？？')+'</span>';
  }).join('');
+ renderShop();
  save();
 }
 function gainExp(n){
@@ -133,6 +137,31 @@ function say(t){document.getElementById('bubble').textContent=t}
 var LINES=['待つ時間も、修行のうちですわ♡','丸いものは、転がる……それが、性','親分おっさんに、勝ってみせますわ！','お茶が美味しい日は、調子がええですの','黒ポメちゃん、今日も元気ですわね','あいーん、の練習も欠かせませんの','糸の調子は、戦いの調子ですわ'];
 function talk(){say(LINES[Math.floor(Math.random()*LINES.length)])}
 setInterval(function(){if(document.getElementById('careView').style.display!=='none'&&Math.random()<0.6)talk()},20000);
+
+var SHOP=[
+ {id:'sweet',name:'🍡 お菓子',price:20,item:1},
+ {id:'tea',name:'🍵 お茶',price:20,item:1},
+ {id:'gracoro',name:'🍔 グラコロ',price:50,item:1},
+ {id:'kanzashi',name:'🌸 桜のかんざし（攻撃+3）',price:100},
+ {id:'kimono',name:'👘 新しい着物（防御+3）',price:150},
+ {id:'ougi',name:'🪭 金の扇子（攻撃+6）',price:300},
+ {id:'obi',name:'🎀 月の帯留め（防御+5）',price:400}
+];
+function renderShop(){
+ document.getElementById('coinTxt').textContent='所持金 '+S.coins+'円';
+ document.getElementById('shop').innerHTML=SHOP.map(function(s){
+  var owned=!s.item&&S.equip.includes(s.id);
+  return '<button '+(owned?'disabled':'')+' onclick="buy(\''+s.id+'\')">'+s.name+'<br><small>'+(owned?'装備中':s.price+'円')+'</small></button>';
+ }).join('');
+}
+function buy(id){
+ var s=SHOP.find(function(x){return x.id===id});
+ if(S.coins<s.price){say('お金が足りませんわ…戦って稼ぎましょう。');return}
+ S.coins-=s.price;
+ if(s.item){S.items[id]++;say(s.name+'を買いましたわ♡')}
+ else{S.equip.push(id);say(s.name+'を身につけましたわ♡ 強くなりましたの！')}
+ render();
+}
 function care(kind){
  regen();
  if(S.care<1){say('お世話ポイントが足りませんわ。少しお待ちくださいませ。');return}
@@ -232,21 +261,23 @@ function act(kind){
 }
 function win(){
  var exp=E.exp,last=S.stage>=ENEMIES.length-1;
- var up=gainExp(exp);S.wins++;var drop=['sweet','tea','gracoro'][Math.floor(Math.random()*3)];S.items[drop]++;var dropName={sweet:'🍡お菓子',tea:'🍵お茶',gracoro:'🍔グラコロ'}[drop];
+ var up=gainExp(exp);S.wins++;var coin=Math.round(exp/2);S.coins+=coin;var drop=['sweet','tea','gracoro'][Math.floor(Math.random()*3)];S.items[drop]++;var dropName={sweet:'🍡お菓子',tea:'🍵お茶',gracoro:'🍔グラコロ'}[drop];
  if(!last)S.stage++;
  S.hp=Math.min(maxHp(),S.hp+Math.round(maxHp()*0.3));
- setMsg(E.name+'を倒した！\n'+dropName+'を手に入れた！\n経験値+'+exp+up+(last?'\n親分おっさんを倒した！ てまりちゃんの勝ちや🏆':'\n次の相手が現れるようになった！'));
+ setMsg(E.name+'を倒した！\n'+dropName+'と '+coin+'円を手に入れた！\n経験値+'+exp+up+(last?'\n親分おっさんを倒した！ てまりちゃんの勝ちや🏆':'\n次の相手が現れるようになった！'));
  bRender();busy=false;
- setTimeout(function(){endBattle()},2200);
+ showBack();
 }
 function lose(){
  var exp=Math.round(E.exp*0.3);var up=gainExp(exp);
  S.hp=Math.ceil(maxHp()/2);
  setMsg('てまりちゃんは負けてしまった…\nでも経験値+'+exp+up+'\nお世話して強くなって、また挑戦や！');
  bRender();busy=false;
- setTimeout(function(){endBattle()},2400);
+ showBack();
 }
+function showBack(){document.getElementById('cmds').style.display='none';closeMenu();document.getElementById('backBtn').style.display='block'}
 function endBattle(msg){
+ document.getElementById('backBtn').style.display='none';document.getElementById('cmds').style.display='grid';
  E=null;busy=false;
  document.getElementById('battleView').style.display='none';
  document.getElementById('careView').style.display='block';
