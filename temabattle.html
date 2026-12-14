@@ -64,7 +64,7 @@ button:disabled{opacity:.4}
 </div>
 
 <div id="battleView" style="display:none">
- <div class="box" id="enemyWrap"><img id="enemyImg">
+ <div class="box" id="enemyWrap"><img id="enemyImg"><div id="enemyEmoji" style="font-size:130px;line-height:210px;display:none"></div>
   <div id="enemyStat"><div id="eName" style="font-weight:bold"></div>
   <div id="eHpTxt"></div><div class="bar"><i id="eHpBar"></i></div>
   <div id="eMpTxt"></div><div class="bar mp"><i id="eMpBar"></i></div></div>
@@ -83,7 +83,7 @@ button:disabled{opacity:.4}
  <button id="backBtn" style="display:none;width:100%;background:#14532d;font-size:18px" onclick="endBattle()">お世話画面にもどる</button>
 </div>
 
-<p class="small">お世話ポイントは10分に1回復（最大10）<br>MEGANE NO OSSAN PRODUCE / ver 20261214-5</p>
+<p class="small">お世話ポイントは10分に1回復（最大10）<br>MEGANE NO OSSAN PRODUCE / ver 20261214-6</p>
 
 <script>
 var ENEMIES=[
@@ -99,7 +99,7 @@ var ENEMIES=[
 var S;
 try{S=JSON.parse(localStorage.getItem('temabattle_v1'))}catch(e){}
 if(!S||!S.lv)S={lv:1,exp:0,hp:40,mp:10,stage:0,care:10,careAt:Date.now(),wins:0,items:{sweet:3,tea:3,gracoro:1},coins:0,equip:[]};
-if(!S.items)S.items={sweet:3,tea:3,gracoro:1};if(S.coins==null)S.coins=0;if(!S.equip)S.equip=[];
+if(!S.items)S.items={sweet:3,tea:3,gracoro:1};if(S.coins==null)S.coins=0;if(S.mob==null)S.mob=0;if(!S.equip)S.equip=[];
 function maxHp(){return 40+(S.lv-1)*8}
 function maxMp(){return 10+(S.lv-1)*2}
 function atk(){return 10+(S.lv-1)*2+(S.equip.includes('kanzashi')?3:0)+(S.equip.includes('ougi')?6:0)}
@@ -124,6 +124,7 @@ function render(){
  document.getElementById('enemyList').innerHTML=ENEMIES.map(function(e,i){
   return '<span class="'+(i<=S.stage?'open':'')+(i===S.stage?' now':'')+'">'+(i<=S.stage?e.name:'？？？')+'</span>';
  }).join('');
+ document.getElementById('battleBtn').textContent=S.mob<3?'⚔️ たたかう（弱い敵 '+S.mob+'/3）':'⚔️ '+ENEMIES[Math.min(S.stage,ENEMIES.length-1)].name+'に挑む！';
  renderShop();
  save();
 }
@@ -177,13 +178,19 @@ function care(kind){
 var E=null,busy=false,headUsed=false;
 function startBattle(){
  if(S.hp<=0){S.hp=Math.ceil(maxHp()/2)}
- var base=ENEMIES[Math.min(S.stage,ENEMIES.length-1)];
- E={name:base.name,hp:base.hp,max:base.hp,mp:base.mp,mpMax:base.mp,atk:base.atk,def:base.def,exp:base.exp};
+ var base,isMob=S.mob<3;
+ if(isMob){
+  var mobs=[['糸くず','🧶'],['ほこり玉','🌀'],['毛玉','🐛'],['ちり紙','🧻'],['糸玉くずれ','🧵']];
+  var m=mobs[Math.floor(Math.random()*mobs.length)],st=S.stage;
+  base={name:m[0],emoji:m[1],hp:20+st*18,mp:4+st*2,atk:5+st*3,def:st,exp:8+st*4,line:m[0]+'が あらわれた！'};
+ }else base=ENEMIES[Math.min(S.stage,ENEMIES.length-1)];
+ E={name:base.name,hp:base.hp,max:base.hp,mp:base.mp,mpMax:base.mp,atk:base.atk,def:base.def,exp:base.exp,isMob:isMob};
  headUsed=false;
  document.getElementById('careView').style.display='none';
  document.getElementById('battleView').style.display='block';
- var img=document.getElementById('enemyImg');
- img.src='https://meganemegane03.github.io/'+base.img;
+ var img=document.getElementById('enemyImg'),em=document.getElementById('enemyEmoji');
+ if(base.emoji){img.style.display='none';em.style.display='block';em.textContent=base.emoji}
+ else{em.style.display='none';img.style.display='';img.src='https://meganemegane03.github.io/'+base.img}
  setMsg(base.line);bRender();
 }
 function setMsg(t){document.getElementById('msg').textContent=t}
@@ -240,7 +247,7 @@ function act(kind){
  if(kind==='itemSweet'){if(S.items.sweet<1){busy=false;setMsg('お菓子がない！');return}S.items.sweet--;var ih=Math.round(maxHp()*0.5);S.hp=Math.min(maxHp(),S.hp+ih);msg='お菓子を食べた！ HPが '+ih+' 回復した！'}
  if(kind==='itemTea'){if(S.items.tea<1){busy=false;setMsg('お茶がない！');return}S.items.tea--;S.mp=maxMp();msg='お茶を飲んだ！ MPが全回復した！'}
  if(kind==='itemGracoro'){if(S.items.gracoro<1){busy=false;setMsg('グラコロがない！');return}S.items.gracoro--;skip=true;msg='グラコロをあげた！ '+E.name+'は食べてて動けへん！'}
- var img=document.getElementById('enemyImg');
+ var img=document.getElementById(E.isMob?'enemyEmoji':'enemyImg');
  img.classList.remove('shake');void img.offsetWidth;img.classList.add('shake');
  // 黒ポメちゃん味方
  if(E.hp>0&&Math.random()<0.2){
@@ -260,11 +267,11 @@ function act(kind){
  },900);
 }
 function win(){
- var exp=E.exp,last=S.stage>=ENEMIES.length-1;
+ var exp=E.exp,last=!E.isMob&&S.stage>=ENEMIES.length-1;
  var up=gainExp(exp);S.wins++;var coin=Math.round(exp/2);S.coins+=coin;var drop=['sweet','tea','gracoro'][Math.floor(Math.random()*3)];S.items[drop]++;var dropName={sweet:'🍡お菓子',tea:'🍵お茶',gracoro:'🍔グラコロ'}[drop];
- if(!last)S.stage++;
+ if(E.isMob){S.mob++}else if(!last){S.stage++;S.mob=0}else{S.mob=0}
  S.hp=Math.min(maxHp(),S.hp+Math.round(maxHp()*0.3));
- setMsg(E.name+'を倒した！\n'+dropName+'と '+coin+'円を手に入れた！\n経験値+'+exp+up+(last?'\n親分おっさんを倒した！ てまりちゃんの勝ちや🏆':'\n次の相手が現れるようになった！'));
+ setMsg(E.name+'を倒した！\n'+dropName+'と '+coin+'円を手に入れた！\n経験値+'+exp+up+(E.isMob?(S.mob>=3?'\n次は '+ENEMIES[Math.min(S.stage,ENEMIES.length-1)].name+' が待ってるで！':'\n弱い敵 '+S.mob+'/3 体目を倒した！'):last?'\n親分おっさんを倒した！ てまりちゃんの勝ちや🏆':'\n次の相手が現れるようになった！'));
  bRender();busy=false;
  showBack();
 }
