@@ -88,7 +88,7 @@ function sfx(name){
   else if(name==='throw'){tone(900,0.18,'sine',0.04,0,300);}
 }
 var bgmAudio=null;
-function bgmStart(){if(!sndOn)return;if(!bgmAudio){bgmAudio=new Audio('hai-main.mp3');bgmAudio.loop=true;bgmAudio.volume=0.4}bgmAudio.play().catch(function(){})}
+function bgmStart(){try{if(!sndOn)return;if(!bgmAudio){bgmAudio=new Audio('hai-main.mp3');bgmAudio.loop=true;bgmAudio.volume=0.4}var p=bgmAudio.play();if(p&&p.catch)p.catch(function(){})}catch(e){}}
 function bgmStop(){if(bgmAudio)bgmAudio.pause()}
 function reset(){dist=0;hp=3;burgers=1;speed=3.2;inv=0;calm=0;done=false;poops=[];throwers=[];pickups=[];spawnT=0;throwT=0;pickT=0;rider.x=220;rider.y=470;houses=0;nextHouse=2000;rain=false;rainT=0;bond=0;pome=null;pomeT=700;thanks=[];passenger=null;passT=60*16;ball=null;ballT=60*11;updateHud();}
 function updateHud(){
@@ -275,8 +275,8 @@ function gameOver(){
 }
 document.getElementById('topStart').onclick=function(){document.getElementById('topScreen').style.display='none';document.getElementById('startBtn').click();};
 document.getElementById('sndBtn').onclick=function(){sndOn=!sndOn;this.textContent=sndOn?'🔊 音ON':'🔇 音OFF';if(!sndOn)bgmStop();else if(playing)bgmStart();};
-document.getElementById('startBtn').onclick=function(){ac();bgmStart();
-  reset();playing=true;last=0;
+document.getElementById('startBtn').onclick=function(){
+  reset();playing=true;last=0;ac();bgmStart();
   this.textContent='配達中…';
   msg('出発！ 💩をかわして2000m先の1軒目へ！');
   requestAnimationFrame(step);
