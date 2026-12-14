@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>てまりちゃん育成バトル（試作）</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:sans-serif;background:#1a1420;color:#fff;max-width:480px;margin:0 auto;padding:10px}
+h1{font-size:19px;text-align:center;margin:6px 0}
+.box{border:3px solid #fff;border-radius:10px;background:#000;padding:10px;margin:8px 0}
+#careScreen{position:relative;border-radius:12px;overflow:hidden;border:3px solid #fff}
+#careScreen img.bg{width:100%;display:block}
+#temari{position:absolute;left:50%;bottom:6%;transform:translateX(-50%);height:62%}
+#pome{position:absolute;right:6%;bottom:4%;height:26%}
+#status{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:15px;font-weight:bold}
+.bar{height:10px;background:#444;border-radius:5px;overflow:hidden;margin:3px 0}
+.bar i{display:block;height:100%;background:#4ade80}
+.bar.mp i{background:#60a5fa}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+button{font-size:16px;font-weight:bold;padding:13px 6px;border-radius:10px;border:2px solid #fff;background:#2b2140;color:#fff;cursor:pointer}
+button:active{background:#4a3570}
+button:disabled{opacity:.4}
+#battleBtn{width:100%;background:#7f1d2d;font-size:19px;padding:15px}
+#battleScreen{display:none}
+#enemyWrap{text-align:center;min-height:230px}
+#enemyImg{height:210px;max-width:80%}
+.shake{animation:sh .35s}@keyframes sh{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+#msg{min-height:74px;font-size:16px;line-height:1.55;white-space:pre-wrap}
+.cmd{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.small{font-size:12px;color:#ccc;text-align:center}
+#enemyList{display:flex;flex-wrap:wrap;gap:5px}
+#enemyList span{font-size:12px;padding:4px 8px;border:1px solid #888;border-radius:12px;color:#999}
+#enemyList span.open{color:#fff;border-color:#fff}
+#enemyList span.now{background:#7f1d2d}
+</style></head><body>
+<h1>🧶 てまりちゃん育成バトル（試作）</h1>
+
+<div id="careView">
+ <div id="careScreen">
+  <img class="bg" src="https://meganemegane03.github.io/tem-room.jpg">
+  <img id="temari" src="https://meganemegane03.github.io/tem-egao.webp">
+  <img id="pome" src="https://meganemegane03.github.io/tem-guest-pome.webp">
+ </div>
+ <div class="box">
+  <div id="status"></div>
+  <div>HP<div class="bar"><i id="hpBar"></i></div></div>
+  <div>MP<div class="bar mp"><i id="mpBar"></i></div></div>
+  <div id="careInfo" style="font-size:14px"></div>
+ </div>
+ <div class="grid">
+  <button onclick="care('sweet')">🍡 お菓子<br><small>経験値+10</small></button>
+  <button onclick="care('thread')">🧵 糸の手入れ<br><small>経験値+10</small></button>
+  <button onclick="care('tea')">🍵 お茶<br><small>MP回復・経験値+5</small></button>
+  <button onclick="care('talk')">💬 話しかける<br><small>経験値+8・たまに大当たり</small></button>
+ </div>
+ <button id="battleBtn" onclick="startBattle()">⚔️ たたかう</button>
+ <div class="box"><b>次の相手</b><div id="enemyList"></div></div>
+</div>
+
+<div id="battleView" style="display:none">
+ <div class="box" id="enemyWrap"><img id="enemyImg"></div>
+ <div class="box"><div id="bStatus" style="font-weight:bold"></div>
+ <div>HP<div class="bar"><i id="bHpBar"></i></div></div>
+ <div>MP<div class="bar mp"><i id="bMpBar"></i></div></div></div>
+ <div class="box" id="msg"></div>
+ <div class="cmd" id="cmds">
+  <button onclick="act('atk')">こうげき</button>
+  <button onclick="act('temari')">手鞠アタック MP3</button>
+  <button onclick="act('aiin')">あいーん MP2</button>
+  <button onclick="act('head')">頭転がり（ピンチ時）</button>
+  <button onclick="act('heal')">かいふく MP2</button>
+  <button onclick="act('run')">にげる</button>
+ </div>
+</div>
+
+<p class="small">お世話ポイントは10分に1回復（最大10）<br>MEGANE NO OSSAN PRODUCE / ver 20261214-1</p>
+
+<script>
+var ENEMIES=[
+ {name:'こけしさん',img:'tem-guest-kokeshi.webp',hp:35,atk:7,def:1,exp:20,line:'こけしさんが あらわれた！'},
+ {name:'扇子さん',img:'tem-guest-sensu.webp',hp:55,atk:10,def:2,exp:30,line:'扇子さんが あらわれた！'},
+ {name:'お鶴さん',img:'tem-guest-otsuru.webp',hp:78,atk:13,def:3,exp:42,line:'お鶴さんが あらわれた！'},
+ {name:'水引さん',img:'tem-guest-mizuhiki.webp',hp:105,atk:16,def:4,exp:55,line:'水引さんが あらわれた！'},
+ {name:'和紙さん',img:'tem-guest-washi.webp',hp:135,atk:19,def:5,exp:70,line:'和紙さんが あらわれた！'},
+ {name:'JJ',img:'ose-adult.webp',hp:175,atk:23,def:6,exp:90,line:'JJが あらわれた！'},
+ {name:'座敷わらしおっさん',img:'tem-warashi.webp',hp:225,atk:28,def:8,exp:115,line:'座敷わらしおっさんが あらわれた！'},
+ {name:'親分おっさん',img:'mog-ossan.webp',hp:310,atk:34,def:10,exp:160,line:'親分おっさんが あらわれた！'}
+];
+var S;
+try{S=JSON.parse(localStorage.getItem('temabattle_v1'))}catch(e){}
+if(!S||!S.lv)S={lv:1,exp:0,hp:40,mp:10,stage:0,care:10,careAt:Date.now(),wins:0};
+function maxHp(){return 40+(S.lv-1)*8}
+function maxMp(){return 10+(S.lv-1)*2}
+function atk(){return 10+(S.lv-1)*2}
+function def(){return 3+(S.lv-1)}
+function need(){return 30+(S.lv-1)*20}
+function save(){localStorage.setItem('temabattle_v1',JSON.stringify(S))}
+function regen(){
+ var now=Date.now(),gain=Math.floor((now-S.careAt)/600000);
+ if(gain>0){S.care=Math.min(10,S.care+gain);S.careAt=S.care>=10?now:S.careAt+gain*600000}
+}
+function render(){
+ regen();
+ document.getElementById('status').innerHTML=
+  '<span>てまりちゃん Lv'+S.lv+'</span><span>HP '+S.hp+'/'+maxHp()+'</span><span>MP '+S.mp+'/'+maxMp()+'</span>'+
+  '<span>攻撃 '+atk()+'</span><span>防御 '+def()+'</span><span>経験値 '+S.exp+'/'+need()+'</span>';
+ document.getElementById('hpBar').style.width=(S.hp/maxHp()*100)+'%';
+ document.getElementById('mpBar').style.width=(S.mp/maxMp()*100)+'%';
+ var next=S.care>=10?'満タン':('あと'+Math.ceil((600000-(Date.now()-S.careAt))/60000)+'分で1回復');
+ document.getElementById('careInfo').textContent='お世話ポイント '+S.care+'/10（'+next+'）';
+ document.getElementById('enemyList').innerHTML=ENEMIES.map(function(e,i){
+  return '<span class="'+(i<=S.stage?'open':'')+(i===S.stage?' now':'')+'">'+(i<=S.stage?e.name:'？？？')+'</span>';
+ }).join('');
+ save();
+}
+function gainExp(n){
+ S.exp+=n;var up='';
+ while(S.exp>=need()){S.exp-=need();S.lv++;S.hp=maxHp();S.mp=maxMp();up+='\nレベルアップ！ Lv'+S.lv+'になった！ HP・攻撃・防御が上がった！'}
+ return up;
+}
+function care(kind){
+ regen();
+ if(S.care<1){alert('お世話ポイントが足りへんで。少し待ってな。');return}
+ S.care--;var msg='',exp=0;
+ if(kind==='sweet'){exp=10;S.hp=Math.min(maxHp(),S.hp+6);msg='お菓子を食べた。HPが少し回復した！'}
+ if(kind==='thread'){exp=10;msg='糸の手入れをした。つやつやになった！'}
+ if(kind==='tea'){exp=5;S.mp=maxMp();msg='お茶を飲んだ。MPが全回復した！'}
+ if(kind==='talk'){exp=8;if(Math.random()<0.2){exp=20;msg='本音が漏れた！ 気合いが入って経験値大当たり！'}else msg='お話しした。楽しそうや！'}
+ msg+='\n経験値+'+exp+gainExp(exp);
+ render();alert(msg);
+}
+var E=null,busy=false,headUsed=false;
+function startBattle(){
+ if(S.hp<=0){S.hp=Math.ceil(maxHp()/2)}
+ var base=ENEMIES[Math.min(S.stage,ENEMIES.length-1)];
+ E={name:base.name,hp:base.hp,max:base.hp,atk:base.atk,def:base.def,exp:base.exp};
+ headUsed=false;
+ document.getElementById('careView').style.display='none';
+ document.getElementById('battleView').style.display='block';
+ var img=document.getElementById('enemyImg');
+ img.src='https://meganemegane03.github.io/'+base.img;
+ setMsg(base.line);bRender();
+}
+function setMsg(t){document.getElementById('msg').textContent=t}
+function bRender(){
+ document.getElementById('bStatus').textContent='てまりちゃん Lv'+S.lv+'　HP '+S.hp+'/'+maxHp()+'　MP '+S.mp+'/'+maxMp()+'　｜　'+E.name+' HP '+Math.max(0,E.hp)+'/'+E.max;
+ document.getElementById('bHpBar').style.width=(S.hp/maxHp()*100)+'%';
+ document.getElementById('bMpBar').style.width=(S.mp/maxMp()*100)+'%';
+ save();
+}
+function dmg(a,d,mult){return Math.max(1,Math.round((a-d)*mult*(0.85+Math.random()*0.3)))}
+function act(kind){
+ if(busy||!E)return;
+ var msg='';
+ if(kind==='run'){endBattle('うまく逃げ切れた！');return}
+ if(kind==='temari'&&S.mp<3){setMsg('MPが足りへん！');return}
+ if(kind==='aiin'&&S.mp<2){setMsg('MPが足りへん！');return}
+ if(kind==='heal'&&S.mp<2){setMsg('MPが足りへん！');return}
+ if(kind==='head'&&(S.hp>maxHp()*0.3||headUsed)){setMsg(headUsed?'頭転がりは1回の戦闘で1回だけや！':'頭転がりはHPが3割以下のピンチの時だけや！');return}
+ busy=true;
+ if(kind==='atk'){var d=dmg(atk(),E.def,1);E.hp-=d;msg='てまりちゃんの こうげき！\n'+E.name+'に '+d+' のダメージ！'}
+ if(kind==='temari'){S.mp-=3;var d2=dmg(atk(),E.def,1.8);E.hp-=d2;msg='手鞠アタック！\n'+E.name+'に '+d2+' のダメージ！'}
+ if(kind==='head'){headUsed=true;var d3=dmg(atk(),E.def,3);E.hp-=d3;msg='必殺・頭転がり！！\n'+E.name+'に '+d3+' の大ダメージ！'}
+ if(kind==='heal'){S.mp-=2;var h=Math.round(maxHp()*0.4);S.hp=Math.min(maxHp(),S.hp+h);msg='かいふく！ HPが '+h+' 回復した！'}
+ var skip=false;
+ if(kind==='aiin'){S.mp-=2;skip=true;msg='あいーん！\n'+E.name+'は笑って動けへん！'}
+ var img=document.getElementById('enemyImg');
+ img.classList.remove('shake');void img.offsetWidth;img.classList.add('shake');
+ // 黒ポメちゃん味方
+ if(E.hp>0&&Math.random()<0.2){
+   var pd=5+S.lv*2;E.hp-=pd;var ph=Math.min(maxHp()-S.hp,5+S.lv);S.hp+=ph;
+   msg+='\n黒ポメちゃんが助けに来た！ '+pd+'ダメージ＋HP'+ph+'回復！';
+ }
+ setMsg(msg);bRender();
+ setTimeout(function(){
+  if(E.hp<=0){win();return}
+  if(!skip){
+    var ed=dmg(E.atk,def(),1);S.hp-=ed;
+    setMsg(msg+'\n'+E.name+'の こうげき！ てまりちゃんに '+ed+' のダメージ！');
+  }
+  bRender();
+  if(S.hp<=0){lose();return}
+  busy=false;
+ },900);
+}
+function win(){
+ var exp=E.exp,last=S.stage>=ENEMIES.length-1;
+ var up=gainExp(exp);S.wins++;
+ if(!last)S.stage++;
+ S.hp=Math.min(maxHp(),S.hp+Math.round(maxHp()*0.3));
+ setMsg(E.name+'を倒した！\n経験値+'+exp+up+(last?'\n親分おっさんを倒した！ てまりちゃんの勝ちや🏆':'\n次の相手が現れるようになった！'));
+ bRender();busy=false;
+ setTimeout(function(){endBattle()},2200);
+}
+function lose(){
+ var exp=Math.round(E.exp*0.3);var up=gainExp(exp);
+ S.hp=Math.ceil(maxHp()/2);
+ setMsg('てまりちゃんは負けてしまった…\nでも経験値+'+exp+up+'\nお世話して強くなって、また挑戦や！');
+ bRender();busy=false;
+ setTimeout(function(){endBattle()},2400);
+}
+function endBattle(msg){
+ E=null;busy=false;
+ document.getElementById('battleView').style.display='none';
+ document.getElementById('careView').style.display='block';
+ render();if(msg)alert(msg);
+}
+render();
+setInterval(render,30000);
+</script></body></html>
