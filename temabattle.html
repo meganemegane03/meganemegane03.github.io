@@ -9,7 +9,9 @@ h1{font-size:19px;text-align:center;margin:6px 0}
 .box{border:3px solid #fff;border-radius:10px;background:#000;padding:10px;margin:8px 0}
 #careScreen{position:relative;border-radius:12px;overflow:hidden;border:3px solid #fff}
 #careScreen img.bg{width:100%;display:block}
-#temari{position:absolute;left:50%;bottom:6%;transform:translateX(-50%);height:62%}
+#temari{position:absolute;left:50%;bottom:6%;transform:translateX(-50%);height:62%;animation:bob 2.6s ease-in-out infinite;cursor:pointer}
+@keyframes bob{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(-7px)}}
+#bubble{position:absolute;left:50%;top:5%;transform:translateX(-50%);max-width:86%;background:#fff;color:#333;border-radius:14px;padding:8px 13px;font-size:14px;font-weight:bold;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.3)}
 #pome{position:absolute;right:6%;bottom:4%;height:26%}
 #status{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:15px;font-weight:bold}
 .bar{height:10px;background:#444;border-radius:5px;overflow:hidden;margin:3px 0}
@@ -39,7 +41,8 @@ button:disabled{opacity:.4}
 <div id="careView">
  <div id="careScreen">
   <img class="bg" src="https://meganemegane03.github.io/tem-room.jpg">
-  <img id="temari" src="https://meganemegane03.github.io/tem-egao.webp">
+  <div id="bubble">お世話して、強くしてくださいませ♡</div>
+  <img id="temari" src="https://meganemegane03.github.io/tem-egao.webp" onclick="talk()">
   <img id="pome" src="https://meganemegane03.github.io/tem-guest-pome.webp">
  </div>
  <div class="box">
@@ -77,7 +80,7 @@ button:disabled{opacity:.4}
  <div class="cmd" id="sub" style="display:none"></div>
 </div>
 
-<p class="small">お世話ポイントは10分に1回復（最大10）<br>MEGANE NO OSSAN PRODUCE / ver 20261214-3</p>
+<p class="small">お世話ポイントは10分に1回復（最大10）<br>MEGANE NO OSSAN PRODUCE / ver 20261214-4</p>
 
 <script>
 var ENEMIES=[
@@ -125,16 +128,22 @@ function gainExp(n){
  while(S.exp>=need()){S.exp-=need();S.lv++;S.hp=maxHp();S.mp=maxMp();up+='\nレベルアップ！ Lv'+S.lv+'になった！ HP・攻撃・防御が上がった！'+(S.lv===3?'\nじゅもん「糸巻き」を覚えた！':S.lv===5?'\nじゅもん「桜吹雪」を覚えた！':S.lv===7?'\nじゅもん「満開」を覚えた！':'')}
  return up;
 }
+
+function say(t){document.getElementById('bubble').textContent=t}
+var LINES=['待つ時間も、修行のうちですわ♡','丸いものは、転がる……それが、性','親分おっさんに、勝ってみせますわ！','お茶が美味しい日は、調子がええですの','黒ポメちゃん、今日も元気ですわね','あいーん、の練習も欠かせませんの','糸の調子は、戦いの調子ですわ'];
+function talk(){say(LINES[Math.floor(Math.random()*LINES.length)])}
+setInterval(function(){if(document.getElementById('careView').style.display!=='none'&&Math.random()<0.6)talk()},20000);
 function care(kind){
  regen();
- if(S.care<1){alert('お世話ポイントが足りへんで。少し待ってな。');return}
+ if(S.care<1){say('お世話ポイントが足りませんわ。少しお待ちくださいませ。');return}
  S.care--;var msg='',exp=0;
  if(kind==='sweet'){exp=10;S.hp=Math.min(maxHp(),S.hp+6);msg='お菓子を食べた。HPが少し回復した！'}
  if(kind==='thread'){exp=10;msg='糸の手入れをした。つやつやになった！'}
  if(kind==='tea'){exp=5;S.mp=maxMp();msg='お茶を飲んだ。MPが全回復した！'}
  if(kind==='talk'){exp=8;if(Math.random()<0.2){exp=20;msg='本音が漏れた！ 気合いが入って経験値大当たり！'}else msg='お話しした。楽しそうや！'}
- msg+='\n経験値+'+exp+gainExp(exp);
- render();alert(msg);
+ var up=gainExp(exp);
+ render();
+ say(msg.replace(/\n/g,' ')+' 経験値+'+exp+'！'+(up?' '+up.replace(/\n/g,' '):''));
 }
 var E=null,busy=false,headUsed=false;
 function startBattle(){
@@ -241,7 +250,7 @@ function endBattle(msg){
  E=null;busy=false;
  document.getElementById('battleView').style.display='none';
  document.getElementById('careView').style.display='block';
- render();if(msg)alert(msg);
+ render();if(msg)say(msg);
 }
 render();
 setInterval(render,30000);
