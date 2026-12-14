@@ -95,11 +95,11 @@ function bgmStop(){if(bgmAudio)bgmAudio.pause()}
 var rollSrc=null,rollGain=null;
 function rollStart(){if(!sndOn||rollSrc)return;var c=ac();if(!c)return;try{
   var len=c.sampleRate*1,buf=c.createBuffer(1,len,c.sampleRate),d=buf.getChannelData(0),last=0;
-  for(var i=0;i<len;i++){var w=Math.random()*2-1;last=(last+0.02*w)/1.02;d[i]=last*3.2;}
+  for(var i=0;i<len;i++){var w=Math.random()*2-1;last=(last+0.02*w)/1.02;d[i]=last*4.5;}
   rollSrc=c.createBufferSource();rollSrc.buffer=buf;rollSrc.loop=true;
-  var f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=220;
+  var f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=480;
   rollGain=c.createGain();rollGain.gain.value=0.0;
-  rollGain.gain.linearRampToValueAtTime(0.5,c.currentTime+0.4);
+  rollGain.gain.linearRampToValueAtTime(1.4,c.currentTime+0.4);
   rollSrc.connect(f);f.connect(rollGain);rollGain.connect(c.destination);rollSrc.start();
 }catch(e){rollSrc=null}}
 function rollStop(){if(!rollSrc)return;try{var c=ac(),s=rollSrc;rollGain.gain.linearRampToValueAtTime(0.001,c.currentTime+0.3);setTimeout(function(){try{s.stop()}catch(e){}},350);}catch(e){}rollSrc=null;rollGain=null}
