@@ -21,7 +21,9 @@ button:active{background:#4a3570}
 button:disabled{opacity:.4}
 #battleBtn{width:100%;background:#7f1d2d;font-size:19px;padding:15px}
 #battleScreen{display:none}
-#enemyWrap{text-align:center;min-height:230px}
+#enemyWrap{text-align:center;min-height:230px;position:relative}
+#enemyStat{position:absolute;right:8px;bottom:8px;width:118px;text-align:left;font-size:11px;background:rgba(0,0,0,.65);border:1px solid #fff;border-radius:8px;padding:5px 7px}
+#enemyStat .bar{height:7px;margin:2px 0 4px}
 #enemyImg{height:210px;max-width:80%}
 .shake{animation:sh .35s}@keyframes sh{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
 #msg{min-height:74px;font-size:16px;line-height:1.55;white-space:pre-wrap}
@@ -57,37 +59,41 @@ button:disabled{opacity:.4}
 </div>
 
 <div id="battleView" style="display:none">
- <div class="box" id="enemyWrap"><img id="enemyImg"></div>
+ <div class="box" id="enemyWrap"><img id="enemyImg">
+  <div id="enemyStat"><div id="eName" style="font-weight:bold"></div>
+  <div id="eHpTxt"></div><div class="bar"><i id="eHpBar"></i></div>
+  <div id="eMpTxt"></div><div class="bar mp"><i id="eMpBar"></i></div></div>
+ </div>
  <div class="box"><div id="bStatus" style="font-weight:bold"></div>
- <div>HP<div class="bar"><i id="bHpBar"></i></div></div>
- <div>MP<div class="bar mp"><i id="bMpBar"></i></div></div></div>
+ <div id="bHpTxt"></div><div class="bar"><i id="bHpBar"></i></div>
+ <div id="bMpTxt"></div><div class="bar mp"><i id="bMpBar"></i></div></div>
  <div class="box" id="msg"></div>
  <div class="cmd" id="cmds">
-  <button onclick="act('atk')">こうげき</button>
-  <button onclick="act('temari')">手鞠アタック MP3</button>
-  <button onclick="act('aiin')">あいーん MP2</button>
-  <button onclick="act('head')">頭転がり（ピンチ時）</button>
-  <button onclick="act('heal')">かいふく MP2</button>
+  <button onclick="menu('atk')">こうげき</button>
+  <button onclick="menu('spell')">じゅもん</button>
+  <button onclick="menu('item')">どうぐ</button>
   <button onclick="act('run')">にげる</button>
  </div>
+ <div class="cmd" id="sub" style="display:none"></div>
 </div>
 
-<p class="small">お世話ポイントは10分に1回復（最大10）<br>MEGANE NO OSSAN PRODUCE / ver 20261214-1</p>
+<p class="small">お世話ポイントは10分に1回復（最大10）<br>MEGANE NO OSSAN PRODUCE / ver 20261214-2</p>
 
 <script>
 var ENEMIES=[
- {name:'こけしさん',img:'tem-guest-kokeshi.webp',hp:35,atk:7,def:1,exp:20,line:'こけしさんが あらわれた！'},
- {name:'扇子さん',img:'tem-guest-sensu.webp',hp:55,atk:10,def:2,exp:30,line:'扇子さんが あらわれた！'},
- {name:'お鶴さん',img:'tem-guest-otsuru.webp',hp:78,atk:13,def:3,exp:42,line:'お鶴さんが あらわれた！'},
- {name:'水引さん',img:'tem-guest-mizuhiki.webp',hp:105,atk:16,def:4,exp:55,line:'水引さんが あらわれた！'},
- {name:'和紙さん',img:'tem-guest-washi.webp',hp:135,atk:19,def:5,exp:70,line:'和紙さんが あらわれた！'},
- {name:'JJ',img:'ose-adult.webp',hp:175,atk:23,def:6,exp:90,line:'JJが あらわれた！'},
- {name:'座敷わらしおっさん',img:'tem-warashi.webp',hp:225,atk:28,def:8,exp:115,line:'座敷わらしおっさんが あらわれた！'},
- {name:'親分おっさん',img:'mog-ossan.webp',hp:310,atk:34,def:10,exp:160,line:'親分おっさんが あらわれた！'}
+ {name:'こけしさん',img:'tem-guest-kokeshi.webp',hp:35,mp:6,atk:7,def:1,exp:20,line:'こけしさんが あらわれた！'},
+ {name:'扇子さん',img:'tem-guest-sensu.webp',hp:55,mp:10,atk:10,def:2,exp:30,line:'扇子さんが あらわれた！'},
+ {name:'お鶴さん',img:'tem-guest-otsuru.webp',hp:78,mp:12,atk:13,def:3,exp:42,line:'お鶴さんが あらわれた！'},
+ {name:'水引さん',img:'tem-guest-mizuhiki.webp',hp:105,mp:15,atk:16,def:4,exp:55,line:'水引さんが あらわれた！'},
+ {name:'和紙さん',img:'tem-guest-washi.webp',hp:135,mp:18,atk:19,def:5,exp:70,line:'和紙さんが あらわれた！'},
+ {name:'JJ',img:'ose-adult.webp',hp:175,mp:22,atk:23,def:6,exp:90,line:'JJが あらわれた！'},
+ {name:'座敷わらしおっさん',img:'tem-warashi.webp',hp:225,mp:26,atk:28,def:8,exp:115,line:'座敷わらしおっさんが あらわれた！'},
+ {name:'親分おっさん',img:'mog-ossan.webp',hp:310,mp:30,atk:34,def:10,exp:160,line:'親分おっさんが あらわれた！'}
 ];
 var S;
 try{S=JSON.parse(localStorage.getItem('temabattle_v1'))}catch(e){}
-if(!S||!S.lv)S={lv:1,exp:0,hp:40,mp:10,stage:0,care:10,careAt:Date.now(),wins:0};
+if(!S||!S.lv)S={lv:1,exp:0,hp:40,mp:10,stage:0,care:10,careAt:Date.now(),wins:0,items:{sweet:3,tea:3,gracoro:1}};
+if(!S.items)S.items={sweet:3,tea:3,gracoro:1};
 function maxHp(){return 40+(S.lv-1)*8}
 function maxMp(){return 10+(S.lv-1)*2}
 function atk(){return 10+(S.lv-1)*2}
@@ -132,7 +138,7 @@ var E=null,busy=false,headUsed=false;
 function startBattle(){
  if(S.hp<=0){S.hp=Math.ceil(maxHp()/2)}
  var base=ENEMIES[Math.min(S.stage,ENEMIES.length-1)];
- E={name:base.name,hp:base.hp,max:base.hp,atk:base.atk,def:base.def,exp:base.exp};
+ E={name:base.name,hp:base.hp,max:base.hp,mp:base.mp,mpMax:base.mp,atk:base.atk,def:base.def,exp:base.exp};
  headUsed=false;
  document.getElementById('careView').style.display='none';
  document.getElementById('battleView').style.display='block';
@@ -142,13 +148,33 @@ function startBattle(){
 }
 function setMsg(t){document.getElementById('msg').textContent=t}
 function bRender(){
- document.getElementById('bStatus').textContent='てまりちゃん Lv'+S.lv+'　HP '+S.hp+'/'+maxHp()+'　MP '+S.mp+'/'+maxMp()+'　｜　'+E.name+' HP '+Math.max(0,E.hp)+'/'+E.max;
+ document.getElementById('bStatus').textContent='てまりちゃん Lv'+S.lv;
+ document.getElementById('bHpTxt').textContent='HP '+S.hp+'/'+maxHp();
+ document.getElementById('bMpTxt').textContent='MP '+S.mp+'/'+maxMp();
+ document.getElementById('eName').textContent=E.name;
+ document.getElementById('eHpTxt').textContent='HP '+Math.max(0,E.hp)+'/'+E.max;
+ document.getElementById('eMpTxt').textContent='MP '+E.mp+'/'+E.mpMax;
+ document.getElementById('eHpBar').style.width=(Math.max(0,E.hp)/E.max*100)+'%';
+ document.getElementById('eMpBar').style.width=(E.mp/E.mpMax*100)+'%';
  document.getElementById('bHpBar').style.width=(S.hp/maxHp()*100)+'%';
  document.getElementById('bMpBar').style.width=(S.mp/maxMp()*100)+'%';
  save();
 }
 function dmg(a,d,mult){return Math.max(1,Math.round((a-d)*mult*(0.85+Math.random()*0.3)))}
+
+function menu(kind){
+ if(busy)return;
+ var sub=document.getElementById('sub'),cmds=document.getElementById('cmds');
+ var items='';
+ if(kind==='atk')items='<button onclick="act(\'atk\')">通常こうげき</button><button onclick="act(\'temari\')">手鞠アタック MP3</button><button onclick="act(\'head\')">頭転がり（ピンチ時）</button>';
+ if(kind==='spell')items='<button onclick="act(\'aiin\')">あいーん MP2</button><button onclick="act(\'heal\')">かいふく MP2</button><button onclick="act(\'drain\')">糸巻き MP3（敵MP吸収）</button>';
+ if(kind==='item')items='<button onclick="act(\'itemSweet\')">🍡 お菓子 ×'+S.items.sweet+'（HP回復）</button><button onclick="act(\'itemTea\')">🍵 お茶 ×'+S.items.tea+'（MP回復）</button><button onclick="act(\'itemGracoro\')">🍔 グラコロ ×'+S.items.gracoro+'（敵が休む）</button>';
+ sub.innerHTML=items+'<button onclick="closeMenu()">もどる</button>';
+ cmds.style.display='none';sub.style.display='grid';
+}
+function closeMenu(){document.getElementById('sub').style.display='none';document.getElementById('cmds').style.display='grid'}
 function act(kind){
+ closeMenu();
  if(busy||!E)return;
  var msg='';
  if(kind==='run'){endBattle('うまく逃げ切れた！');return}
@@ -163,6 +189,10 @@ function act(kind){
  if(kind==='heal'){S.mp-=2;var h=Math.round(maxHp()*0.4);S.hp=Math.min(maxHp(),S.hp+h);msg='かいふく！ HPが '+h+' 回復した！'}
  var skip=false;
  if(kind==='aiin'){S.mp-=2;skip=true;msg='あいーん！\n'+E.name+'は笑って動けへん！'}
+ if(kind==='drain'){if(S.mp<3){busy=false;setMsg('MPが足りへん！');return}S.mp-=3;var dr=Math.min(E.mp,4);E.mp-=dr;S.mp=Math.min(maxMp(),S.mp+dr);msg='糸巻き！ '+E.name+'のMPを '+dr+' 吸収した！'}
+ if(kind==='itemSweet'){if(S.items.sweet<1){busy=false;setMsg('お菓子がない！');return}S.items.sweet--;var ih=Math.round(maxHp()*0.5);S.hp=Math.min(maxHp(),S.hp+ih);msg='お菓子を食べた！ HPが '+ih+' 回復した！'}
+ if(kind==='itemTea'){if(S.items.tea<1){busy=false;setMsg('お茶がない！');return}S.items.tea--;S.mp=maxMp();msg='お茶を飲んだ！ MPが全回復した！'}
+ if(kind==='itemGracoro'){if(S.items.gracoro<1){busy=false;setMsg('グラコロがない！');return}S.items.gracoro--;skip=true;msg='グラコロをあげた！ '+E.name+'は食べてて動けへん！'}
  var img=document.getElementById('enemyImg');
  img.classList.remove('shake');void img.offsetWidth;img.classList.add('shake');
  // 黒ポメちゃん味方
@@ -184,10 +214,10 @@ function act(kind){
 }
 function win(){
  var exp=E.exp,last=S.stage>=ENEMIES.length-1;
- var up=gainExp(exp);S.wins++;
+ var up=gainExp(exp);S.wins++;var drop=['sweet','tea','gracoro'][Math.floor(Math.random()*3)];S.items[drop]++;var dropName={sweet:'🍡お菓子',tea:'🍵お茶',gracoro:'🍔グラコロ'}[drop];
  if(!last)S.stage++;
  S.hp=Math.min(maxHp(),S.hp+Math.round(maxHp()*0.3));
- setMsg(E.name+'を倒した！\n経験値+'+exp+up+(last?'\n親分おっさんを倒した！ てまりちゃんの勝ちや🏆':'\n次の相手が現れるようになった！'));
+ setMsg(E.name+'を倒した！\n'+dropName+'を手に入れた！\n経験値+'+exp+up+(last?'\n親分おっさんを倒した！ てまりちゃんの勝ちや🏆':'\n次の相手が現れるようになった！'));
  bRender();busy=false;
  setTimeout(function(){endBattle()},2200);
 }
