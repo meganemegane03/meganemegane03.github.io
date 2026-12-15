@@ -73,6 +73,7 @@ button:disabled{opacity:.4}
  <button id="battleBtn" onclick="startBattle()">⚔️ たたかう</button>
  <button id="shopBtn" onclick="toggleShop()">🛒 ショップ</button>
  <div class="grid"><button onclick="tqSnapshot('care')">📸 画像保存</button><button onclick="tqOpenBoard()">🌍 みんなの記録</button></div>
+ <button style="width:100%" onclick="tqZukan()">📖 BOSSずかん</button>
  <div class="box" id="shopBox" style="display:none"><b>お買い物</b> <span id="coinTxt"></span><div class="grid" id="shop"></div>
  <div class="small">装備は買うと自動で身につける（攻撃・防御アップ）</div></div>
  <div class="box"><b>次の相手</b><div id="enemyList"></div></div>
@@ -110,7 +111,7 @@ button:disabled{opacity:.4}
  <button id="backBtn" style="display:none;width:100%;background:#14532d;font-size:18px" onclick="endBattle()">お世話画面にもどる</button>
 </div>
 
-<p class="small"><button id="sndBtn" style="font-size:12px;padding:6px 12px" onclick="toggleSnd()">🔊 音ON</button> <button style="font-size:12px;padding:6px 12px" onclick="resetGame()">最初からやり直す</button><br><br>MEGANE NO OSSAN PRODUCE / ver 20261216-1</p>
+<p class="small"><button id="sndBtn" style="font-size:12px;padding:6px 12px" onclick="toggleSnd()">🔊 音ON</button> <button style="font-size:12px;padding:6px 12px" onclick="resetGame()">最初からやり直す</button><br><br>MEGANE NO OSSAN PRODUCE / ver 20261216-2</p>
 
 <div id="ending" style="display:none;position:fixed;inset:0;background:#000;z-index:60;overflow:hidden;text-align:center;color:#fff">
  <div id="credits" style="position:absolute;left:0;right:0;top:100%;animation:creditScroll 45s linear forwards;line-height:2.2;font-size:18px">
@@ -473,6 +474,23 @@ function likedSet(){try{return JSON.parse(localStorage.getItem(LIKES_KEY))||[]}c
 function isLiked(id){return likedSet().indexOf(id)>=0}
 function setLiked(id,on){var a=likedSet(),i=a.indexOf(id);if(on&&i<0)a.push(id);if(!on&&i>=0)a.splice(i,1);try{localStorage.setItem(LIKES_KEY,JSON.stringify(a))}catch(e){}}
 var overlay=$("boardOverlay"),sheet=$("boardSheet");
+
+function tqZukan(){
+ var drops={'こけしさん':'🪆 武器こけし','扇子さん':'🪭 武器扇子','お鶴さん':'🦢 武器お鶴','水引さん':'🪢 武器水引','和紙さん':'📜 武器和紙','覆面レスラー':'🎭 覆面レスラー一式','一畳悟':'📣 オタクTシャツ一式','アゴボウ':'🦷 武器アゴ','りゅうじんさん':'🔮 武器りゅうじんの玉','めがねのおっさん':'👓 おっさんの服一式'};
+ var html="<h2>📖 BOSSずかん</h2>";
+ ENEMIES.forEach(function(e,i){
+  var beaten=(S.loop>0)||i<S.stage;
+  var next=i===S.stage&&!S.loop;
+  var src=e.imgData||e.img;
+  html+="<div style='display:flex;gap:12px;align-items:center;background:#fff7fa;border-radius:12px;padding:10px;margin:8px 0;color:#333'>"
+   +(beaten||next?"<img src='"+src+"' style='width:64px;height:64px;object-fit:contain;background:#111;border-radius:10px'>":"<div style='width:64px;height:64px;background:#ddd;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:28px'>？</div>")
+   +"<div style='flex:1;font-size:14px;line-height:1.6'><b>"+(beaten||next?e.name:"？？？")+"</b> "+(beaten?"✅ 倒した":next?"⚔️ 次の相手":"🔒 まだ")+"<br>"
+   +(beaten||next?"HP "+e.hp+"・攻撃 "+e.atk+"・防御 "+e.def+"<br>倒すと："+(drops[e.name]||""):"倒すと姿が分かるで")
+   +"</div></div>";
+ });
+ html+="<button class='bClose' onclick='closeBoard()'>とじる</button>";
+ showSheet(html);
+}
 function showSheet(html){overlay.style.display="block";sheet.innerHTML=html;overlay.scrollTop=0}
 function closeBoard(){overlay.style.display="none"}
 overlay.addEventListener("click",function(e){if(e.target===overlay)closeBoard()});
