@@ -72,6 +72,7 @@ button:disabled{opacity:.4}
  </div>
  <button id="battleBtn" onclick="startBattle()">⚔️ たたかう</button>
  <button id="shopBtn" onclick="toggleShop()">🛒 ショップ</button>
+ <div class="grid"><button onclick="tqSnapshot('care')">📸 画像保存</button><button onclick="tqOpenBoard()">🌍 みんなの記録</button></div>
  <div class="box" id="shopBox" style="display:none"><b>お買い物</b> <span id="coinTxt"></span><div class="grid" id="shop"></div>
  <div class="small">装備は買うと自動で身につける（攻撃・防御アップ）</div></div>
  <div class="box"><b>次の相手</b><div id="enemyList"></div></div>
@@ -104,11 +105,12 @@ button:disabled{opacity:.4}
   <button onclick="act('run')">にげる</button>
  </div>
  <div class="cmd" id="sub" style="display:none"></div>
+ <button style="width:100%;margin:8px 0" onclick="tqSnapshot('battle')">📸 画像保存</button>
  <button id="nextBtn" style="display:none;width:100%;background:#7f1d2d;font-size:18px;margin-bottom:8px" onclick="nextBattle()">⚔️ 次へ進む</button>
  <button id="backBtn" style="display:none;width:100%;background:#14532d;font-size:18px" onclick="endBattle()">お世話画面にもどる</button>
 </div>
 
-<p class="small"><button id="sndBtn" style="font-size:12px;padding:6px 12px" onclick="toggleSnd()">🔊 音ON</button> <button style="font-size:12px;padding:6px 12px" onclick="resetGame()">最初からやり直す</button><br><br>MEGANE NO OSSAN PRODUCE / ver 20261215-29</p>
+<p class="small"><button id="sndBtn" style="font-size:12px;padding:6px 12px" onclick="toggleSnd()">🔊 音ON</button> <button style="font-size:12px;padding:6px 12px" onclick="resetGame()">最初からやり直す</button><br><br>MEGANE NO OSSAN PRODUCE / ver 20261215-30</p>
 
 <div id="ending" style="display:none;position:fixed;inset:0;background:#000;z-index:60;overflow:hidden;text-align:center;color:#fff">
  <div id="credits" style="position:absolute;left:0;right:0;top:100%;animation:creditScroll 45s linear forwards;line-height:2.2;font-size:18px">
@@ -426,4 +428,312 @@ function endBattle(msg){playBgm('care');
 function resetGame(){if(confirm('セーブを消して最初からやり直す？')){localStorage.removeItem('temabattle_v1');location.reload()}}
 render();
 setInterval(render,30000);
-</script></body></html>
+</script><style>
+#boardOverlay{display:none;position:fixed;inset:0;background:rgba(10,6,16,.72);z-index:80;overflow-y:auto;padding:14px 10px}
+#boardSheet{max-width:480px;margin:0 auto;background:#fff8ec;color:#3b3028;border-radius:18px;padding:16px 14px;font-family:sans-serif}
+#boardSheet h2{text-align:center;margin:4px 0 10px;font-size:19px}
+.bPost{border:2px solid #eadbc5;border-radius:14px;padding:10px;margin-bottom:12px;background:#fffdf8}
+.bImg{width:100%;border-radius:10px;display:block}
+.bName{font-weight:900}.bMeta{font-size:11px;opacity:.6}
+.bLine{font-weight:700;line-height:1.55;margin-top:4px;white-space:pre-wrap}
+.bStats{font-size:12px;opacity:.75;line-height:1.6}
+.bActs{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.miniBtn{border:2px solid #eadbc5;background:#fff;border-radius:999px;padding:6px 14px;font-size:13px;font-weight:800;color:#3b3028;cursor:pointer;font-family:inherit}
+.miniBtn.liked{background:#ffe9d9;border-color:#e8895b;color:#c2541f}
+.bClose{width:100%;margin-top:8px;background:#2b2140}
+.cRow{border-bottom:1px dashed #eadbc5;padding:7px 2px}
+.cName{font-size:12px;font-weight:900}.cDate{font-size:11px;opacity:.6}
+.cBody{font-size:14px;font-weight:700;line-height:1.5;white-space:pre-wrap}
+.comInput{width:100%;box-sizing:border-box;border:2px solid #eadbc5;border-radius:12px;padding:10px;font-size:15px;font-family:inherit;margin-top:8px;background:#fff;color:#3b3028}
+.bThumb{width:100%;border-radius:12px;display:block;margin-bottom:10px}
+.bMsg{text-align:center;font-weight:700;padding:14px 0}
+.bDl{display:block;text-align:center;margin-top:8px;padding:13px 6px;border-radius:10px;border:2px solid #7f1d2d;background:#7f1d2d;color:#fff;font-weight:bold;text-decoration:none}
+</style>
+<div id="boardOverlay"><div id="boardSheet"></div></div>
+<script>
+(function(){
+"use strict";
+var API_BASE="https://megantchi-api.vercel.app";
+var GAME="temabattle";
+var LIKES_KEY="temabattle_likes",NAME_KEY="temabattle_board_name",MYPOST_KEY="temabattle_myposts",MYCOM_KEY="temabattle_mycomments",ADMIN_LS="megaboard_admin_key";
+var adm={active:true,form:false},comCtx={id:null,name:""},comRefreshFn=null,boardCache=null,snap=null;
+function $(id){return document.getElementById(id)}
+function esc(t){return String(t==null?"":t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+function fmtDate(iso){var d=new Date(iso);if(isNaN(d.getTime()))return"";return(d.getMonth()+1)+"/"+d.getDate()}
+function tokMap(k){try{return JSON.parse(localStorage.getItem(k))||{}}catch(e){return{}}}
+function saveTok(k,id,tok){if(id==null||!tok)return;var m=tokMap(k);m[id]=tok;try{localStorage.setItem(k,JSON.stringify(m))}catch(e){}}
+function dropTok(k,id){var m=tokMap(k);if(id in m){delete m[id];try{localStorage.setItem(k,JSON.stringify(m))}catch(e){}}}
+function myTok(k,id){return tokMap(k)[id]||null}
+function adminKey(){try{return localStorage.getItem(ADMIN_LS)||""}catch(e){return""}}
+function adminMode(){return adm.active&&!!adminKey()}
+function canDel(k,id){return adminMode()||!!myTok(k,id)}
+function authFields(k,id){if(adminMode())return{admin:adminKey()};return{token:myTok(k,id)}}
+function adminAuthFail(){try{localStorage.removeItem(ADMIN_LS)}catch(e){}adm.active=false;adm.form=false;alert("⚠️ 合言葉が違うみたいやで")}
+function likedSet(){try{return JSON.parse(localStorage.getItem(LIKES_KEY))||[]}catch(e){return[]}}
+function isLiked(id){return likedSet().indexOf(id)>=0}
+function setLiked(id,on){var a=likedSet(),i=a.indexOf(id);if(on&&i<0)a.push(id);if(!on&&i>=0)a.splice(i,1);try{localStorage.setItem(LIKES_KEY,JSON.stringify(a))}catch(e){}}
+var overlay=$("boardOverlay"),sheet=$("boardSheet");
+function showSheet(html){overlay.style.display="block";sheet.innerHTML=html;overlay.scrollTop=0}
+function closeBoard(){overlay.style.display="none"}
+overlay.addEventListener("click",function(e){if(e.target===overlay)closeBoard()});
+function armDelete(btn,exec){
+ if(btn.getAttribute("data-armed")==="1"){btn.disabled=true;btn.textContent="📡 削除中…";exec();return}
+ btn.setAttribute("data-armed","1");var orig=btn.textContent;btn.textContent="ほんまに消す？";btn.classList.add("liked");
+ setTimeout(function(){btn.setAttribute("data-armed","0");if(!btn.disabled){btn.textContent=orig;btn.classList.remove("liked")}},3000);
+}
+function adminBarHtml(){
+ if(adm.form)return"<div style='text-align:center;margin-bottom:10px;'><input type='password' id='admKeyInput' class='comInput' placeholder='合言葉' style='margin-top:0;'><div class='bActs' style='justify-content:center;'><button class='miniBtn' id='admOk'>決定</button><button class='miniBtn' id='admCancel'>やめる</button></div></div>";
+ if(adminKey())return"<div style='text-align:center;margin-bottom:10px;'><button class='miniBtn' id='admToggle'>"+(adm.active?"🔓 管理中":"🔑 管理")+"</button> <button class='miniBtn' id='admForget'>合言葉を忘れる</button></div>";
+ return"<div style='text-align:center;margin-bottom:10px;'><button class='miniBtn' id='admToggle'>🔑 管理</button></div>";
+}
+function wireAdminBar(){
+ var t=$("admToggle");if(t)t.addEventListener("click",function(){if(!adminKey()){adm.form=true;renderBoard()}else{adm.active=!adm.active;renderBoard()}});
+ var f=$("admForget");if(f)f.addEventListener("click",function(){try{localStorage.removeItem(ADMIN_LS)}catch(e){}adm.active=false;adm.form=false;renderBoard()});
+ var okb=$("admOk");if(okb)okb.addEventListener("click",function(){var v=($("admKeyInput").value||"").trim();if(!v){alert("合言葉を入れてな");return}try{localStorage.setItem(ADMIN_LS,v)}catch(e){}adm.form=false;adm.active=true;renderBoard()});
+ var ca=$("admCancel");if(ca)ca.addEventListener("click",function(){adm.form=false;renderBoard()});
+}
+function postJson(payload){return fetch(API_BASE+"/api/petposts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)}).then(function(r){return r.json().then(function(j){return{okHttp:r.ok,status:r.status,j:j}})})}
+function openBoard(){
+ showSheet("<h2>🌍 みんなの記録</h2><p class='bMsg'>読み込み中やで…📡</p><button class='bClose' id='bClose'>とじる</button>");
+ $("bClose").addEventListener("click",closeBoard);
+ fetch(API_BASE+"/api/petposts?game="+GAME).then(function(r){if(!r.ok)throw new Error("http");return r.json()})
+ .then(function(j){boardCache=j;renderBoard()})
+ .catch(function(){sheet.innerHTML="<h2>🌍 みんなの記録</h2><p class='bMsg'>📡 つながらへんかった…<br>電波のええとこでもう一回試してみてな</p><button class='bClose' id='bClose'>とじる</button>";$("bClose").addEventListener("click",closeBoard)});
+}
+function renderBoard(){
+ var j=boardCache||{},posts=Array.isArray(j.posts)?j.posts:[];
+ var html="<h2>🌍 みんなの記録</h2>"+adminBarHtml()+"<p style='text-align:center;font-weight:900;color:#7f1d2d;margin:2px 0 12px;'>てまりクエストの投稿："+(typeof j.total==="number"?j.total:posts.length)+"</p>";
+ if(!posts.length)html+="<p class='bMsg'>まだ投稿がないわ。お世話か戦闘の「📸 画像保存」から第一号になってみる？</p>";
+ for(var i=0;i<posts.length;i++){var p=posts[i];
+  html+="<div class='bPost'><img class='bImg' src='"+API_BASE+"/api/petposts?img_for="+p.id+"' alt=''>"
+   +"<span class='bName'>"+esc(p.name)+"</span> <span class='bMeta'>"+fmtDate(p.created_at)+"</span>"
+   +"<div class='bLine'>"+esc(p.line)+"</div><div class='bStats'>"+esc(p.stats)+"</div>"
+   +"<div class='bActs'><button class='miniBtn' data-like='"+p.id+"'>👍 <span data-likecount='"+p.id+"'>"+(p.likes||0)+"</span></button>"
+   +"<button class='miniBtn' data-com='"+p.id+"' data-comname='"+esc(p.name)+"'>💬 コメント ("+(p.comment_count||0)+")</button>"
+   +(canDel(MYPOST_KEY,p.id)?"<button class='miniBtn' data-del='"+p.id+"'>🗑 削除</button>":"")
+   +"</div></div>";
+ }
+ html+="<button class='bClose' id='bClose'>とじる</button>";
+ sheet.innerHTML=html;$("bClose").addEventListener("click",closeBoard);
+ wireBoardButtons(sheet);wireAdminBar();
+}
+function wireBoardButtons(root){
+ var likes=root.querySelectorAll("[data-like]");
+ for(var i=0;i<likes.length;i++)(function(btn){
+  var id=parseInt(btn.getAttribute("data-like"),10);
+  if(isLiked(id))btn.classList.add("liked");
+  btn.addEventListener("click",function(){
+   var on=!isLiked(id),span=root.querySelector("[data-likecount='"+id+"']"),cur=span?(parseInt(span.textContent,10)||0):0;
+   setLiked(id,on);btn.classList.toggle("liked",on);if(span)span.textContent=Math.max(0,cur+(on?1:-1));
+   postJson({action:"like",id:id,delta:on?1:-1,game:GAME}).then(function(x){if(x.okHttp&&x.j&&x.j.ok&&span)span.textContent=x.j.likes;else throw new Error("bad")})
+   .catch(function(){setLiked(id,!on);btn.classList.toggle("liked",!on);if(span)span.textContent=cur;alert("⚠️ いいねできひんかった…通信を確かめてな")});
+  });
+ })(likes[i]);
+ var coms=root.querySelectorAll("[data-com]");
+ for(var j=0;j<coms.length;j++)(function(btn){btn.addEventListener("click",function(){openComments(parseInt(btn.getAttribute("data-com"),10),btn.getAttribute("data-comname")||"")})})(coms[j]);
+ var dels=root.querySelectorAll("[data-del]");
+ for(var m=0;m<dels.length;m++)(function(btn){
+  var id=parseInt(btn.getAttribute("data-del"),10);
+  btn.addEventListener("click",function(){armDelete(btn,function(){
+   var payload={action:"delete",id:id,game:GAME},af=authFields(MYPOST_KEY,id);
+   if(af.admin)payload.admin=af.admin;else payload.token=af.token;
+   postJson(payload).then(function(x){
+    if(x.okHttp&&x.j&&x.j.ok){dropTok(MYPOST_KEY,id);if(boardCache&&Array.isArray(boardCache.posts)){boardCache.posts=boardCache.posts.filter(function(pp){return pp.id!==id});if(typeof boardCache.total==="number")boardCache.total=Math.max(0,boardCache.total-1)}renderBoard()}
+    else if(x.status===403){adminAuthFail();renderBoard()}
+    else{btn.disabled=false;btn.setAttribute("data-armed","0");btn.textContent="🗑 削除";btn.classList.remove("liked");alert("⚠️ 削除できひんかった…")}
+   }).catch(function(){btn.disabled=false;btn.setAttribute("data-armed","0");btn.textContent="🗑 削除";btn.classList.remove("liked");alert("⚠️ 削除できひんかった…通信を確かめてな")});
+  })});
+ })(dels[m]);
+}
+function wireCommentDeletes(root,postId){
+ var dels=root.querySelectorAll("[data-cdel]");
+ for(var i=0;i<dels.length;i++)(function(btn){
+  var cid=parseInt(btn.getAttribute("data-cdel"),10);
+  btn.addEventListener("click",function(){armDelete(btn,function(){
+   var payload={action:"delete_comment",id:cid,game:GAME},af=authFields(MYCOM_KEY,cid);
+   if(af.admin)payload.admin=af.admin;else payload.token=af.token;
+   postJson(payload).then(function(x){
+    if(x.okHttp&&x.j&&x.j.ok){dropTok(MYCOM_KEY,cid);if(comRefreshFn)comRefreshFn()}
+    else if(x.status===403){adminAuthFail();if(comCtx.id!=null)openComments(comCtx.id,comCtx.name)}
+    else{btn.disabled=false;btn.setAttribute("data-armed","0");btn.textContent="🗑 削除";btn.classList.remove("liked");alert("⚠️ 削除できひんかった…")}
+   }).catch(function(){btn.disabled=false;btn.setAttribute("data-armed","0");btn.textContent="🗑 削除";btn.classList.remove("liked");alert("⚠️ 削除できひんかった…通信を確かめてな")});
+  })});
+ })(dels[i]);
+}
+function openComments(postId,posterName){
+ comCtx={id:postId,name:posterName};
+ showSheet("<h2>💬 コメント</h2><p style='text-align:center;font-weight:900;color:#7f1d2d;'>"+esc(posterName)+" さんの投稿へのコメント</p>"
+  +"<div id='comList'><p class='bMsg'>読み込み中やで…📡</p></div>"
+  +"<input type='text' id='comName' class='comInput' maxlength='20' placeholder='なまえ（20字まで）'>"
+  +"<textarea id='comBody' class='comInput' maxlength='100' rows='2' placeholder='コメント（100字まで・URLは書けへんで）'></textarea>"
+  +"<button class='bClose' id='comSend'>💬 投稿する</button>"
+  +"<button class='bClose' id='comBack'>← みんなの記録にもどる</button>");
+ $("comBack").addEventListener("click",openBoard);
+ try{$("comName").value=localStorage.getItem(NAME_KEY)||""}catch(e){}
+ function renderList(list){
+  var el=$("comList");if(!el)return;
+  if(!list||!list.length){el.innerHTML="<p class='bMsg'>まだコメントがないわ。最初のコメントをどうぞ</p>";return}
+  var html="";
+  for(var i=0;i<list.length;i++){var c=list[i];
+   html+="<div class='cRow'><span class='cName'>"+esc(c.name)+"</span> <span class='cDate'>"+fmtDate(c.created_at)+"</span><div class='cBody'>"+esc(c.body)+"</div>"
+    +(canDel(MYCOM_KEY,c.id)?"<div style='margin-top:4px;'><button class='miniBtn' data-cdel='"+c.id+"'>🗑 削除</button></div>":"")+"</div>";
+  }
+  el.innerHTML=html;wireCommentDeletes(el,postId);
+ }
+ function loadComments(){
+  fetch(API_BASE+"/api/petposts?comments_for="+postId+"&game="+GAME).then(function(r){return r.json()})
+  .then(function(j){renderList(j&&j.comments)})
+  .catch(function(){var el=$("comList");if(el)el.innerHTML="<p class='bMsg'>📡 つながらへんかった…</p>"});
+ }
+ comRefreshFn=loadComments;loadComments();
+ $("comSend").addEventListener("click",function(){
+  var body=$("comBody").value.trim();if(!body){alert("コメントを書いてな");return}
+  var btn=this;btn.disabled=true;btn.textContent="📡 送信中…";
+  try{localStorage.setItem(NAME_KEY,$("comName").value.trim())}catch(e){}
+  postJson({action:"comment",id:postId,game:GAME,name:$("comName").value,body:body}).then(function(x){
+   btn.disabled=false;btn.textContent="💬 投稿する";
+   if(x.okHttp&&x.j&&x.j.ok){if(x.j.commentId&&x.j.delToken)saveTok(MYCOM_KEY,x.j.commentId,x.j.delToken);$("comBody").value="";renderList(x.j.comments)}
+   else if(x.j&&x.j.error==="url not allowed")alert("⚠️ URL入りのコメントは投稿できひんねん");
+   else alert("⚠️ 投稿できひんかった…");
+  }).catch(function(){btn.disabled=false;btn.textContent="💬 投稿する";alert("⚠️ 投稿できひんかった…通信を確かめてな")});
+ });
+}
+/* ---------- 画像保存（Canvas合成） ---------- */
+function loadImg(src){
+ return new Promise(function(resolve){
+  if(!src){resolve(null);return}
+  var im=new Image();
+  if(src.indexOf("data:")!==0)im.crossOrigin="anonymous";
+  im.onload=function(){resolve(im)};
+  im.onerror=function(){resolve(null)};
+  im.src=src;
+ });
+}
+function drawCover(x,im,dx,dy,dw,dh){
+ if(!im)return;
+ var s=Math.max(dw/im.naturalWidth,dh/im.naturalHeight),w=im.naturalWidth*s,h=im.naturalHeight*s;
+ x.drawImage(im,dx+(dw-w)/2,dy+(dh-h)/2,w,h);
+}
+function drawContain(x,im,cx,bottom,maxW,maxH){
+ if(!im)return;
+ var s=Math.min(maxW/im.naturalWidth,maxH/im.naturalHeight),w=im.naturalWidth*s,h=im.naturalHeight*s;
+ x.drawImage(im,cx-w/2,bottom-h,w,h);
+}
+function wrapLines(x,text,maxW){
+ var out=[],paras=String(text||"").split("\n");
+ for(var p=0;p<paras.length;p++){
+  var line="";
+  for(var i=0;i<paras[p].length;i++){
+   var ch=paras[p][i];
+   if(x.measureText(line+ch).width>maxW&&line){out.push(line);line=ch}else line+=ch;
+  }
+  out.push(line);
+ }
+ return out;
+}
+function roundRect(x,px,py,w,h,r){
+ x.beginPath();x.moveTo(px+r,py);x.arcTo(px+w,py,px+w,py+h,r);x.arcTo(px+w,py+h,px,py+h,r);x.arcTo(px,py+h,px,py,r);x.arcTo(px,py,px+w,py,r);x.closePath();
+}
+function eqEmoji(){
+ var out=[];
+ if(S.equip.includes("kanzashi"))out.push("🌸");
+ if(S.equip.includes("ougi"))out.push("🌙");
+ if(S.equip.includes("obi"))out.push("🎀");
+ var w=SHOP.find(function(s){return s.weapon&&S.equip.includes(s.id)});
+ if(w)out.push(w.weapon);
+ return out.join(" ");
+}
+function statsLine(){return "てまりちゃん Lv"+S.lv+"　HP "+S.hp+"/"+maxHp()+"　MP "+S.mp+"/"+maxMp()+"　攻撃 "+atk()+"　防御 "+def()}
+function makeSnapshot(kind){
+ var W=600,H=750,c=document.createElement("canvas");c.width=W;c.height=H;
+ var x=c.getContext("2d");
+ var temSrc=$("temari").src;
+ var jobs=[loadImg(temSrc)];
+ if(kind==="care"){jobs.push(loadImg("https://meganemegane03.github.io/tem-room.jpg"));jobs.push(loadImg($("pome").src))}
+ else{jobs.push(loadImg($("enemyImg").src))}
+ return Promise.all(jobs).then(function(imgs){
+  var tem=imgs[0];
+  x.fillStyle="#1a1420";x.fillRect(0,0,W,H);
+  if(kind==="care"){
+   drawCover(x,imgs[1],0,0,W,668);
+   drawContain(x,imgs[2],505,660,150,190);
+   drawContain(x,tem,285,665,360,520);
+   var eq=eqEmoji();
+   if(eq){x.font="34px sans-serif";x.textAlign="center";x.fillText(eq,300,120)}
+   var bubble=$("bubble").textContent;
+   x.font="bold 21px sans-serif";
+   var lines=wrapLines(x,bubble,470).slice(0,3),bh=lines.length*29+24;
+   x.fillStyle="rgba(255,255,255,.95)";roundRect(x,45,18,510,bh,16);x.fill();
+   x.fillStyle="#333";x.textAlign="center";
+   for(var i=0;i<lines.length;i++)x.fillText(lines[i],300,52+i*29);
+  }else{
+   var grad=x.createRadialGradient(300,300,60,300,300,420);
+   grad.addColorStop(0,"#3a2a4d");grad.addColorStop(1,"#100b18");
+   x.fillStyle=grad;x.fillRect(0,0,W,668);
+   drawContain(x,imgs[1],330,620,430,520);
+   drawContain(x,tem,95,630,150,230);
+   if(E){
+    x.fillStyle="rgba(0,0,0,.65)";roundRect(x,330,18,252,86,12);x.fill();
+    x.strokeStyle="#fff";x.lineWidth=2;roundRect(x,330,18,252,86,12);x.stroke();
+    x.fillStyle="#fff";x.textAlign="left";x.font="bold 21px sans-serif";
+    x.fillText(E.name,346,48);
+    x.font="17px sans-serif";x.fillText("HP "+Math.max(0,E.hp)+"/"+E.max,346,74);
+    x.fillStyle="#444";x.fillRect(346,82,220,10);
+    x.fillStyle="#4ade80";x.fillRect(346,82,220*Math.max(0,E.hp)/E.max,10);
+   }
+   x.font="bold 20px sans-serif";x.fillStyle="#fff";x.textAlign="left";
+   var msgLines=wrapLines(x,$("msg").textContent,520).slice(0,4);
+   for(var j=0;j<msgLines.length;j++)x.fillText(msgLines[j],40,600+j*27);
+  }
+  x.fillStyle="#000";x.fillRect(0,668,W,82);
+  x.strokeStyle="#fff";x.lineWidth=3;x.strokeRect(4,672,W-8,74);
+  x.fillStyle="#fff";x.textAlign="center";
+  x.font="bold 24px sans-serif";x.fillText("🧶 てまりクエスト",300,702);
+  x.font="bold 18px sans-serif";x.fillText(statsLine(),300,730);
+  return c;
+ });
+}
+function canvasB64(c){
+ var q=0.8,url=c.toDataURL("image/jpeg",q),prefix="data:image/jpeg;base64,";
+ while(url.length-prefix.length>190000&&q>0.35){q-=0.15;url=c.toDataURL("image/jpeg",q)}
+ return{url:url,b64:url.slice(prefix.length)};
+}
+function snapshot(kind){
+ showSheet("<h2>📸 画像を作ってるで…</h2><p class='bMsg'>ちょっと待ってな</p>");
+ makeSnapshot(kind).then(function(c){
+  var enc=canvasB64(c);
+  var line=kind==="care"?$("bubble").textContent:($("msg").textContent.split("\n")[0]||"戦闘中！");
+  snap={kind:kind,url:enc.url,b64:enc.b64,line:line.slice(0,200),stats:statsLine()};
+  showSheet("<h2>📸 できたで！</h2>"
+   +"<img class='bThumb' src='"+enc.url+"' alt='てまりクエストの画像'>"
+   +"<p style='font-size:13px;line-height:1.6;text-align:center;'>画像を<b>長押し</b>すると写真に保存できるで。</p>"
+   +"<a class='bDl' href='"+enc.url+"' download='temari-quest.jpg'>⬇️ 画像をダウンロード</a>"
+   +"<input type='text' id='pName' class='comInput' maxlength='20' placeholder='なまえ（20字まで）'>"
+   +"<input type='text' id='pLine' class='comInput' maxlength='100' placeholder='ひとこと（100字まで）'>"
+   +"<p style='font-size:12px;opacity:.7;line-height:1.6;'>「みんなの記録」に投稿すると、この画像とひとことが公開されるで。投稿は任意や。</p>"
+   +"<button class='bClose' id='pSend'>🌍 みんなの記録に投稿する</button>"
+   +"<button class='bClose' id='pCancel'>とじる</button>");
+  try{$("pName").value=localStorage.getItem(NAME_KEY)||""}catch(e){}
+  $("pLine").value=snap.line;
+  $("pCancel").addEventListener("click",closeBoard);
+  $("pSend").addEventListener("click",function(){
+   if(!confirm("この画像を「みんなの記録」に投稿する？"))return;
+   var btn=this;btn.disabled=true;btn.textContent="📡 投稿中…";
+   var name=$("pName").value.trim(),line2=$("pLine").value.trim()||snap.line;
+   try{localStorage.setItem(NAME_KEY,name)}catch(e){}
+   postJson({action:"post",game:GAME,name:name,line:line2,stats:snap.stats,rare:false,img:snap.b64}).then(function(x){
+    if(x.okHttp&&x.j&&x.j.ok){if(x.j.id&&x.j.delToken)saveTok(MYPOST_KEY,x.j.id,x.j.delToken);openBoard()}
+    else{btn.disabled=false;btn.textContent="🌍 みんなの記録に投稿する";alert("⚠️ 投稿できひんかった…通信を確かめてな")}
+   }).catch(function(){btn.disabled=false;btn.textContent="🌍 みんなの記録に投稿する";alert("⚠️ 投稿できひんかった…通信を確かめてな")});
+  });
+ }).catch(function(){
+  showSheet("<h2>📸 画像保存</h2><p class='bMsg'>⚠️ 画像を作れへんかった…もう一回試してな</p><button class='bClose' id='bClose'>とじる</button>");
+  $("bClose").addEventListener("click",closeBoard);
+ });
+}
+window.tqSnapshot=snapshot;
+window.tqOpenBoard=openBoard;
+window.__tqBoard={openBoard:openBoard,openComments:openComments,makeSnapshot:makeSnapshot,snapshot:snapshot,renderBoard:renderBoard,canvasB64:canvasB64};
+})();
+</script>
+</body></html>
