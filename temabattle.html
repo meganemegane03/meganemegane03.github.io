@@ -108,7 +108,7 @@ button:disabled{opacity:.4}
  <button id="backBtn" style="display:none;width:100%;background:#14532d;font-size:18px" onclick="endBattle()">お世話画面にもどる</button>
 </div>
 
-<p class="small"><button id="sndBtn" style="font-size:12px;padding:6px 12px" onclick="toggleSnd()">🔊 音ON</button> <button style="font-size:12px;padding:6px 12px" onclick="resetGame()">最初からやり直す</button><br><br>MEGANE NO OSSAN PRODUCE / ver 20261215-27</p>
+<p class="small"><button id="sndBtn" style="font-size:12px;padding:6px 12px" onclick="toggleSnd()">🔊 音ON</button> <button style="font-size:12px;padding:6px 12px" onclick="resetGame()">最初からやり直す</button><br><br>MEGANE NO OSSAN PRODUCE / ver 20261215-28</p>
 
 <div id="ending" style="display:none;position:fixed;inset:0;background:#000;z-index:60;overflow:hidden;text-align:center;color:#fff">
  <div id="credits" style="position:absolute;left:0;right:0;top:100%;animation:creditScroll 45s linear forwards;line-height:2.2;font-size:18px">
@@ -396,6 +396,7 @@ function win(){sfx('win');
  var rewardName=(SHOP.find(function(s){return s.id===rewardId})||{}).name;
  var rewardNew=rewardId&&!S.owned.includes(rewardId);
  if(rewardNew)S.owned.push(rewardId);
+ if(!E.isMob){try{var _from=new URLSearchParams(location.search).get('from');var _d=new Date();var _ds=_d.getFullYear()+'-'+('0'+(_d.getMonth()+1)).slice(-2)+'-'+('0'+_d.getDate()).slice(-2);var _old=JSON.parse(localStorage.getItem('megane_temabattle_link')||'null');if(_from==='temaritchi'&&(!_old||_old.date!==_ds))localStorage.setItem('megane_temabattle_link',JSON.stringify({date:_ds,boss:E.name,points:3,from:'temaritchi'}))}catch(e){}}
  if(E.isMob){S.mob++}else if(!last){S.stage++;S.mob=0}else{S.mob=0}
  setMsg(E.name+'を倒した！\n'+dropName+'と '+coin+'円を手に入れた！\n経験値+'+exp+up+(E.isMob?(S.mob>=5?'\n次は '+ENEMIES[Math.min(S.stage,ENEMIES.length-1)].name+' が待ってるで！':'\n弱い敵 '+S.mob+'/5 体目を倒した！'):last?'\nめがねのおっさんを倒した！ てまりちゃんの勝ちや🏆':'\n次の相手が現れるようになった！')+(rewardNew?'\n'+rewardName+'を手に入れた！ お店で装備できるで！':''));
  bRender();busy=true;over=true;
