@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>てまりっち</title>
-<link rel="apple-touch-icon" href="tem-tem-icon-192.png">
-<link rel="icon" type="image/png" href="tem-tem-icon-192.png">
+<link rel="apple-touch-icon" href="tem-icon-192.png">
+<link rel="icon" type="image/png" href="tem-icon-192.png">
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   body { font-family:"Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif; background:#f3ead8; color:#4a3524; max-width:480px; margin:0 auto; min-height:100vh; }
@@ -125,22 +125,22 @@
 <div id="toast"></div>
 <script>
 "use strict";
-var APP_VERSION = "20261215-1";
+var APP_VERSION = "20261215-2";
 var SAVE_KEY = "temaritchi_v1";
 var SET_KEY = "temaritchi_settings";
 
 var IMG = {
-  normal:"tem-tem-normal.webp", hohomi:"tem-tem-hohomi.webp", egao:"tem-tem-egao.webp",
-  komari:"tem-tem-komari.webp", nemui:"tem-tem-nemui.webp",
-  komariN:"tem-tem-komari-navy.webp", nemuiN:"tem-tem-nemui-navy.webp",
-  oishii:"tem-tem-oishii.webp", bikkuri:"tem-tem-bikkuri.webp", doya:"tem-tem-doya.webp", aiinFace:"tem-tem-aiinface.webp", ball:"tem-tem-ball.webp", warashi:"tem-tem-warashi.webp", warashi2:"tem-tem-warashi2.webp", dash2:"tem-tem-dash2.webp", tere:"tem-tem-tere.webp", uttori:"tem-tem-uttori.webp", akubi:"tem-tem-akubi.webp", mu:"tem-tem-mu.webp", headless:"tem-tem-headless.webp", ballNavy:"tem-tem-ball-navy.webp",
-  spring:"tem-tem-kimono-spring.webp", summer:"tem-tem-kimono-summer.webp",
-  autumn:"tem-tem-kimono-autumn.webp", winter:"tem-tem-kimono-winter.webp",
+  normal:"tem-normal.webp", hohomi:"tem-hohomi.webp", egao:"tem-egao.webp",
+  komari:"tem-komari.webp", nemui:"tem-nemui.webp",
+  komariN:"tem-komari-navy.webp", nemuiN:"tem-nemui-navy.webp",
+  oishii:"tem-oishii.webp", bikkuri:"tem-bikkuri.webp", doya:"tem-doya.webp", aiinFace:"tem-aiinface.webp", ball:"tem-ball.webp", warashi:"tem-warashi.webp", warashi2:"tem-warashi2.webp", dash2:"tem-dash2.webp", tere:"tem-tere.webp", uttori:"tem-uttori.webp", akubi:"tem-akubi.webp", mu:"tem-mu.webp", headless:"tem-headless.webp", ballNavy:"tem-ball-navy.webp",
+  spring:"tem-kimono-spring.webp", summer:"tem-kimono-summer.webp",
+  autumn:"tem-kimono-autumn.webp", winter:"tem-kimono-winter.webp",
   room:"tem-room.jpg",
   roomSpring:"tem-room-spring.jpg", roomSummer:"tem-room-summer.jpg",
   roomAutumn:"tem-room-autumn.jpg", roomWinter:"tem-room-winter.jpg",
   memorial:"tem-memorial.jpg", treasure:"tem-treasure.jpg",
-  dash:"tem-tem-dash.webp", aiin:"tem-aiin.jpg", nagi:"tem-nagi.jpg"
+  dash:"tem-dash.webp", aiin:"tem-aiin.jpg", nagi:"tem-nagi.jpg"
 };
 function roomImg(){ var s = seasonNow(); return IMG["room" + s.charAt(0).toUpperCase() + s.slice(1)] || IMG.room; }
 var KIMONOS = [
@@ -693,7 +693,7 @@ $("btnZukan").addEventListener("click", function(){
   html += "</div><h2 style='margin-top:18px;'>🎀 小物コレクション</h2><div class='zukanGrid'>";
   for (var a=0;a<ACCESSORIES.length;a++){
     var ac = ACCESSORIES[a], gotA = !!S.accessories[ac.id];
-    html += "<div class='zukanCell" + (gotA ? "" : " locked") + "'>" + (gotA ? "<img src='tem-tem-acc-" + ac.id + ".webp' style='width:88px;height:88px;object-fit:contain;'>" : "<div style='font-size:30px;padding:10px 0;'>？</div>") + "<br>" + (gotA ? ac.name : "？？？") + "<br><small>" + ac.how + "もらえます</small></div>";
+    html += "<div class='zukanCell" + (gotA ? "" : " locked") + "'>" + (gotA ? "<img src='tem-acc-" + ac.id + ".webp' style='width:88px;height:88px;object-fit:contain;'>" : "<div style='font-size:30px;padding:10px 0;'>？</div>") + "<br>" + (gotA ? ac.name : "？？？") + "<br><small>" + ac.how + "もらえます</small></div>";
   }
   html += "</div>";
   if (S.treasure) html += "<h2 style='margin-top:18px;'>🌸 宝物</h2><img class='bigImg' src='" + IMG.treasure + "' alt='手作りの手鞠'><p style='font-size:13px;text-align:center;color:#96754d;margin-top:6px;'>てまりさん手作りの手鞠（満開の日にいただきました）</p>";
