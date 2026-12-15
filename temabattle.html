@@ -111,7 +111,7 @@ button:disabled{opacity:.4}
  <button id="backBtn" style="display:none;width:100%;background:#14532d;font-size:18px" onclick="endBattle()">お世話画面にもどる</button>
 </div>
 
-<p class="small"><button id="sndBtn" style="font-size:12px;padding:6px 12px" onclick="toggleSnd()">🔊 音ON</button> <button style="font-size:12px;padding:6px 12px" onclick="resetGame()">最初からやり直す</button><br><br>MEGANE NO OSSAN PRODUCE / ver 20261216-2</p>
+<p class="small"><button id="sndBtn" style="font-size:12px;padding:6px 12px" onclick="toggleSnd()">🔊 音ON</button> <button style="font-size:12px;padding:6px 12px" onclick="resetGame()">最初からやり直す</button><br><br>MEGANE NO OSSAN PRODUCE / ver 20261216-3</p>
 
 <div id="ending" style="display:none;position:fixed;inset:0;background:#000;z-index:60;overflow:hidden;text-align:center;color:#fff">
  <div id="credits" style="position:absolute;left:0;right:0;top:100%;animation:creditScroll 45s linear forwards;line-height:2.2;font-size:18px">
@@ -751,6 +751,8 @@ function snapshot(kind){
 }
 window.tqSnapshot=snapshot;
 window.tqOpenBoard=openBoard;
+window.tqZukan=tqZukan;
+window.closeBoard=closeBoard;
 window.__tqBoard={openBoard:openBoard,openComments:openComments,makeSnapshot:makeSnapshot,snapshot:snapshot,renderBoard:renderBoard,canvasB64:canvasB64};
 })();
 </script>
