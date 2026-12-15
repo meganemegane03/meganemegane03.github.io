@@ -107,7 +107,7 @@ button:disabled{opacity:.4}
  <button id="backBtn" style="display:none;width:100%;background:#14532d;font-size:18px" onclick="endBattle()">お世話画面にもどる</button>
 </div>
 
-<p class="small"><button id="sndBtn" style="font-size:12px;padding:6px 12px" onclick="toggleSnd()">🔊 音ON</button> <button style="font-size:12px;padding:6px 12px" onclick="resetGame()">最初からやり直す</button><br><br>MEGANE NO OSSAN PRODUCE / ver 20261215-20</p>
+<p class="small"><button id="sndBtn" style="font-size:12px;padding:6px 12px" onclick="toggleSnd()">🔊 音ON</button> <button style="font-size:12px;padding:6px 12px" onclick="resetGame()">最初からやり直す</button><br><br>MEGANE NO OSSAN PRODUCE / ver 20261215-21</p>
 
 <div id="ending" style="display:none;position:fixed;inset:0;background:#000;z-index:60;overflow:hidden;text-align:center;color:#fff">
  <div id="credits" style="position:absolute;left:0;right:0;top:100%;animation:creditScroll 45s linear forwards;line-height:2.2;font-size:18px">
@@ -172,8 +172,8 @@ function render(){
  var season=['winter','winter','spring','spring','spring','summer','summer','summer','autumn','autumn','autumn','winter'][new Date().getMonth()];
  var temEl=document.getElementById('temari');
  if(S.equip.includes('wrestlerSet'))temEl.src=BOSSIMG.wrestler;
- else if(S.equip.includes('ichijoSet'))temEl.src=BOSSIMG.ichijo;
- else temEl.src='https://meganemegane03.github.io/'+(S.equip.includes('ossanSet')?'mog-ossan.webp':S.equip.includes('kimono')?'tem-kimono-'+season+'.webp':'tem-egao.webp');
+ else if(S.equip.includes('ichijoSet'))temEl.src='https://meganemegane03.github.io/tq-temari-otaku.webp';
+ else temEl.src='https://meganemegane03.github.io/'+(S.equip.includes('ossanSet')?'tq-temari-ossan.webp':S.equip.includes('kimono')?'tem-kimono-'+season+'.webp':'tem-egao.webp');
  var wEq=SHOP.find(function(s){return s.weapon&&S.equip.includes(s.id)});var wEl=document.getElementById('eqWeapon');wEl.textContent=wEq?wEq.weapon:'';wEl.style.display=wEq?'block':'none';
  document.getElementById('eqKanzashi').style.display=S.equip.includes('kanzashi')?'block':'none';
  document.getElementById('eqOugi').style.display=S.equip.includes('ougi')?'block':'none';
