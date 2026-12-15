@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>めがね神社の貝合わせ</title>
-<meta name="description" content="蛤の貝がらをめくって絵を合わせる、平安の遊び。本格的な絵柄の貝合わせゲーム。">
+<title>hellっち合わせ</title>
+<meta name="description" content="hellっちのポーズをめくって合わせる、神経衰弱ゲーム。">
 <link rel="icon" href="kai-icon-192.png">
 <link rel="apple-touch-icon" href="kai-icon-512.png">
 <meta name="theme-color" content="#7a4a56">
@@ -78,14 +78,14 @@
 <body>
 <header>
   <div class="shrine-name">めがね神社</div>
-  <h1>🐚 貝合わせ</h1>
-  <div class="sub">蛤の貝がら、絵が合うのはどれとどれ？</div>
+  <h1>🕶️ hellっち合わせ</h1>
+  <div class="sub">同じポーズのhellっち、どれとどれ？</div>
 </header>
 <main>
   <div class="hud">
     <div><span>手数</span><b id="hudMoves">0</b></div>
     <div><span>時間</span><b id="hudTime">0:00</b></div>
-    <div><span>揃った貝</span><b id="hudPairs">0 / 7</b></div>
+    <div><span>揃ったポーズ</span><b id="hudPairs">0 / 12</b></div>
   </div>
   <div id="board"></div>
   <div class="resultCard" id="resultCard">
@@ -102,23 +102,28 @@
   <div class="panel" id="panel"></div>
 </main>
 <footer>
-  <div>※ 貝合わせは、平安時代から伝わる遊びを元にしたゲームです。</div>
+  <div>※ 貝合わせを元にした、hellっちのポーズ合わせゲームです。</div>
   <div>MEGANE NO OSSAN PRODUCE</div>
   <div id="verLabel"></div>
 </footer>
 
 <script>
 "use strict";
-var APP_VERSION = "20261210-2";
+var APP_VERSION = "20261215-1";
 var SAVE_KEY = "megane_kaiawase_v1";
 var MOTIFS = [
-  { id:"sakura", name:"桜", img:"kai-sakura.webp" },
-  { id:"tsuru", name:"鶴", img:"kai-tsuru.webp" },
-  { id:"momiji", name:"紅葉", img:"kai-momiji.webp" },
-  { id:"matsu", name:"松", img:"kai-matsu.webp" },
-  { id:"cho", name:"蝶", img:"kai-cho.webp" },
-  { id:"tsuki", name:"月とうさぎ", img:"kai-tsuki.webp" },
-  { id:"ume", name:"梅", img:"kai-ume.webp" }
+  { id:"stand", name:"立ってる", img:"hell-stand.webp" },
+  { id:"walk", name:"歩いてる", img:"hell-walk.webp" },
+  { id:"bag", name:"買い物袋", img:"hell-bag.webp" },
+  { id:"squat", name:"しゃがんでる", img:"hell-squat.webp" },
+  { id:"chair", name:"椅子", img:"hell-chair.webp" },
+  { id:"lie", name:"寝転んでる", img:"hell-lie.webp" },
+  { id:"think", name:"考えてる", img:"hell-think.webp" },
+  { id:"phone", name:"スマホ", img:"hell-phone.webp" },
+  { id:"dance", name:"ダンス", img:"hell-dance.webp" },
+  { id:"banzai", name:"バンザイ", img:"hell-banzai.webp" },
+  { id:"ramen", name:"ラーメン", img:"hell-ramen.webp" },
+  { id:"sleep", name:"寝てる", img:"hell-sleep.webp" }
 ];
 var BACK_IMG = "kai-back.webp";
 var FLIP_BACK_MS = 1600;
@@ -231,7 +236,7 @@ function clearGame(){
     if (canWrite) {
       var pts = moves <= 13 ? 3 : 2;
       try { localStorage.setItem(LINK_KEY, JSON.stringify({ date: todayStr(), moves: moves, seconds: elapsed, points: pts, from: FROM })); } catch(e){}
-      $("linkMsg").textContent = "🐚 今日の貝合わせ、てまりっちに届きました（その日の最初のクリアだけ届きます）";
+      $("linkMsg").textContent = "🐚 今日のhellっち合わせ、てまりっちに届きました（その日の最初のクリアだけ届きます）";
       $("linkMsg").style.display = "block";
     }
     $("backBtn").style.display = "inline-block";
@@ -240,7 +245,7 @@ function clearGame(){
   var comment;
   if (moves <= 13) comment = "見事！ " + moves + "手で全そろい。記憶力バツグンや。";
   else if (moves <= 20) comment = moves + "手で全そろい。なかなかのもんや。";
-  else comment = moves + "手で全そろい。ゆっくり思い出すのも、貝合わせの味やな。";
+  else comment = moves + "手で全そろい。ゆっくり思い出すのも、hellっち合わせの味やな。";
   $("resultComment").textContent = comment + "（タイム " + fmtTime(elapsed) + "）";
   $("bestLine").textContent = "自己ベスト：" + S.bestMoves + "手 / " + fmtTime(S.bestSec) + (isBest ? " 🎊 新記録！" : "");
   $("resultCard").style.display = "block";
@@ -249,8 +254,8 @@ $("btnRestart").addEventListener("click", initGame);
 $("btnManual").addEventListener("click", function(){
   var p = $("panel");
   p.innerHTML = "<h2>❓ せつめい</h2><div class='manual'>" +
-    "<p>貝合わせは、平安時代の遊びです。蛤（はまぐり）の貝がらは、もともと対になっていたもの同士でしかピッタリ合わないことから、貝の内側に同じ絵を描いて、合う絵を探して遊びました。</p>" +
-    "<p>貝をタップすると裏返って絵が見えます。同じ絵のペアを探して、7組全部そろえてください。</p>" +
+    "<p>hellっち合わせは、貝合わせを元にしたポーズ合わせです。hellっちの同じポーズ同士がペアになります。</p>" +
+    "<p>カードをタップすると裏返ってポーズが見えます。同じポーズのペアを探して、12組全部そろえてください。</p>" +
     "<p>2枚めくると「1手」です。少ない手数でそろえるほど見事です。</p>" +
     "<p>記録（自己ベスト）はこの端末の中だけに保存されます。</p>" +
     "</div>";
