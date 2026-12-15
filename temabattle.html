@@ -108,7 +108,7 @@ button:disabled{opacity:.4}
  <button id="backBtn" style="display:none;width:100%;background:#14532d;font-size:18px" onclick="endBattle()">お世話画面にもどる</button>
 </div>
 
-<p class="small"><button id="sndBtn" style="font-size:12px;padding:6px 12px" onclick="toggleSnd()">🔊 音ON</button> <button style="font-size:12px;padding:6px 12px" onclick="resetGame()">最初からやり直す</button><br><br>MEGANE NO OSSAN PRODUCE / ver 20261215-28</p>
+<p class="small"><button id="sndBtn" style="font-size:12px;padding:6px 12px" onclick="toggleSnd()">🔊 音ON</button> <button style="font-size:12px;padding:6px 12px" onclick="resetGame()">最初からやり直す</button><br><br>MEGANE NO OSSAN PRODUCE / ver 20261215-29</p>
 
 <div id="ending" style="display:none;position:fixed;inset:0;background:#000;z-index:60;overflow:hidden;text-align:center;color:#fff">
  <div id="credits" style="position:absolute;left:0;right:0;top:100%;animation:creditScroll 45s linear forwards;line-height:2.2;font-size:18px">
@@ -144,7 +144,7 @@ var ENEMIES=[
 var S;
 try{S=JSON.parse(localStorage.getItem('temabattle_v1'))}catch(e){}
 if(!S||!S.lv)S={lv:1,exp:0,hp:40,mp:10,stage:0,care:10,careAt:Date.now(),wins:0,items:{sweet:3,tea:3,gracoro:1},coins:0,equip:[]};
-if(!S.v8){S.v8=1;if(S.stage>=7)S.stage+=2}if(!S.owned)S.owned=S.equip?S.equip.slice():[];if(!S.v7){S.v7=1;['wKokeshi','wSensu','wOtsuru','wMizuhiki','wWashi'].forEach(function(id,i){if(S.stage>i&&!S.owned.includes(id))S.owned.push(id)})}if(!S.v6){S.v6=1;if(S.stage>=6&&!S.owned.includes('wrestlerSet'))S.owned.push('wrestlerSet');if(S.stage>=7&&!S.owned.includes('ichijoSet'))S.owned.push('ichijoSet')}if(!S.items)S.items={sweet:3,tea:3,gracoro:1};if(S.coins==null)S.coins=0;if(S.mob==null)S.mob=0;if(S.stamina==null){S.stamina=5;S.staminaAt=Date.now()}if(!S.v3){S.v3=1;if(S.stage>=9)S.stage++}if(!S.v4){S.v4=1;if(S.stage>6)S.stage--;if(S.stage>7)S.stage--}if(!S.v5){S.v5=1;if(S.stage>6)S.stage--}if(!S.v2){if(S.stage>=6)S.stage+=2;else if(S.stage>=5)S.stage+=1;S.v2=1}if(!S.equip)S.equip=[];
+if(!S.v9){S.v9=1;if(S.stage>7&&!S.owned.includes('wAgobou'))S.owned.push('wAgobou');if(S.stage>8&&!S.owned.includes('wRyujin'))S.owned.push('wRyujin')}if(!S.v8){S.v8=1;if(S.stage>=7)S.stage+=2}if(!S.owned)S.owned=S.equip?S.equip.slice():[];if(!S.v7){S.v7=1;['wKokeshi','wSensu','wOtsuru','wMizuhiki','wWashi'].forEach(function(id,i){if(S.stage>i&&!S.owned.includes(id))S.owned.push(id)})}if(!S.v6){S.v6=1;if(S.stage>=6&&!S.owned.includes('wrestlerSet'))S.owned.push('wrestlerSet');if(S.stage>=7&&!S.owned.includes('ichijoSet'))S.owned.push('ichijoSet')}if(!S.items)S.items={sweet:3,tea:3,gracoro:1};if(S.coins==null)S.coins=0;if(S.mob==null)S.mob=0;if(S.stamina==null){S.stamina=5;S.staminaAt=Date.now()}if(!S.v3){S.v3=1;if(S.stage>=9)S.stage++}if(!S.v4){S.v4=1;if(S.stage>6)S.stage--;if(S.stage>7)S.stage--}if(!S.v5){S.v5=1;if(S.stage>6)S.stage--}if(!S.v2){if(S.stage>=6)S.stage+=2;else if(S.stage>=5)S.stage+=1;S.v2=1}if(!S.equip)S.equip=[];
 function maxHp(){return 40+(S.lv-1)*8}
 function maxMp(){return 10+(S.lv-1)*2}
 function atk(){var w=SHOP.find(function(s){return s.weapon&&S.equip.includes(s.id)});return 10+(S.lv-1)*2+(S.equip.includes('kanzashi')?3:0)+(S.equip.includes('ougi')?6:0)+(w?w.atk:0)}
@@ -243,7 +243,9 @@ var SHOP=[
  {id:'wSensu',name:'🪭 武器扇子（攻撃+3）',price:0,reward:1,weapon:'🪭',atk:3},
  {id:'wOtsuru',name:'🦢 武器お鶴（攻撃+4）',price:0,reward:1,weapon:'🦢',atk:4},
  {id:'wMizuhiki',name:'🪢 武器水引（攻撃+5）',price:0,reward:1,weapon:'🪢',atk:5},
- {id:'wWashi',name:'📜 武器和紙（攻撃+6）',price:0,reward:1,weapon:'📜',atk:6}
+ {id:'wWashi',name:'📜 武器和紙（攻撃+6）',price:0,reward:1,weapon:'📜',atk:6},
+ {id:'wAgobou',name:'🦷 武器アゴ（攻撃+7）',price:0,reward:1,weapon:'🦷',atk:7},
+ {id:'wRyujin',name:'🔮 武器りゅうじんの玉（攻撃+8）',price:0,reward:1,weapon:'🔮',atk:8}
 ];
 function renderShop(){
  document.getElementById('coinTxt').textContent='所持金 '+S.coins+'円';
@@ -392,7 +394,7 @@ function act(kind){
 function win(){sfx('win');
  var exp=E.exp,last=!E.isMob&&S.stage>=ENEMIES.length-1;
  var up=gainExp(exp);S.wins++;var coin=Math.round(exp/2);S.coins+=coin;var drop=['sweet','tea','gracoro'][Math.floor(Math.random()*3)];S.items[drop]++;var dropName={sweet:'🍡お菓子',tea:'🍵お茶',gracoro:'🍔グラコロ'}[drop];
- var rewardId=!E.isMob?({'こけしさん':'wKokeshi','扇子さん':'wSensu','お鶴さん':'wOtsuru','水引さん':'wMizuhiki','和紙さん':'wWashi','覆面レスラー':'wrestlerSet','一畳悟':'ichijoSet'}[E.name]||(last?'ossanSet':null)):null;
+ var rewardId=!E.isMob?({'こけしさん':'wKokeshi','扇子さん':'wSensu','お鶴さん':'wOtsuru','水引さん':'wMizuhiki','和紙さん':'wWashi','覆面レスラー':'wrestlerSet','一畳悟':'ichijoSet','アゴボウ':'wAgobou','りゅうじんさん':'wRyujin'}[E.name]||(last?'ossanSet':null)):null;
  var rewardName=(SHOP.find(function(s){return s.id===rewardId})||{}).name;
  var rewardNew=rewardId&&!S.owned.includes(rewardId);
  if(rewardNew)S.owned.push(rewardId);
