@@ -11,8 +11,8 @@ h1{font-size:19px;text-align:center;margin:6px 0}
 #careScreen{position:relative;border-radius:12px;overflow:hidden;border:3px solid #fff}
 #careScreen img.bg{width:100%;display:block}
 .eq{position:absolute;display:none;pointer-events:none;animation:bob 2.6s ease-in-out infinite;filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))}
-#temari{position:absolute;left:50%;bottom:6%;transform:translateX(-50%);height:62%;animation:bob 2.6s ease-in-out infinite;cursor:pointer}
-@keyframes bob{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(-7px)}}
+#temari{position:absolute;left:0;right:0;margin:0 auto;bottom:6%;height:62%;animation:bob 2.6s ease-in-out infinite;cursor:pointer}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
 #bubble{position:absolute;left:50%;top:5%;transform:translateX(-50%);max-width:86%;background:#fff;color:#333;border-radius:14px;padding:8px 13px;font-size:14px;font-weight:bold;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.3)}
 #pome{position:absolute;right:6%;bottom:4%;height:26%}
 #status{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:15px;font-weight:bold}
@@ -107,7 +107,7 @@ button:disabled{opacity:.4}
  <button id="backBtn" style="display:none;width:100%;background:#14532d;font-size:18px" onclick="endBattle()">お世話画面にもどる</button>
 </div>
 
-<p class="small"><button id="sndBtn" style="font-size:12px;padding:6px 12px" onclick="toggleSnd()">🔊 音ON</button> <button style="font-size:12px;padding:6px 12px" onclick="resetGame()">最初からやり直す</button><br><br>MEGANE NO OSSAN PRODUCE / ver 20261215-21</p>
+<p class="small"><button id="sndBtn" style="font-size:12px;padding:6px 12px" onclick="toggleSnd()">🔊 音ON</button> <button style="font-size:12px;padding:6px 12px" onclick="resetGame()">最初からやり直す</button><br><br>MEGANE NO OSSAN PRODUCE / ver 20261215-22</p>
 
 <div id="ending" style="display:none;position:fixed;inset:0;background:#000;z-index:60;overflow:hidden;text-align:center;color:#fff">
  <div id="credits" style="position:absolute;left:0;right:0;top:100%;animation:creditScroll 45s linear forwards;line-height:2.2;font-size:18px">
