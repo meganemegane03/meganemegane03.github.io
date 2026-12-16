@@ -67,7 +67,7 @@
 </div>
 <script>
 "use strict";
-var APP_VERSION = "20261216-2";
+var APP_VERSION = "20261216-3";
 var $ = function(id){ return document.getElementById(id); };
 $("verLabel").textContent = APP_VERSION;
 
@@ -665,6 +665,14 @@ document.addEventListener("keydown", function(e){
 reset();
 updateHud();
 draw();
+</script>
+<script>
+document.addEventListener('visibilitychange',function(){
+  if(typeof bgmAudio==='undefined'||!bgmAudio)return;
+  if(document.hidden){if(!bgmAudio.paused){bgmAudio._wasPlaying=true;bgmAudio.pause();}}
+  else if(bgmAudio._wasPlaying){bgmAudio._wasPlaying=false;bgmAudio.play().catch(function(){});}
+});
+window.addEventListener('pagehide',function(){if(typeof bgmAudio!=='undefined'&&bgmAudio)bgmAudio.pause();});
 </script>
 </body>
 </html>

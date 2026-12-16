@@ -118,7 +118,7 @@ button:disabled{opacity:.4}
  <button id="backBtn" style="display:none;width:100%;background:#14532d;font-size:18px" onclick="endBattle()">お世話画面にもどる</button>
 </div>
 
-<p class="small"><button id="sndBtn" style="font-size:12px;padding:6px 12px" onclick="toggleSnd()">🔊 音ON</button> <button style="font-size:12px;padding:6px 12px" onclick="resetGame()">最初からやり直す</button><br><br>MEGANE NO OSSAN PRODUCE / ver 20261216-12</p>
+<p class="small"><button id="sndBtn" style="font-size:12px;padding:6px 12px" onclick="toggleSnd()">🔊 音ON</button> <button style="font-size:12px;padding:6px 12px" onclick="resetGame()">最初からやり直す</button><br><br>MEGANE NO OSSAN PRODUCE / ver 20261216-13</p>
 
 <div id="warpomeIntro" style="display:none;position:fixed;inset:0;background:#000;color:#fff;z-index:60;text-align:center;padding:18vh 24px;font-size:22px;line-height:2.2" onclick="this.style.display='none';playBgm('warpome')">
 <div>……静かになったはずやった。</div>
@@ -781,5 +781,13 @@ window.tqZukan=tqZukan;
 window.closeBoard=closeBoard;
 window.__tqBoard={openBoard:openBoard,openComments:openComments,makeSnapshot:makeSnapshot,snapshot:snapshot,renderBoard:renderBoard,canvasB64:canvasB64};
 })();
+</script>
+<script>
+document.addEventListener('visibilitychange',function(){
+  if(typeof bgmAudio==='undefined'||!bgmAudio)return;
+  if(document.hidden){if(!bgmAudio.paused){bgmAudio._wasPlaying=true;bgmAudio.pause();}}
+  else if(bgmAudio._wasPlaying){bgmAudio._wasPlaying=false;bgmAudio.play().catch(function(){});}
+});
+window.addEventListener('pagehide',function(){if(typeof bgmAudio!=='undefined'&&bgmAudio)bgmAudio.pause();});
 </script>
 </body></html>
