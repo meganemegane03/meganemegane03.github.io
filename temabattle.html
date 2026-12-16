@@ -111,9 +111,9 @@ button:disabled{opacity:.4}
  <button id="backBtn" style="display:none;width:100%;background:#14532d;font-size:18px" onclick="endBattle()">お世話画面にもどる</button>
 </div>
 
-<p class="small"><button id="sndBtn" style="font-size:12px;padding:6px 12px" onclick="toggleSnd()">🔊 音ON</button> <button style="font-size:12px;padding:6px 12px" onclick="resetGame()">最初からやり直す</button><br><br>MEGANE NO OSSAN PRODUCE / ver 20261216-8</p>
+<p class="small"><button id="sndBtn" style="font-size:12px;padding:6px 12px" onclick="toggleSnd()">🔊 音ON</button> <button style="font-size:12px;padding:6px 12px" onclick="resetGame()">最初からやり直す</button><br><br>MEGANE NO OSSAN PRODUCE / ver 20261216-9</p>
 
-<div id="warpomeIntro" style="display:none;position:fixed;inset:0;background:#000;color:#fff;z-index:60;text-align:center;padding:18vh 24px;font-size:22px;line-height:2.2" onclick="this.style.display='none'">
+<div id="warpomeIntro" style="display:none;position:fixed;inset:0;background:#000;color:#fff;z-index:60;text-align:center;padding:18vh 24px;font-size:22px;line-height:2.2" onclick="this.style.display='none';playBgm('warpome')">
 <div>……静かになったはずやった。</div>
 <div style="font-size:34px;font-weight:bold">ワンッ！！</div>
 <div>黒ポメちゃん……？　いや、違う。</div>
@@ -157,7 +157,7 @@ var ENEMIES=[
 var S;
 try{S=JSON.parse(localStorage.getItem('temabattle_v1'))}catch(e){}
 if(!S||!S.lv)S={lv:1,exp:0,hp:40,mp:10,stage:0,care:10,careAt:Date.now(),wins:0,items:{sweet:3,tea:3,gracoro:1},coins:0,equip:[]};
-if(!S.owned)S.owned=S.equip?S.equip.slice():[];if(!S.v10){S.v10=1;if((S.stage>7||S.loop>0)&&!S.owned.includes('wAgobou'))S.owned.push('wAgobou');if((S.stage>8||S.loop>0)&&!S.owned.includes('wRyujin'))S.owned.push('wRyujin')}if(!S.v9){S.v9=1;if(S.stage>7&&!S.owned.includes('wAgobou'))S.owned.push('wAgobou');if(S.stage>8&&!S.owned.includes('wRyujin'))S.owned.push('wRyujin')}if(!S.v8){S.v8=1;if(S.stage>=7)S.stage+=2}if(!S.owned)S.owned=S.equip?S.equip.slice():[];if(!S.v7){S.v7=1;['wKokeshi','wSensu','wOtsuru','wMizuhiki','wWashi'].forEach(function(id,i){if(S.stage>i&&!S.owned.includes(id))S.owned.push(id)})}if(!S.v6){S.v6=1;if(S.stage>=6&&!S.owned.includes('wrestlerSet'))S.owned.push('wrestlerSet');if(S.stage>=7&&!S.owned.includes('ichijoSet'))S.owned.push('ichijoSet')}if(!S.items)S.items={sweet:3,tea:3,gracoro:1};if(S.coins==null)S.coins=0;if(S.mob==null)S.mob=0;if(S.stamina==null){S.stamina=5;S.staminaAt=Date.now()}if(!S.v3){S.v3=1;if(S.stage>=9)S.stage++}if(!S.v4){S.v4=1;if(S.stage>6)S.stage--;if(S.stage>7)S.stage--}if(!S.v5){S.v5=1;if(S.stage>6)S.stage--}if(!S.v2){if(S.stage>=6)S.stage+=2;else if(S.stage>=5)S.stage+=1;S.v2=1}if(!S.equip)S.equip=[];
+if(!S.v11){S.v11=1;if(S.stage>=10&&!S.warpomeSeen)S.mob=5}if(!S.owned)S.owned=S.equip?S.equip.slice():[];if(!S.v10){S.v10=1;if((S.stage>7||S.loop>0)&&!S.owned.includes('wAgobou'))S.owned.push('wAgobou');if((S.stage>8||S.loop>0)&&!S.owned.includes('wRyujin'))S.owned.push('wRyujin')}if(!S.v9){S.v9=1;if(S.stage>7&&!S.owned.includes('wAgobou'))S.owned.push('wAgobou');if(S.stage>8&&!S.owned.includes('wRyujin'))S.owned.push('wRyujin')}if(!S.v8){S.v8=1;if(S.stage>=7)S.stage+=2}if(!S.owned)S.owned=S.equip?S.equip.slice():[];if(!S.v7){S.v7=1;['wKokeshi','wSensu','wOtsuru','wMizuhiki','wWashi'].forEach(function(id,i){if(S.stage>i&&!S.owned.includes(id))S.owned.push(id)})}if(!S.v6){S.v6=1;if(S.stage>=6&&!S.owned.includes('wrestlerSet'))S.owned.push('wrestlerSet');if(S.stage>=7&&!S.owned.includes('ichijoSet'))S.owned.push('ichijoSet')}if(!S.items)S.items={sweet:3,tea:3,gracoro:1};if(S.coins==null)S.coins=0;if(S.mob==null)S.mob=0;if(S.stamina==null){S.stamina=5;S.staminaAt=Date.now()}if(!S.v3){S.v3=1;if(S.stage>=9)S.stage++}if(!S.v4){S.v4=1;if(S.stage>6)S.stage--;if(S.stage>7)S.stage--}if(!S.v5){S.v5=1;if(S.stage>6)S.stage--}if(!S.v2){if(S.stage>=6)S.stage+=2;else if(S.stage>=5)S.stage+=1;S.v2=1}if(!S.equip)S.equip=[];
 function maxHp(){return 40+(S.lv-1)*8}
 function maxMp(){return 10+(S.lv-1)*2}
 function atk(){var w=SHOP.find(function(s){return s.weapon&&S.equip.includes(s.id)});return 10+(S.lv-1)*2+(S.equip.includes('kanzashi')?3:0)+(S.equip.includes('ougi')?6:0)+(w?w.atk:0)}
@@ -182,9 +182,9 @@ function render(){
  var next=S.care>=10?'満タン':('あと'+Math.ceil((600000-(Date.now()-S.careAt))/60000)+'分で1回復');
  document.getElementById('careInfo').innerHTML='お世話ポイント '+S.care+'/10（'+next+'）<br>戦闘スタミナ '+S.stamina+'/5（30分で1回復）';
  document.getElementById('enemyList').innerHTML=ENEMIES.map(function(e,i){
-  return '<span class="'+(i<=S.stage?'open':'')+(i===S.stage?' now':'')+'">'+(i<=S.stage?e.name:'？？？')+'</span>';
+  var hidden=(e.name==='悪ポメちゃん'&&!S.warpomeSeen);return '<span class="'+(i<=S.stage?'open':'')+(i===S.stage?' now':'')+'">'+(i<=S.stage&&!hidden?e.name:'？？？')+'</span>';
  }).join('');
- document.getElementById('battleBtn').textContent=S.mob<5?'⚔️ たたかう（弱い敵 '+S.mob+'/5）':'⚔️ '+ENEMIES[Math.min(S.stage,ENEMIES.length-1)].name+'に挑む！';
+ var _bn=ENEMIES[Math.min(S.stage,ENEMIES.length-1)].name;if(_bn==='悪ポメちゃん'&&!S.warpomeSeen)_bn='？？？';document.getElementById('battleBtn').textContent=S.mob<5?'⚔️ たたかう（弱い敵 '+S.mob+'/5）':'⚔️ '+_bn+'に挑む！';
  var season=['winter','winter','spring','spring','spring','summer','summer','summer','autumn','autumn','autumn','winter'][new Date().getMonth()];
  var temEl=document.getElementById('temari');
  if(S.equip.includes('wrestlerSet'))temEl.src=BOSSIMG.wrestler;
@@ -296,7 +296,7 @@ function care(kind){sfx('care');
  say(msg.replace(/\n/g,' ')+' 経験値+'+exp+'！'+(up?' '+up.replace(/\n/g,' '):''));
 }
 var E=null,busy=false,headUsed=false,over=false;
-function startBattle(){playBgm('battle');
+function startBattle(){if(!(S.mob>=5&&S.stage>=10))playBgm('battle');
  regen();if(S.stamina<1){say('戦闘スタミナが足りませんわ。30分に1回復しますの。');if(document.getElementById('battleView').style.display!=='none')endBattle();return}S.stamina--;
  if(S.hp<=0){S.hp=Math.ceil(maxHp()/2)}
  var base,isMob=S.mob<5;
@@ -321,7 +321,7 @@ function startBattle(){playBgm('battle');
  em.style.display='none';img.style.display='';
  img.src=base.imgData||('https://meganemegane03.github.io/'+base.img);img.style.width=(base.name==='めがねのおっさん'||base.name==='悪ポメちゃん')?'98%':'';img.style.height=(base.name==='めがねのおっさん'||base.name==='悪ポメちゃん')?'auto':'';img.style.maxWidth=(base.name==='めがねのおっさん'||base.name==='悪ポメちゃん')?'98%':'';
  var _bd='none';document.getElementById('bossDeco').style.display=_bd;document.getElementById('bossHalo').style.display=_bd;
- setMsg(base.line);bRender();if(base.name==='悪ポメちゃん')playBgm('warpome');if(base.name==='悪ポメちゃん'&&!S.warpomeSeen){S.warpomeSeen=1;save();document.getElementById('warpomeIntro').style.display='block'}
+ setMsg(base.line);bRender();if(base.name==='悪ポメちゃん'&&S.warpomeSeen)playBgm('warpome');if(base.name==='悪ポメちゃん'&&!S.warpomeSeen){S.warpomeSeen=1;save();document.getElementById('warpomeIntro').style.display='block'}
 }
 function setMsg(t){document.getElementById('msg').textContent=t}
 function bRender(){
@@ -414,8 +414,8 @@ function win(){sfx('win');if(E.name==='めがねのおっさん'&&bgmAudio){bgmA
  var rewardNew=rewardId&&!S.owned.includes(rewardId);
  if(rewardNew)S.owned.push(rewardId);
  if(!E.isMob){try{var _from=new URLSearchParams(location.search).get('from');var _d=new Date();var _ds=_d.getFullYear()+'-'+('0'+(_d.getMonth()+1)).slice(-2)+'-'+('0'+_d.getDate()).slice(-2);var _old=JSON.parse(localStorage.getItem('megane_temabattle_link')||'null');if(_from==='temaritchi'&&(!_old||_old.date!==_ds))localStorage.setItem('megane_temabattle_link',JSON.stringify({date:_ds,boss:E.name,points:3,from:'temaritchi'}))}catch(e){}}
- if(E.isMob){S.mob++}else if(!last){S.stage++;S.mob=0}else{S.mob=0}
- setMsg(E.name+'を倒した！\n'+dropName+'と '+coin+'円を手に入れた！\n経験値+'+exp+up+(E.isMob?(S.mob>=5?'\n次は '+ENEMIES[Math.min(S.stage,ENEMIES.length-1)].name+' が待ってるで！':'\n弱い敵 '+S.mob+'/5 体目を倒した！'):last?'\nめがねのおっさんを倒した！ てまりちゃんの勝ちや🏆':'\n次の相手が現れるようになった！')+(rewardNew?'\n'+rewardName+'を手に入れた！ お店で装備できるで！':''));
+ if(E.isMob){S.mob++}else if(!last){S.stage++;S.mob=(E.name==='めがねのおっさん'?5:0)}else{S.mob=0}
+ setMsg(E.name+'を倒した！\n'+dropName+'と '+coin+'円を手に入れた！\n経験値+'+exp+up+(E.isMob?(S.mob>=5?'\n次は '+ENEMIES[Math.min(S.stage,ENEMIES.length-1)].name+' が待ってるで！':'\n弱い敵 '+S.mob+'/5 体目を倒した！'):last?'\n真のボスに勝った！ てまりちゃんの勝ちや🏆':(E.name==='めがねのおっさん'?'\n……静かになった。でも、まだ何かおる気がする……':'\n次の相手が現れるようになった！'))+(rewardNew?'\n'+rewardName+'を手に入れた！ お店で装備できるで！':''));
  bRender();busy=true;over=true;
  showBack();
  if(last)setTimeout(showEnding,1800);
