@@ -132,7 +132,7 @@
 <div id="toast"></div>
 <script>
 "use strict";
-var APP_VERSION = "20261216-3";
+var APP_VERSION = "20261216-4";
 var SAVE_KEY = "temaritchi_v1";
 var SET_KEY = "temaritchi_settings";
 
@@ -140,7 +140,7 @@ var IMG = {
   normal:"tem-normal.webp", hohomi:"tem-hohomi.webp", egao:"tem-egao.webp",
   komari:"tem-komari.webp", nemui:"tem-nemui.webp",
   komariN:"tem-komari-navy.webp", nemuiN:"tem-nemui-navy.webp",
-  oishii:"tem-oishii.webp", bikkuri:"tem-bikkuri.webp", doya:"tem-doya.webp", aiinFace:"tem-aiinface.webp", ball:"tem-ball.webp", warashi:"tem-warashi.webp", warashi2:"tem-warashi2.webp", dash2:"tem-dash2.webp", tere:"tem-tere.webp", uttori:"tem-uttori.webp", akubi:"tem-akubi.webp", mu:"tem-mu.webp", headless:"tem-headless.webp", ballNavy:"tem-ball-navy.webp",
+  oishii:"tem-oishii.webp", bikkuri:"tem-bikkuri.webp", doya:"tem-doya.webp", aiinFace:"tem-aiinface.webp", ball:"tem-ball.webp", potato:"tem-potato.webp", warashi:"tem-warashi.webp", warashi2:"tem-warashi2.webp", dash2:"tem-dash2.webp", tere:"tem-tere.webp", uttori:"tem-uttori.webp", akubi:"tem-akubi.webp", mu:"tem-mu.webp", headless:"tem-headless.webp", ballNavy:"tem-ball-navy.webp",
   spring:"tem-kimono-spring.webp", summer:"tem-kimono-summer.webp",
   autumn:"tem-kimono-autumn.webp", winter:"tem-kimono-winter.webp",
   room:"tem-room.jpg",
@@ -561,7 +561,7 @@ $("btnTalk").addEventListener("click", function(){
 });
 $("btnWait").addEventListener("click", function(){
   if (Math.random() < 0.10) dashEvent();
-  else if (Math.random() < 0.07) setTimeout(warashiEvent, 700);
+  else if (Math.random() < 0.07) setTimeout(Math.random() < 0.5 ? warashiEvent : potatoEvent, 700);
   else if (Math.random() < 0.06) setTimeout(headRollEvent, 900);
   S.lastTick = Date.now() - 2 * 3600000;
   tick();
@@ -991,6 +991,23 @@ function warashiEvent(){
   }
   render(); save();
 }
+function potatoEvent(){
+  if (dashing || crossing) return;
+  crossing = true;
+  var img = $("warashiImg");
+  img.src = IMG.potato;
+  var cls = Math.random() < 0.5 ? "crossR" : "crossL";
+  img.classList.remove("crossR", "crossL"); void img.offsetWidth;
+  img.classList.add(cls);
+  S.mood = clamp(S.mood + 8);
+  say(pick(["あら、ぽていとぽたあとさんが横切っていきました。万年筆を持っていましたね", "今の子、何か書いているみたいでした。作家さんかしら"]));
+  setTimeout(function(){ img.classList.remove("crossR", "crossL"); crossing = false; }, 2000);
+  if (S.potatoDay !== todayStr()) {
+    S.potatoDay = todayStr();
+    pushDiary("ぽていとぽたあとさんが、万年筆を持って部屋を横切っていきました");
+  }
+  render(); save();
+}
 var headRolling = false;
 function headRollEvent(){
   if (dashing || crossing || headRolling || S.sleeping) return;
@@ -1119,7 +1136,7 @@ claimHai();
 checkAiin(); checkNagi();
 [IMG.dash, IMG.dash2, IMG.warashi, IMG.warashi2, IMG.headless, IMG.ball, IMG.ballNavy].forEach(function(u){ var i = new Image(); i.src = u; });
 if (Math.random() < 0.06) setTimeout(dashEvent, 1500);
-else if (Math.random() < 0.05) setTimeout(warashiEvent, 1800);
+else if (Math.random() < 0.05) setTimeout(Math.random() < 0.5 ? warashiEvent : potatoEvent, 1800);
 else if (Math.random() < 0.05) setTimeout(headRollEvent, 2000);
 if (bondLevel() >= BOND_LEVELS.length-1 && !S.mankai) mankaiGrant(true);
 wxFetch();
