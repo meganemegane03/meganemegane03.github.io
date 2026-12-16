@@ -132,7 +132,7 @@
 <div id="toast"></div>
 <script>
 "use strict";
-var APP_VERSION = "20261216-4";
+var APP_VERSION = "20261216-5";
 var SAVE_KEY = "temaritchi_v1";
 var SET_KEY = "temaritchi_settings";
 
@@ -561,7 +561,7 @@ $("btnTalk").addEventListener("click", function(){
 });
 $("btnWait").addEventListener("click", function(){
   if (Math.random() < 0.10) dashEvent();
-  else if (Math.random() < 0.07) setTimeout(Math.random() < 0.5 ? warashiEvent : potatoEvent, 700);
+  else if (Math.random() < 0.07) setTimeout(warashiEvent, 700);
   else if (Math.random() < 0.06) setTimeout(headRollEvent, 900);
   S.lastTick = Date.now() - 2 * 3600000;
   tick();
@@ -1136,7 +1136,7 @@ claimHai();
 checkAiin(); checkNagi();
 [IMG.dash, IMG.dash2, IMG.warashi, IMG.warashi2, IMG.headless, IMG.ball, IMG.ballNavy].forEach(function(u){ var i = new Image(); i.src = u; });
 if (Math.random() < 0.06) setTimeout(dashEvent, 1500);
-else if (Math.random() < 0.05) setTimeout(Math.random() < 0.5 ? warashiEvent : potatoEvent, 1800);
+else if (Math.random() < 0.05) setTimeout(warashiEvent, 1800);
 else if (Math.random() < 0.05) setTimeout(headRollEvent, 2000);
 if (bondLevel() >= BOND_LEVELS.length-1 && !S.mankai) mankaiGrant(true);
 wxFetch();

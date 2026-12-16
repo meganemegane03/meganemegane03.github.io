@@ -67,7 +67,7 @@
 </div>
 <script>
 "use strict";
-var APP_VERSION = "20261216-3";
+var APP_VERSION = "20261216-4";
 var $ = function(id){ return document.getElementById(id); };
 $("verLabel").textContent = APP_VERSION;
 
@@ -119,8 +119,8 @@ var imgWarashi2 = new Image(); imgWarashi2.src = "tem-warashi2.webp";
 var imgSunglasses = new Image(); imgSunglasses.src = "koro-sunglasses.webp";
 var HELL_POSES = ["stand","walk","bag","squat","dance","banzai","think","phone"];
 var HELL_IMGS = HELL_POSES.map(function(p){ var i = new Image(); i.src = "hellt-" + p + ".webp"; return i; });
-var GUEST_IMGS = ["tem-guest-otsuru.webp","tem-guest-kokeshi.webp","tem-guest-washi.webp","tem-guest-mizuhiki.webp","tem-guest-sensu.webp"].map(function(u){ var i = new Image(); i.src = u; return i; });
-var GUEST_NAMES = ["お鶴さん","こけしさん","和紙さん","水引さん","扇子さん"];
+var GUEST_IMGS = ["tem-guest-otsuru.webp","tem-guest-kokeshi.webp","tem-guest-washi.webp","tem-guest-mizuhiki.webp","tem-guest-sensu.webp","tem-potato.webp"].map(function(u){ var i = new Image(); i.src = u; return i; });
+var GUEST_NAMES = ["お鶴さん","こけしさん","和紙さん","水引さん","扇子さん","ぽていとぽたあとさん"];
 var SEASONS = ["春","夏","秋","冬"];
 function seasonOf(d){ return Math.floor(d / 400) % 4; }
 
@@ -475,7 +475,7 @@ function draw(){
   if (guest) {
     var gimg = GUEST_IMGS[guest.idx];
     if (gimg.complete && gimg.naturalWidth) {
-      var gw = 74, gh = 128;
+      var gh = 128, gw = Math.round(gh * gimg.naturalWidth / gimg.naturalHeight);
       var wave = Math.abs(Math.sin(frame / 6)) * 10;
       ctx.drawImage(gimg, guest.x - gw / 2, GROUND_Y - gh - wave, gw, gh);
     }
