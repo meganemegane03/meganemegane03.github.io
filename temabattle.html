@@ -118,7 +118,7 @@ button:disabled{opacity:.4}
  <button id="backBtn" style="display:none;width:100%;background:#14532d;font-size:18px" onclick="endBattle()">お世話画面にもどる</button>
 </div>
 
-<p class="small"><button id="sndBtn" style="font-size:12px;padding:6px 12px" onclick="toggleSnd()">🔊 音ON</button> <button style="font-size:12px;padding:6px 12px" onclick="resetGame()">最初からやり直す</button><br><br>MEGANE NO OSSAN PRODUCE / ver 20261216-13</p>
+<p class="small"><button id="sndBtn" style="font-size:12px;padding:6px 12px" onclick="toggleSnd()">🔊 音ON</button> <button style="font-size:12px;padding:6px 12px" onclick="resetGame()">最初からやり直す</button><br><br>MEGANE NO OSSAN PRODUCE / ver 20261216-14</p>
 
 <div id="warpomeIntro" style="display:none;position:fixed;inset:0;background:#000;color:#fff;z-index:60;text-align:center;padding:18vh 24px;font-size:22px;line-height:2.2" onclick="this.style.display='none';playBgm('warpome')">
 <div>……静かになったはずやった。</div>
@@ -130,12 +130,12 @@ button:disabled{opacity:.4}
 <div class="small" style="margin-top:30px">タップで戦闘へ</div>
 </div>
 <div id="ending" style="display:none;position:fixed;inset:0;background:#000;z-index:60;overflow:hidden;text-align:center;color:#fff">
- <div id="credits" style="position:absolute;left:0;right:0;top:100%;animation:creditScroll 60s linear forwards;line-height:2.2;font-size:18px">
+ <div id="credits" style="position:absolute;left:0;right:0;top:100%;animation:creditScroll 70s linear forwards;line-height:2.2;font-size:18px">
   <div style="font-size:30px;font-weight:bold">🧶 てまりクエスト</div>
   <div>〜 おわり 〜</div><br>
   <div>てまりちゃん</div><div>黒ポメちゃん</div><br>
-  <div>こけしさん</div><div>扇子さん</div><div>お鶴さん</div><div>水引さん</div><div>和紙さん</div>
-  <div>覆面レスラー</div><div>一畳悟</div><div>雑魚アゴボウ</div><div>BOSSアゴボウ</div><div>りゅうじんさん</div><div>めがねのおっさん</div><div>悪ポメちゃん</div><br>
+  <div>こけしさん</div><div>扇子さん</div><div>怒ったアイス</div><div>お鶴さん</div><div>水引さん</div><div>和紙さん</div>
+  <div>覆面レスラー</div><div>一畳悟</div><div>雑魚アゴボウ</div><div>ほうたいおとこ</div><div>虎慈駒</div><div>BOSSアゴボウ</div><div>りゅうじんさん</div><div>めがねのおっさん</div><div>悪ポメちゃん</div><br>
   <div>青T・緑T・黄T・ピンクTの一畳悟</div><div>白Tの一畳悟</div><div>金Tの一畳悟</div><br>
   <div>制作</div><div>めがねのおっさんカンパニー</div><br>
   <div>BGM</div><div>フリー素材様（こんとどぅふぇ）</div><br>
@@ -158,11 +158,13 @@ var MOBIMG={"blue": "data:image/webp;base64,UklGRn5dAABXRUJQVlA4WAoAAAAQAAAAZwEA
 var ENEMIES=[
  {name:'こけしさん',img:'tem-guest-kokeshi.webp',hp:55,mp:6,atk:9,def:2,exp:25,line:'こけしさんが あらわれた！'},
  {name:'扇子さん',img:'tem-guest-sensu.webp',hp:85,mp:10,atk:13,def:3,exp:38,line:'扇子さんが あらわれた！'},
+ {name:'怒ったアイス',img:'tq-ice.webp',hp:100,mp:11,atk:15,def:3,exp:45,special:'steam',line:'怒ったアイスが あらわれた！'},
  {name:'お鶴さん',img:'tem-guest-otsuru.webp',hp:120,mp:12,atk:17,def:4,exp:52,line:'お鶴さんが あらわれた！'},
  {name:'水引さん',img:'tem-guest-mizuhiki.webp',hp:160,mp:15,atk:21,def:5,exp:68,line:'水引さんが あらわれた！'},
  {name:'和紙さん',img:'tem-guest-washi.webp',hp:205,mp:18,atk:25,def:6,exp:85,line:'和紙さんが あらわれた！'},
  {name:'覆面レスラー',imgData:BOSSIMG.wrestler,hp:260,mp:14,atk:30,def:8,exp:110,special:'lariat',line:'覆面レスラーが あらわれた！'},
  {name:'一畳悟',img:'tq-ichijo-boss.webp',hp:360,mp:24,atk:37,def:11,exp:200,special:'otagei',line:'一畳悟が あらわれた！'},
+ {name:'虎慈駒',img:'tq-kojikoma.webp',hp:375,mp:28,atk:38,def:11,exp:210,special:'akanujikan',line:'虎慈駒が あらわれた！'},
  {name:'BOSSアゴボウ',img:'tq-agobou-boss2.webp',hp:390,mp:26,atk:39,def:11,exp:220,line:'BOSSアゴボウが あらわれた！ アゴが長い！'},
  {name:'りゅうじんさん',img:'tq-ryujin.webp',hp:420,mp:34,atk:40,def:12,exp:240,line:'りゅうじんさんが あらわれた！'},
  {name:'めがねのおっさん',img:'tq-ossan-boss2.webp',hp:450,mp:30,atk:42,def:12,exp:260,special:'gracoro',line:'めがねのおっさんが あらわれた！'},
@@ -171,7 +173,7 @@ var ENEMIES=[
 var S;
 try{S=JSON.parse(localStorage.getItem('temabattle_v1'))}catch(e){}
 if(!S||!S.lv)S={lv:1,exp:0,hp:40,mp:10,stage:0,care:10,careAt:Date.now(),wins:0,items:{sweet:3,tea:3,gracoro:1},coins:0,equip:[]};
-if(!S.v11){S.v11=1;if(S.stage>=10&&!S.warpomeSeen)S.mob=5}if(!S.owned)S.owned=S.equip?S.equip.slice():[];if(!S.v10){S.v10=1;if((S.stage>7||S.loop>0)&&!S.owned.includes('wAgobou'))S.owned.push('wAgobou');if((S.stage>8||S.loop>0)&&!S.owned.includes('wRyujin'))S.owned.push('wRyujin')}if(!S.v9){S.v9=1;if(S.stage>7&&!S.owned.includes('wAgobou'))S.owned.push('wAgobou');if(S.stage>8&&!S.owned.includes('wRyujin'))S.owned.push('wRyujin')}if(!S.v8){S.v8=1;if(S.stage>=7)S.stage+=2}if(!S.owned)S.owned=S.equip?S.equip.slice():[];if(!S.v7){S.v7=1;['wKokeshi','wSensu','wOtsuru','wMizuhiki','wWashi'].forEach(function(id,i){if(S.stage>i&&!S.owned.includes(id))S.owned.push(id)})}if(!S.v6){S.v6=1;if(S.stage>=6&&!S.owned.includes('wrestlerSet'))S.owned.push('wrestlerSet');if(S.stage>=7&&!S.owned.includes('ichijoSet'))S.owned.push('ichijoSet')}if(!S.items)S.items={sweet:3,tea:3,gracoro:1};if(S.coins==null)S.coins=0;if(S.mob==null)S.mob=0;if(S.stamina==null){S.stamina=5;S.staminaAt=Date.now()}if(!S.v3){S.v3=1;if(S.stage>=9)S.stage++}if(!S.v4){S.v4=1;if(S.stage>6)S.stage--;if(S.stage>7)S.stage--}if(!S.v5){S.v5=1;if(S.stage>6)S.stage--}if(!S.v2){if(S.stage>=6)S.stage+=2;else if(S.stage>=5)S.stage+=1;S.v2=1}if(!S.equip)S.equip=[];
+if(!S.v11){S.v11=1;if(S.stage>=10&&!S.warpomeSeen)S.mob=5}if(!S.owned)S.owned=S.equip?S.equip.slice():[];if(!S.v10){S.v10=1;if((S.stage>7||S.loop>0)&&!S.owned.includes('wAgobou'))S.owned.push('wAgobou');if((S.stage>8||S.loop>0)&&!S.owned.includes('wRyujin'))S.owned.push('wRyujin')}if(!S.v11){S.v11=1;var os=S.stage;if(os>2){S.stage++;if(!S.owned.includes('wIce'))S.owned.push('wIce')}if(os>6){S.stage++;if(!S.owned.includes('wKojikoma'))S.owned.push('wKojikoma')}}if(!S.v9){S.v9=1;if(S.stage>7&&!S.owned.includes('wAgobou'))S.owned.push('wAgobou');if(S.stage>8&&!S.owned.includes('wRyujin'))S.owned.push('wRyujin')}if(!S.v8){S.v8=1;if(S.stage>=7)S.stage+=2}if(!S.owned)S.owned=S.equip?S.equip.slice():[];if(!S.v7){S.v7=1;['wKokeshi','wSensu','wOtsuru','wMizuhiki','wWashi'].forEach(function(id,i){if(S.stage>i&&!S.owned.includes(id))S.owned.push(id)})}if(!S.v6){S.v6=1;if(S.stage>=6&&!S.owned.includes('wrestlerSet'))S.owned.push('wrestlerSet');if(S.stage>=7&&!S.owned.includes('ichijoSet'))S.owned.push('ichijoSet')}if(!S.items)S.items={sweet:3,tea:3,gracoro:1};if(S.coins==null)S.coins=0;if(S.mob==null)S.mob=0;if(S.stamina==null){S.stamina=5;S.staminaAt=Date.now()}if(!S.v3){S.v3=1;if(S.stage>=9)S.stage++}if(!S.v4){S.v4=1;if(S.stage>6)S.stage--;if(S.stage>7)S.stage--}if(!S.v5){S.v5=1;if(S.stage>6)S.stage--}if(!S.v2){if(S.stage>=6)S.stage+=2;else if(S.stage>=5)S.stage+=1;S.v2=1}if(!S.equip)S.equip=[];
 function maxHp(){return 40+(S.lv-1)*8}
 function maxMp(){return 10+(S.lv-1)*2}
 function atk(){var w=SHOP.find(function(s){return s.weapon&&S.equip.includes(s.id)});return 10+(S.lv-1)*2+(S.equip.includes('kanzashi')?3:0)+(S.equip.includes('ougi')?6:0)+(w?w.atk:0)}
@@ -268,10 +270,12 @@ var SHOP=[
  {id:'wrestlerSet',name:'🎭 覆面レスラー一式',price:0,reward:1},
  {id:'wKokeshi',name:'🪆 武器こけし（攻撃+2）',price:0,reward:1,weapon:'🪆',atk:2},
  {id:'wSensu',name:'🪭 武器扇子（攻撃+3）',price:0,reward:1,weapon:'🪭',atk:3},
- {id:'wOtsuru',name:'🦢 武器お鶴（攻撃+4）',price:0,reward:1,weapon:'🦢',atk:4},
+ {id:'wIce',name:'🍦 武器アイス（攻撃+4）',price:0,reward:1,weapon:'🍦',atk:4},
+{id:'wOtsuru',name:'🦢 武器お鶴（攻撃+4）',price:0,reward:1,weapon:'🦢',atk:4},
  {id:'wMizuhiki',name:'🪢 武器水引（攻撃+5）',price:0,reward:1,weapon:'🪢',atk:5},
  {id:'wWashi',name:'📜 武器和紙（攻撃+6）',price:0,reward:1,weapon:'📜',atk:6},
- {id:'wAgobou',name:'🦷 武器アゴ（攻撃+7）',price:0,reward:1,weapon:'🦷',atk:7},
+ {id:'wKojikoma',name:'🃏 武器花札（攻撃+7）',price:0,reward:1,weapon:'🃏',atk:7},
+{id:'wAgobou',name:'🦷 武器アゴ（攻撃+7）',price:0,reward:1,weapon:'🦷',atk:7},
  {id:'wRyujin',name:'🔮 武器りゅうじんの玉（攻撃+8）',price:0,reward:1,weapon:'🔮',atk:8},
  {id:'wWarpome',name:'🕶️ 武器サングラス（攻撃+10）',price:0,reward:1,weapon:'🕶️',atk:10}
 ];
@@ -318,8 +322,9 @@ function startBattle(){if(!(S.mob>=5&&S.stage>=10))playBgm('battle');
   var st=S.stage,r=Math.random(),m;
   if(r<0.03)m={name:'金Tの一畳悟',img:MOBIMG.gold,hp:14+st*4,mp:10,atk:6+st*2,def:12+st*2,exp:(8+st*4)*10,rare:1};
   else if(r<0.13)m={name:'白Tの一畳悟',img:MOBIMG.silver,hp:16+st*5,mp:8,atk:5+st*2,def:9+st*2,exp:(8+st*4)*5,rare:1};
-  else if(r<0.21)m={name:'雑魚アゴボウ',img:'tq-agobou-mob2.webp',hp:24+st*18,mp:6+st*2,atk:7+st*3,def:2+st,exp:(8+st*4)*2};
-  else if(r<0.36)m={name:'ピンクTの一畳悟',img:BOSSIMG.ichijo,hp:26+st*20,mp:6+st*2,atk:7+st*3,def:2+st,exp:(8+st*4)*2};
+  else if(r<0.17)m={name:'雑魚アゴボウ',img:'tq-agobou-mob2.webp',hp:24+st*18,mp:6+st*2,atk:7+st*3,def:2+st,exp:(8+st*4)*2};
+  else if(r<0.25)m={name:'ほうたいおとこ',img:'tq-houtai.webp',hp:22+st*16,mp:8+st*2,atk:6+st*3,def:2+st,exp:(8+st*4)*2};
+  else if(r<0.40)m={name:'ピンクTの一畳悟',img:BOSSIMG.ichijo,hp:26+st*20,mp:6+st*2,atk:7+st*3,def:2+st,exp:(8+st*4)*2};
   else{var cols=[['青Tの一畳悟',MOBIMG.blue],['緑Tの一畳悟',MOBIMG.green],['黄Tの一畳悟',MOBIMG.yellow]];
    var c=cols[Math.floor(Math.random()*3)];
    m={name:c[0],img:c[1],hp:20+st*18,mp:4+st*2,atk:5+st*3,def:st,exp:8+st*4};}
@@ -409,6 +414,8 @@ function act(kind){
       if(E.special==='lariat'){var ed=dmg(E.atk,def(),1.6);S.hp-=ed;setMsg(msg+'\n覆面レスラーのラリアット！ てまりちゃんに '+ed+' の大ダメージ！')}
       else if(E.special==='otagei'){var ed=dmg(E.atk,def(),0.7)*2;S.hp-=ed;setMsg(msg+'\n一畳悟のオタ芸！ ペンライトが2回当たって合計 '+ed+' ダメージ！')}
       else if(E.special==='smoke'){var ed=dmg(E.atk,def(),1.4);S.hp-=ed;setMsg(msg+'\n悪ポメちゃんの葉巻の煙！ 目がしみて '+ed+' ダメージ！')}
+      else if(E.special==='steam'){var ed=dmg(E.atk,def(),1.3);S.hp-=ed;setMsg(msg+'\n怒ったアイスの湯気！ 熱くて '+ed+' ダメージ！')}
+      else if(E.special==='akanujikan'){var n=5+Math.floor(Math.random()*2),ed=dmg(E.atk,def(),0.28)*n;S.hp-=ed;setMsg(msg+'\n虎慈駒の必殺技アカヌジカン！ 技が'+n+'個同時発射して合計 '+ed+' ダメージ！')}
       else if(E.special==='gracoro'){var gh=Math.round(E.max*0.15);E.hp=Math.min(E.max,E.hp+gh);setMsg(msg+'\nめがねのおっさんはグラコロを食べて HPが '+gh+' 回復した！')}
     }else{
       var ed=dmg(E.atk,def(),1);S.hp-=ed;
@@ -423,7 +430,7 @@ function act(kind){
 function win(){sfx('win');if(E.name==='めがねのおっさん'&&bgmAudio){bgmAudio.pause();bgmMode=''}
  var exp=E.exp,last=!E.isMob&&S.stage>=ENEMIES.length-1;
  var up=gainExp(exp);S.wins++;var coin=Math.round(exp/2);S.coins+=coin;var drop=['sweet','tea','gracoro'][Math.floor(Math.random()*3)];S.items[drop]++;var dropName={sweet:'🍡お菓子',tea:'🍵お茶',gracoro:'🍔グラコロ'}[drop];
- var rewardId=!E.isMob?({'こけしさん':'wKokeshi','扇子さん':'wSensu','お鶴さん':'wOtsuru','水引さん':'wMizuhiki','和紙さん':'wWashi','覆面レスラー':'wrestlerSet','一畳悟':'ichijoSet','BOSSアゴボウ':'wAgobou','りゅうじんさん':'wRyujin','めがねのおっさん':'ossanSet','悪ポメちゃん':'wWarpome'}[E.name]||(last?'ossanSet':null)):null;
+ var rewardId=!E.isMob?({'こけしさん':'wKokeshi','扇子さん':'wSensu','怒ったアイス':'wIce','お鶴さん':'wOtsuru','水引さん':'wMizuhiki','和紙さん':'wWashi','覆面レスラー':'wrestlerSet','一畳悟':'ichijoSet','虎慈駒':'wKojikoma','BOSSアゴボウ':'wAgobou','りゅうじんさん':'wRyujin','めがねのおっさん':'ossanSet','悪ポメちゃん':'wWarpome'}[E.name]||(last?'ossanSet':null)):null;
  var rewardName=(SHOP.find(function(s){return s.id===rewardId})||{}).name;
  var rewardNew=rewardId&&!S.owned.includes(rewardId);
  if(rewardNew)S.owned.push(rewardId);
@@ -502,7 +509,7 @@ function setLiked(id,on){var a=likedSet(),i=a.indexOf(id);if(on&&i<0)a.push(id);
 var overlay=$("boardOverlay"),sheet=$("boardSheet");
 
 function tqZukan(){
- var drops={'こけしさん':'🪆 武器こけし','扇子さん':'🪭 武器扇子','お鶴さん':'🦢 武器お鶴','水引さん':'🪢 武器水引','和紙さん':'📜 武器和紙','覆面レスラー':'🎭 覆面レスラー一式','一畳悟':'📣 オタクTシャツ一式','BOSSアゴボウ':'🦷 武器アゴ','りゅうじんさん':'🔮 武器りゅうじんの玉','悪ポメちゃん':'🕶️ 武器サングラス','めがねのおっさん':'👓 おっさんの服一式'};
+ var drops={'こけしさん':'🪆 武器こけし','扇子さん':'🪭 武器扇子','怒ったアイス':'🍦 武器アイス','お鶴さん':'🦢 武器お鶴','水引さん':'🪢 武器水引','和紙さん':'📜 武器和紙','覆面レスラー':'🎭 覆面レスラー一式','一畳悟':'📣 オタクTシャツ一式','虎慈駒':'🃏 武器花札','BOSSアゴボウ':'🦷 武器アゴ','りゅうじんさん':'🔮 武器りゅうじんの玉','悪ポメちゃん':'🕶️ 武器サングラス','めがねのおっさん':'👓 おっさんの服一式'};
  var html="<h2>📖 BOSSずかん</h2>";
  ENEMIES.forEach(function(e,i){
   var beaten=(S.loop>0)||i<S.stage;
