@@ -111,7 +111,7 @@ button:disabled{opacity:.4}
  <button id="backBtn" style="display:none;width:100%;background:#14532d;font-size:18px" onclick="endBattle()">お世話画面にもどる</button>
 </div>
 
-<p class="small"><button id="sndBtn" style="font-size:12px;padding:6px 12px" onclick="toggleSnd()">🔊 音ON</button> <button style="font-size:12px;padding:6px 12px" onclick="resetGame()">最初からやり直す</button><br><br>MEGANE NO OSSAN PRODUCE / ver 20261216-5</p>
+<p class="small"><button id="sndBtn" style="font-size:12px;padding:6px 12px" onclick="toggleSnd()">🔊 音ON</button> <button style="font-size:12px;padding:6px 12px" onclick="resetGame()">最初からやり直す</button><br><br>MEGANE NO OSSAN PRODUCE / ver 20261216-6</p>
 
 <div id="ending" style="display:none;position:fixed;inset:0;background:#000;z-index:60;overflow:hidden;text-align:center;color:#fff">
  <div id="credits" style="position:absolute;left:0;right:0;top:100%;animation:creditScroll 45s linear forwards;line-height:2.2;font-size:18px">
@@ -142,7 +142,7 @@ var ENEMIES=[
  {name:'一畳悟',img:'tq-ichijo-boss.webp',hp:360,mp:24,atk:37,def:11,exp:200,special:'otagei',line:'一畳悟が あらわれた！'},
  {name:'BOSSアゴボウ',img:'tq-agobou-boss2.webp',hp:390,mp:26,atk:39,def:11,exp:220,line:'BOSSアゴボウが あらわれた！ アゴが長い！'},
  {name:'りゅうじんさん',img:'tq-ryujin.webp',hp:420,mp:34,atk:40,def:12,exp:240,line:'りゅうじんさんが あらわれた！'},
- {name:'めがねのおっさん',img:'tq-ossan-boss.webp',hp:450,mp:30,atk:42,def:12,exp:260,special:'gracoro',line:'めがねのおっさんが あらわれた！'}
+ {name:'めがねのおっさん',img:'tq-ossan-boss2.webp',hp:450,mp:30,atk:42,def:12,exp:260,special:'gracoro',line:'めがねのおっさんが あらわれた！'}
 ];
 var S;
 try{S=JSON.parse(localStorage.getItem('temabattle_v1'))}catch(e){}
@@ -308,7 +308,7 @@ function startBattle(){playBgm('battle');
  document.getElementById('battleView').style.display='block';
  var img=document.getElementById('enemyImg'),em=document.getElementById('enemyEmoji');
  em.style.display='none';img.style.display='';
- img.src=base.imgData||('https://meganemegane03.github.io/'+base.img);
+ img.src=base.imgData||('https://meganemegane03.github.io/'+base.img);img.style.width=base.name==='めがねのおっさん'?'98%':'';img.style.height=base.name==='めがねのおっさん'?'auto':'';img.style.maxWidth=base.name==='めがねのおっさん'?'98%':'';
  var _bd='none';document.getElementById('bossDeco').style.display=_bd;document.getElementById('bossHalo').style.display=_bd;
  setMsg(base.line);bRender();
 }
