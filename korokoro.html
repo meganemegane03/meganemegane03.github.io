@@ -60,7 +60,7 @@
 </div>
 <script>
 "use strict";
-var APP_VERSION = "20261215-1";
+var APP_VERSION = "20261216-1";
 var $ = function(id){ return document.getElementById(id); };
 $("verLabel").textContent = APP_VERSION;
 
@@ -110,6 +110,8 @@ var imgKyusu = new Image(); imgKyusu.src = "koro-kyusu.webp";
 var imgWarashi = new Image(); imgWarashi.src = "tem-warashi.webp";
 var imgWarashi2 = new Image(); imgWarashi2.src = "tem-warashi2.webp";
 var imgSunglasses = new Image(); imgSunglasses.src = "koro-sunglasses.webp";
+var HELL_POSES = ["stand","walk","bag","squat","dance","banzai","think","phone"];
+var HELL_IMGS = HELL_POSES.map(function(p){ var i = new Image(); i.src = "hellt-" + p + ".webp"; return i; });
 var GUEST_IMGS = ["tem-guest-otsuru.webp","tem-guest-kokeshi.webp","tem-guest-washi.webp","tem-guest-mizuhiki.webp","tem-guest-sensu.webp"].map(function(u){ var i = new Image(); i.src = u; return i; });
 var GUEST_NAMES = ["お鶴さん","こけしさん","和紙さん","水引さん","扇子さん"];
 var SEASONS = ["春","夏","秋","冬"];
@@ -174,7 +176,7 @@ function spawn(){
   if (kr < 0.34) obstacles.push({ kind:"yunomi", x:W + 60, w:58, h:74, baseY:GROUND_Y });
   else if (kr < 0.62) obstacles.push({ kind:"zabuton", x:W + 60, w:104, h:56, baseY:GROUND_Y });
   else if (kr < 0.82) obstacles.push({ kind:"kyusu", x:W + 60, w:92, h:60, baseY:GROUND_Y, phase:Math.random() * 6.28 });
-  else obstacles.push({ kind:"sunglasses", x:W + 60, w:55, h:110, baseY:GROUND_Y });
+  else { var hp = Math.floor(Math.random() * HELL_POSES.length); obstacles.push({ kind:"sunglasses", pose:hp, x:W + 60, w:HELL_POSES[hp] === "squat" ? 62 : 52, h:HELL_POSES[hp] === "squat" ? 78 : 110, baseY:GROUND_Y }); }
   var r = Math.random();
   if (r < 0.4) {
     /* yarn arc trail */
@@ -458,7 +460,7 @@ function draw(){
   });
   /* obstacles */
   obstacles.forEach(function(o){
-    var img = o.kind === "yunomi" ? imgYunomi : o.kind === "kyusu" ? imgKyusu : o.kind === "sunglasses" ? imgSunglasses : imgZabuton;
+    var img = o.kind === "yunomi" ? imgYunomi : o.kind === "kyusu" ? imgKyusu : o.kind === "sunglasses" ? (HELL_IMGS[o.pose || 0] || imgSunglasses) : imgZabuton;
     if (img.complete && img.naturalWidth) ctx.drawImage(img, o.x, obstacleTop(o), o.w, o.h);
     else { ctx.fillStyle = "#7a5c3d"; ctx.fillRect(o.x, obstacleTop(o), o.w, o.h); }
   });
