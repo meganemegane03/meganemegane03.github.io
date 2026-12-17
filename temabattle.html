@@ -178,7 +178,7 @@ if(!S.v11){S.v11=1;if(S.stage>=12&&!S.warpomeSeen)S.mob=5}if(!S.owned)S.owned=S.
 function maxHp(){return 40+(S.lv-1)*8}
 function maxMp(){return 10+(S.lv-1)*2}
 function atk(){var w=SHOP.find(function(s){return s.weapon&&S.equip.includes(s.id)});return 10+(S.lv-1)*2+(S.equip.includes('kanzashi')?3:0)+(S.equip.includes('ougi')?6:0)+(w?w.atk:0)}
-function def(){return 3+(S.lv-1)+(S.equip.includes('kimono')?3:0)+(S.equip.includes('obi')?5:0)}
+function def(){return 3+(S.lv-1)+(S.equip.includes('kimono')?3:0)+(S.equip.includes('obi')?5:0)+(S.equip.includes('wHumpty')?9:0)}
 function need(){return 30+(S.lv-1)*20}
 function save(){localStorage.setItem('temabattle_v1',JSON.stringify(S))}
 function regen(){
@@ -278,7 +278,7 @@ var SHOP=[
  {id:'wKojikoma',name:'🎴 武器花札（攻撃+7）',price:0,reward:1,weapon:'🎴',atk:7},
 {id:'wAgobou',name:'🦷 武器アゴ（攻撃+7）',price:0,reward:1,weapon:'🦷',atk:7},
  {id:'wRyujin',name:'🔮 武器りゅうじんの玉（攻撃+8）',price:0,reward:1,weapon:'🔮',atk:8},
-{id:'wHumpty',name:'👑 武器王冠（攻撃+9）',price:0,reward:1,weapon:'👑',atk:9},
+{id:'wHumpty',name:'👑 防具王冠（防御+9）',price:0,reward:1},
  {id:'wWarpome',name:'🕶️ 武器サングラス（攻撃+10）',price:0,reward:1,weapon:'🕶️',atk:10}
 ];
 function renderShop(){
@@ -513,7 +513,7 @@ function setLiked(id,on){var a=likedSet(),i=a.indexOf(id);if(on&&i<0)a.push(id);
 var overlay=$("boardOverlay"),sheet=$("boardSheet");
 
 function tqZukan(){
- var drops={'こけしさん':'🪆 武器こけし','扇子さん':'🪭 武器扇子','怒ったアイス':'🍦 武器アイス','お鶴さん':'🦢 武器お鶴','水引さん':'🪢 武器水引','和紙さん':'📜 武器和紙','覆面レスラー':'🎭 覆面レスラー一式','一畳悟':'📣 オタクTシャツ一式','虎慈駒':'🎴 武器花札','BOSSアゴボウ':'🦷 武器アゴ','りゅうじんさん':'🔮 武器りゅうじんの玉','ハンプティ・ダンプティさん':'👑 武器王冠','悪ポメちゃん':'🕶️ 武器サングラス','めがねのおっさん':'👓 おっさんの服一式'};
+ var drops={'こけしさん':'🪆 武器こけし','扇子さん':'🪭 武器扇子','怒ったアイス':'🍦 武器アイス','お鶴さん':'🦢 武器お鶴','水引さん':'🪢 武器水引','和紙さん':'📜 武器和紙','覆面レスラー':'🎭 覆面レスラー一式','一畳悟':'📣 オタクTシャツ一式','虎慈駒':'🎴 武器花札','BOSSアゴボウ':'🦷 武器アゴ','りゅうじんさん':'🔮 武器りゅうじんの玉','ハンプティ・ダンプティさん':'👑 防具王冠','悪ポメちゃん':'🕶️ 武器サングラス','めがねのおっさん':'👓 おっさんの服一式'};
  var html="<h2>📖 BOSSずかん</h2>";
  ENEMIES.forEach(function(e,i){
   var beaten=(S.loop>0)||i<S.stage;
