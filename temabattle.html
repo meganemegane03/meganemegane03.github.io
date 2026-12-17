@@ -118,17 +118,22 @@ button:disabled{opacity:.4}
  <button id="backBtn" style="display:none;width:100%;background:#14532d;font-size:18px" onclick="endBattle()">お世話画面にもどる</button>
 </div>
 
-<p class="small"><button id="sndBtn" style="font-size:12px;padding:6px 12px" onclick="toggleSnd()">🔊 音ON</button> <button style="font-size:12px;padding:6px 12px" onclick="resetGame()">最初からやり直す</button><br><br>MEGANE NO OSSAN PRODUCE / ver 20261217-3</p>
+<p class="small"><button id="sndBtn" style="font-size:12px;padding:6px 12px" onclick="toggleSnd()">🔊 音ON</button> <button style="font-size:12px;padding:6px 12px" onclick="resetGame()">最初からやり直す</button><br><br>MEGANE NO OSSAN PRODUCE / ver 20261217-4</p>
 
-<div id="warpomeIntro" style="display:none;position:fixed;inset:0;background:#000;color:#fff;z-index:60;text-align:center;padding:18vh 24px;font-size:22px;line-height:2.2" onclick="this.style.display='none';playBgm('warpome')">
-<div>……静かになったはずやった。</div>
-<div style="font-size:34px;font-weight:bold">ワンッ！！</div>
-<div>黒ポメちゃん……？　いや、違う。</div>
-<div>サングラスに葉巻……</div>
-<div style="font-size:30px;font-weight:bold;color:#f5c542">悪ポメちゃんや！</div>
-<div>「真のボスは、ワシや」</div>
-<div class="small" style="margin-top:30px">タップで戦闘へ</div>
+<div id="warpomeIntro" style="display:none;position:fixed;inset:0;background:#000;color:#fff;z-index:60;text-align:center;padding:18vh 24px;font-size:22px;line-height:2.2" onclick="warpomeTap()">
+<div class="wline">……静かになったはずやった。</div>
+<div class="wline" style="font-size:34px;font-weight:bold">ワンッ！！</div>
+<div class="wline">黒ポメちゃん……？　いや、違う。</div>
+<div class="wline">サングラスに葉巻……</div>
+<div class="wline" style="font-size:30px;font-weight:bold;color:#f5c542">悪ポメちゃんや！</div>
+<div class="wline">「真のボスは、ワシや」</div>
+<div class="small" id="warpomeHint" style="margin-top:30px">タップで次へ</div>
 </div>
+<script>
+var _wStep=0;
+function warpomeShow(){_wStep=0;var ls=document.querySelectorAll('#warpomeIntro .wline');ls.forEach(function(e,i){e.style.visibility=i===0?'visible':'hidden'});document.getElementById('warpomeHint').textContent='タップで次へ';warpomeShow()}
+function warpomeTap(){var ls=document.querySelectorAll('#warpomeIntro .wline');_wStep++;if(_wStep<ls.length){ls[_wStep].style.visibility='visible';if(_wStep===ls.length-1)document.getElementById('warpomeHint').textContent='タップで戦闘へ'}else{document.getElementById('warpomeIntro').style.display='none';playBgm('warpome')}}
+</script>
 <div id="ending" style="display:none;position:fixed;inset:0;background:#000;z-index:60;overflow:hidden;text-align:center;color:#fff">
  <div id="credits" style="position:absolute;left:0;right:0;top:100%;animation:creditScroll 75s linear forwards;line-height:2.2;font-size:18px">
   <div style="font-size:30px;font-weight:bold">🧶 てまりクエスト</div>
@@ -443,6 +448,7 @@ function win(){sfx('win');if(E.name==='めがねのおっさん'&&bgmAudio){bgmA
  setMsg(E.name+'を倒した！\n'+dropName+'と '+coin+'円を手に入れた！\n経験値+'+exp+up+(E.isMob?(S.mob>=5?'\n次は '+ENEMIES[Math.min(S.stage,ENEMIES.length-1)].name+' が待ってるで！':'\n弱い敵 '+S.mob+'/5 体目を倒した！'):last?'\n真のボスに勝った！ てまりちゃんの勝ちや🏆':(E.name==='めがねのおっさん'?'\n……静かになった。でも、まだ何かおる気がする……':'\n次の相手が現れるようになった！'))+(rewardNew?'\n'+rewardName+'を手に入れた！ お店で装備できるで！':''));
  bRender();busy=true;over=true;
  showBack();
+ if(E.name==='めがねのおっさん')document.getElementById('backBtn').style.display='none';
  if(last)setTimeout(showEnding,1800);
 }
 function lose(){sfx('lose');
