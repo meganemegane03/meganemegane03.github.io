@@ -18,13 +18,13 @@ button{font-size:20px;padding:14px 36px;margin:8px;border:none;border-radius:14p
 <input type="range" id="slide" min="45" max="395" value="220" style="width:92%;height:44px">
 <div><button id="boardBtn" style="font-size:16px;padding:10px 22px;background:#2471a3;color:#fff">🌍 みんなの記録</button> <button id="cardBtn" style="font-size:16px;padding:10px 22px;background:#7d3c98;color:#fff">📸 記録カード</button></div>
 <div id="board" style="display:none;background:#fff;color:#222;border-radius:12px;padding:12px;margin:8px;text-align:left;font-size:15px"></div>
-<div class="small">指で左右に動かして、てまり頭を跳ね返そう　ver 20261218-11</div>
+<div class="small">指で左右に動かして、てまり頭を跳ね返そう　ver 20261218-12</div>
 </div>
 <script>
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var imB=new Image();imB.src='https://meganemegane03.github.io/tem-ball.webp';
 var imE=new Image();imE.src='https://meganemegane03.github.io/tem-guest-kokeshi.webp';
-var px=220,score=0,laser=0,shots=[],eshots=[],etimer=0,lives=3,state='ready',blocks=[],balls=[],items=[],ehp=10,emax=10,cool=0,pierce=0,stage=0,pw=90;
+var px=220,score=0,laser=0,pwtimer=0,shots=[],eshots=[],etimer=0,lives=3,state='ready',blocks=[],balls=[],items=[],ehp=10,emax=10,cool=0,pierce=0,stage=0,pw=90;
 var STAGES=[['こけしさん','tem-guest-kokeshi.webp',10],['扇子さん','tem-guest-sensu.webp',12],['怒ったアイス','tq-ice.webp',14],['お鶴さん','tem-guest-otsuru.webp',16],['水引さん','tem-guest-mizuhiki.webp',18],['和紙さん','tem-guest-washi.webp',20],['覆面レスラー','tq-wrestler.webp',22],['一畳悟','tq-ichijo-boss.webp',24],['虎慈駒','tq-kojikoma.webp',26],['BOSSアゴボウ','tq-agobou-boss2.webp',28],['りゅうじん','tq-ryujin.webp',30],['ハンプティ・ダンプティ','tq-humpty.webp',32],['めがねのおっさん','tq-ossan-boss2.webp',36],['悪ポメちゃん','tq-warpome.webp',44]];
 var colors=['#e74c3c','#e67e22','#f1c40f','#2ecc71','#3498db','#9b59b6'];
 var bgm=new Audio('https://meganemegane03.github.io/tq-battle.mp3');bgm.loop=true;bgm.volume=.12;
@@ -58,7 +58,7 @@ function draw(){
 }
 function loop(){
  if(state==='play'){
-  if(cool>0)cool--; if(pierce>0)pierce--;
+  if(cool>0)cool--; if(pierce>0)pierce--; if(pwtimer>0){pwtimer--;if(pwtimer===0)pw=90}
   if(laser>0){laser--;if(laser%18===0){shots.push({x:px-30,y:510});shots.push({x:px+30,y:510});beep(1400)}}
   shots=shots.filter(function(s){s.y-=7;
    blocks.forEach(function(bl){if(bl.on&&s.x>bl.x&&s.x<bl.x+bl.w&&s.y>bl.y&&s.y<bl.y+bl.h){bl.hp--;s.y=-99;if(bl.hp<=0){bl.on=0;score+=10;if(bl.chest)items.push({x:bl.x+26,y:bl.y,t:['pierce','multi','wide','life','laser'][Math.floor(Math.random()*5)]})}upd()}});
@@ -66,7 +66,7 @@ function loop(){
    return s.y>-50});
   etimer++;if(etimer>240){etimer=0;eshots.push({x:220,y:195})}
   eshots=eshots.filter(function(s){s.y+=3;
-   if(s.y>505&&s.y<535&&Math.abs(s.x-px)<pw/2){pw=Math.max(50,pw-25);beep(300);return false}
+   if(s.y>505&&s.y<535&&Math.abs(s.x-px)<pw/2){pw=Math.max(50,pw-25);pwtimer=600;beep(300);return false}
    return s.y<560});
   items=items.filter(function(it){it.y+=2.4;
    if(it.y>505&&it.y<535&&Math.abs(it.x-px)<55){
