@@ -27,7 +27,7 @@ button{font-size:20px;padding:14px 36px;margin:8px;border:none;border-radius:14p
 <canvas id="cv" width="440" height="560"></canvas>
 <div><button id="start">スタート</button></div>
 <input type="range" id="slide" min="45" max="395" value="220" style="width:92%;height:44px">
-<div class="small">指で左右に動かして、てまり頭を跳ね返そう　ver 20261218-30</div>
+<div class="small">指で左右に動かして、てまり頭を跳ね返そう　ver 20261218-31</div>
 </div>
 <script>
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
@@ -63,7 +63,7 @@ function draw(){
  shots.forEach(function(s){ctx.fillStyle='#ff0';ctx.fillRect(s.x-2,s.y-10,4,14)});
  eshots.forEach(function(s){ctx.font='20px sans-serif';ctx.textAlign='center';ctx.fillText('💣',s.x,s.y)});
  items.forEach(function(it){ctx.font='26px sans-serif';ctx.textAlign='center';ctx.fillText({pierce:'🔥',multi:'✨',wide:'↔️',life:'❤️',laser:'🔫'}[it.t],it.x,it.y)});
- if(imPole.complete){ctx.save();ctx.translate(px,522);ctx.rotate(Math.PI/2);ctx.drawImage(imPole,-pw/2,-14,pw,28);ctx.restore()}else{ctx.fillStyle='#f5c542';ctx.beginPath();ctx.roundRect(px-pw/2,515,pw,14,7);ctx.fill()}
+ if(imPole.complete){ctx.save();ctx.translate(px,522);ctx.rotate(Math.PI/2);ctx.drawImage(imPole,-14,-pw/2,28,pw);ctx.restore()}else{ctx.fillStyle='#f5c542';ctx.beginPath();ctx.roundRect(px-pw/2,515,pw,14,7);ctx.fill()}
  balls.forEach(function(b){if(imB.complete)ctx.drawImage(imB,b.x-17,b.y-17,34,34)});
  if(state==='ready'){ctx.fillStyle='#fff';ctx.font='bold 24px sans-serif';ctx.textAlign='center';ctx.fillText('スタートを押してね',220,340)}
  if(state==='over'&&ehp<=0&&stage===STAGES.length-1){rollY-=0.7;ctx.fillStyle='#fff';ctx.textAlign='center';
