@@ -16,13 +16,15 @@ button{font-size:20px;padding:14px 36px;margin:8px;border:none;border-radius:14p
 <canvas id="cv" width="440" height="560"></canvas>
 <div><button id="start">スタート</button></div>
 <input type="range" id="slide" min="45" max="395" value="220" style="width:92%;height:44px">
-<div class="small">指で左右に動かして、てまり頭を跳ね返そう　ver 20261218-10</div>
+<div><button id="boardBtn" style="font-size:16px;padding:10px 22px;background:#2471a3;color:#fff">🌍 みんなの記録</button> <button id="cardBtn" style="font-size:16px;padding:10px 22px;background:#7d3c98;color:#fff">📸 記録カード</button></div>
+<div id="board" style="display:none;background:#fff;color:#222;border-radius:12px;padding:12px;margin:8px;text-align:left;font-size:15px"></div>
+<div class="small">指で左右に動かして、てまり頭を跳ね返そう　ver 20261218-11</div>
 </div>
 <script>
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var imB=new Image();imB.src='https://meganemegane03.github.io/tem-ball.webp';
 var imE=new Image();imE.src='https://meganemegane03.github.io/tem-guest-kokeshi.webp';
-var px=220,score=0,lives=3,state='ready',blocks=[],balls=[],items=[],ehp=10,emax=10,cool=0,pierce=0,stage=0,pw=90;
+var px=220,score=0,laser=0,shots=[],eshots=[],etimer=0,lives=3,state='ready',blocks=[],balls=[],items=[],ehp=10,emax=10,cool=0,pierce=0,stage=0,pw=90;
 var STAGES=[['こけしさん','tem-guest-kokeshi.webp',10],['扇子さん','tem-guest-sensu.webp',12],['怒ったアイス','tq-ice.webp',14],['お鶴さん','tem-guest-otsuru.webp',16],['水引さん','tem-guest-mizuhiki.webp',18],['和紙さん','tem-guest-washi.webp',20],['覆面レスラー','tq-wrestler.webp',22],['一畳悟','tq-ichijo-boss.webp',24],['虎慈駒','tq-kojikoma.webp',26],['BOSSアゴボウ','tq-agobou-boss2.webp',28],['りゅうじん','tq-ryujin.webp',30],['ハンプティ・ダンプティ','tq-humpty.webp',32],['めがねのおっさん','tq-ossan-boss2.webp',36],['悪ポメちゃん','tq-warpome.webp',44]];
 var colors=['#e74c3c','#e67e22','#f1c40f','#2ecc71','#3498db','#9b59b6'];
 var bgm=new Audio('https://meganemegane03.github.io/tq-battle.mp3');bgm.loop=true;bgm.volume=.12;
@@ -42,10 +44,12 @@ btn.onclick=function(){
 };
 function upd(){document.getElementById('score').textContent='スコア '+score+'　'+'❤️'.repeat(Math.max(0,lives));document.getElementById('ehp').textContent=STAGES[stage][0]+' HP '+Math.max(0,ehp)+'/'+emax;document.getElementById('ehpbar').style.width=(Math.max(0,ehp)/emax*100)+'%'}
 function draw(){
- ctx.fillStyle='#111';ctx.fillRect(0,0,440,560);
+ ctx.fillStyle=stage>=12?'#000':stage>=8?'#1a1a3e':stage>=4?'#2e1a3e':'#14301e';ctx.fillRect(0,0,440,560);
  blocks.forEach(function(b){if(!b.on)return;ctx.fillStyle=b.c;ctx.beginPath();ctx.roundRect(b.x,b.y,b.w,b.h,5);ctx.fill();if(b.chest){ctx.font='20px sans-serif';ctx.textAlign='center';ctx.fillText('🪎',b.x+26,b.y+20)}});
  if(imE.complete)ctx.drawImage(imE,175,82,90,110);
- items.forEach(function(it){ctx.font='26px sans-serif';ctx.textAlign='center';ctx.fillText({pierce:'🔥',multi:'✨',wide:'↔️',life:'❤️'}[it.t],it.x,it.y)});
+ shots.forEach(function(s){ctx.fillStyle='#ff0';ctx.fillRect(s.x-2,s.y-10,4,14)});
+ eshots.forEach(function(s){ctx.font='20px sans-serif';ctx.textAlign='center';ctx.fillText('💣',s.x,s.y)});
+ items.forEach(function(it){ctx.font='26px sans-serif';ctx.textAlign='center';ctx.fillText({pierce:'🔥',multi:'✨',wide:'↔️',life:'❤️',laser:'🔫'}[it.t],it.x,it.y)});
  ctx.fillStyle=pierce>0?'#e74c3c':'#f5c542';ctx.beginPath();ctx.roundRect(px-pw/2,515,pw,14,7);ctx.fill();
  balls.forEach(function(b){if(imB.complete)ctx.drawImage(imB,b.x-17,b.y-17,34,34)});
  if(state==='ready'){ctx.fillStyle='#fff';ctx.font='bold 24px sans-serif';ctx.textAlign='center';ctx.fillText('スタートを押してね',220,340)}
@@ -55,11 +59,21 @@ function draw(){
 function loop(){
  if(state==='play'){
   if(cool>0)cool--; if(pierce>0)pierce--;
+  if(laser>0){laser--;if(laser%18===0){shots.push({x:px-30,y:510});shots.push({x:px+30,y:510});beep(1400)}}
+  shots=shots.filter(function(s){s.y-=7;
+   blocks.forEach(function(bl){if(bl.on&&s.x>bl.x&&s.x<bl.x+bl.w&&s.y>bl.y&&s.y<bl.y+bl.h){bl.hp--;s.y=-99;if(bl.hp<=0){bl.on=0;score+=10;if(bl.chest)items.push({x:bl.x+26,y:bl.y,t:['pierce','multi','wide','life','laser'][Math.floor(Math.random()*5)]})}upd()}});
+   if(s.x>175&&s.x<265&&s.y>82&&s.y<192&&cool===0){ehp--;score+=50;cool=20;s.y=-99;upd();if(ehp<=0){state='over';btn.style.display='';btn.textContent=stage<STAGES.length-1?'次の敵へ▶':'もう一回';bgm.pause()}}
+   return s.y>-50});
+  etimer++;if(etimer>240){etimer=0;eshots.push({x:220,y:195})}
+  eshots=eshots.filter(function(s){s.y+=3;
+   if(s.y>505&&s.y<535&&Math.abs(s.x-px)<pw/2){pw=Math.max(50,pw-25);beep(300);return false}
+   return s.y<560});
   items=items.filter(function(it){it.y+=2.4;
    if(it.y>505&&it.y<535&&Math.abs(it.x-px)<55){
      if(it.t==='pierce'){pierce=60*12;beep(880)}
      else if(it.t==='multi'){balls.push({x:px,y:480,vx:-2.6,vy:-3.6});beep(990)}
      else if(it.t==='wide'){pw=150;beep(770)}
+     else if(it.t==='laser'){laser=60*10;beep(1200)}
      else{lives=Math.min(5,lives+1);beep(1100);upd()}
      return false}
    return it.y<560});
@@ -70,7 +84,7 @@ function loop(){
    if(b.vy>0&&b.y>498&&b.y<530&&Math.abs(b.x-px)<pw/2+10){b.vy=-Math.abs(b.vy);b.vx=(b.x-px)/9;if(Math.abs(b.vx)<1)b.vx=b.vx<0?-1:1;beep(660)}
    blocks.forEach(function(bl){if(bl.on&&b.x>bl.x-10&&b.x<bl.x+bl.w+10&&b.y>bl.y-10&&b.y<bl.y+bl.h+10){
      bl.hp--;beep(740);
-     if(bl.hp<=0){bl.on=0;score+=10;if(bl.chest)items.push({x:bl.x+26,y:bl.y,t:['pierce','multi','wide','life'][Math.floor(Math.random()*4)]})}
+     if(bl.hp<=0){bl.on=0;score+=10;if(bl.chest)items.push({x:bl.x+26,y:bl.y,t:['pierce','multi','wide','life','laser'][Math.floor(Math.random()*5)]})}
      else if(bl.hp===2)bl.c='#8d6e63';else if(bl.hp===1)bl.c=colors[2];
      if(pierce<=0)b.vy=-b.vy;upd()}});
    if(cool===0&&b.x>175&&b.x<265&&b.y>82&&b.y<192){ehp--;score+=50;cool=30;beep(440);if(pierce<=0)b.vy=b.vy<0?-b.vy:b.vy;upd();if(ehp<=0){state='over';btn.style.display='';btn.textContent=stage<STAGES.length-1?'次の敵へ▶':'もう一回';bgm.pause()}}
@@ -81,5 +95,27 @@ function loop(){
  }
  draw();requestAnimationFrame(loop);
 }
+
+function cardImg(){var c=document.createElement('canvas');c.width=600;c.height=400;var g=c.getContext('2d');
+ g.fillStyle='#14301e';g.fillRect(0,0,600,400);g.fillStyle='#fff';g.textAlign='center';
+ g.font='bold 40px sans-serif';g.fillText('🧱 てまりブロック崩し',300,70);
+ g.font='28px sans-serif';g.fillText(STAGES[stage][0]+' まで到達',300,160);
+ g.font='bold 44px sans-serif';g.fillText('スコア '+score,300,240);
+ g.font='22px sans-serif';g.fillText('meganemegane03.github.io/temablock.html',300,340);
+ return c}
+document.getElementById('cardBtn').onclick=function(){var a=document.createElement('a');a.href=cardImg().toDataURL('image/png');a.download='temablock-card.png';a.click()};
+var API='https://megantchi-api.vercel.app/api/petposts';
+document.getElementById('boardBtn').onclick=function(){var b=document.getElementById('board');b.style.display='block';b.innerHTML='読み込み中…';
+ fetch(API+'?game=temablock').then(function(r){return r.json()}).then(function(j){
+  var posts=j.posts||j||[];var html='<b>🌍 みんなの記録</b><br>';
+  if(!posts.length)html+='まだ投稿が無いよ。1番乗りや！<br>';
+  posts.slice(0,20).forEach(function(p){html+='<div style="border-bottom:1px solid #ddd;padding:6px 0"><b>'+(p.name||'名無し')+'</b> '+(p.line||'')+'<br><span style="color:#666">'+(p.stats||'')+'</span></div>'});
+  html+='<div style="margin-top:10px"><input id="bname" placeholder="名前" style="font-size:16px;width:55%"> <button id="bpost" style="font-size:15px;padding:8px 16px">今のスコアを投稿</button></div>';
+  b.innerHTML=html;
+  document.getElementById('bpost').onclick=function(){var name=document.getElementById('bname').value||'名無し';
+   var img=cardImg().toDataURL('image/jpeg',.7).split(',')[1];
+   fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'post',game:'temablock',name:name,line:STAGES[stage][0]+'まで到達！',stats:'スコア '+score,rare:false,img:img})})
+   .then(function(){b.innerHTML='投稿したで！もう一回開くと見えるよ'}).catch(function(){b.innerHTML='投稿できへんかった…'});};
+ }).catch(function(){b.innerHTML='つながらへんかった…'});};
 loop();
 </script></body></html>
