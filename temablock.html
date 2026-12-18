@@ -15,30 +15,35 @@ button{font-size:20px;padding:14px 36px;margin:8px;border:none;border-radius:14p
 <div id="score">スコア 0　❤️❤️❤️</div>
 <canvas id="cv" width="440" height="560"></canvas>
 <div><button id="start">スタート</button></div>
-<div class="small">指で左右に動かして、てまり頭を跳ね返そう　ver 20261218-1</div>
+<div class="small">指で左右に動かして、てまり頭を跳ね返そう　ver 20261218-2</div>
 </div>
 <script>
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var imB=new Image();imB.src='https://meganemegane03.github.io/tem-ball.webp';
+var imE=new Image();imE.src='https://meganemegane03.github.io/tem-guest-kokeshi.webp';
+var ehp=10,emax=10;
 var px=220,bx=220,by=480,vx=2.6,vy=-3.6,score=0,lives=3,state='ready',blocks=[];
 var colors=['#e74c3c','#e67e22','#f1c40f','#2ecc71','#3498db','#9b59b6'];
-function initBlocks(){blocks=[];for(var r=0;r<6;r++)for(var c=0;c<7;c++)blocks.push({x:18+c*58,y:60+r*30,w:52,h:24,c:colors[r],on:1})}
+function initBlocks(){blocks=[];for(var r=0;r<6;r++)for(var c=0;c<7;c++){if(r>=1&&r<=3&&c>=2&&c<=4)continue;blocks.push({x:18+c*58,y:60+r*30,w:52,h:24,c:colors[r],on:1})}ehp=emax=10}
 initBlocks();
 function move(e){var r=cv.getBoundingClientRect();var x=(e.touches?e.touches[0].clientX:e.clientX);px=(x-r.left)/r.width*440}
 cv.addEventListener('touchmove',function(e){e.preventDefault();move(e)},{passive:false});
 cv.addEventListener('mousemove',move);
 document.getElementById('start').onclick=function(){
- if(state==='ready'||state==='over'){if(state==='over'){score=0;lives=3;initBlocks()}state='play';bx=px;by=480;vx=2.6*(Math.random()<.5?-1:1);vy=-3.6;upd()}
+ if(state==='ready'||state==='over'){if(state==='over'){score=0;lives=3;initBlocks();upd()}state='play';bx=px;by=480;vx=2.6*(Math.random()<.5?-1:1);vy=-3.6;upd()}
 };
 function upd(){document.getElementById('score').textContent='スコア '+score+'　'+'❤️'.repeat(Math.max(0,lives))}
 function draw(){
  ctx.fillStyle='#111';ctx.fillRect(0,0,440,560);
  blocks.forEach(function(b){if(!b.on)return;ctx.fillStyle=b.c;ctx.beginPath();ctx.roundRect(b.x,b.y,b.w,b.h,5);ctx.fill()});
+ if(imE.complete)ctx.drawImage(imE,175,82,90,110);
+ ctx.fillStyle='#333';ctx.fillRect(165,196,110,12);ctx.fillStyle='#e74c3c';ctx.fillRect(165,196,110*Math.max(0,ehp)/emax,12);
+ ctx.fillStyle='#fff';ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.fillText('こけしさん HP '+Math.max(0,ehp),220,222);
  ctx.fillStyle='#f5c542';ctx.beginPath();ctx.roundRect(px-45,515,90,14,7);ctx.fill();
  if(imB.complete)ctx.drawImage(imB,bx-17,by-17,34,34);
  else{ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(bx,by,14,0,7);ctx.fill()}
  if(state==='ready'){ctx.fillStyle='#fff';ctx.font='bold 24px sans-serif';ctx.textAlign='center';ctx.fillText('スタートを押してね',220,340)}
- if(state==='over'){ctx.fillStyle='#fff';ctx.font='bold 28px sans-serif';ctx.textAlign='center';ctx.fillText(lives>0?'クリア！🎉':'ゲームオーバー',220,340)}
+ if(state==='over'){ctx.fillStyle='#fff';ctx.font='bold 28px sans-serif';ctx.textAlign='center';ctx.fillText(ehp<=0?'こけしさん撃破！🎉':'ゲームオーバー',220,340)}
 }
 function loop(){
  if(state==='play'){
@@ -47,7 +52,8 @@ function loop(){
   if(by<17)vy=-vy;
   if(vy>0&&by>498&&by<530&&Math.abs(bx-px)<55){vy=-Math.abs(vy);vx=(bx-px)/9;if(Math.abs(vx)<1)vx=vx<0?-1:1}
   blocks.forEach(function(b){if(b.on&&bx>b.x-10&&bx<b.x+b.w+10&&by>b.y-10&&by<b.y+b.h+10){b.on=0;vy=-vy;score+=10;upd()}});
-  if(blocks.every(function(b){return !b.on})){state='over'}
+  if(bx>175&&bx<265&&by>82&&by<192){ehp--;score+=50;vy=-vy;upd();if(ehp<=0)state='over'}
+
   if(by>570){lives--;upd();if(lives<=0)state='over';else{state='ready'}}
  }
  draw();requestAnimationFrame(loop);
