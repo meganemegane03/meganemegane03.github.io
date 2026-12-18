@@ -27,7 +27,7 @@ button{font-size:20px;padding:14px 36px;margin:8px;border:none;border-radius:14p
 <canvas id="cv" width="440" height="560"></canvas>
 <div><button id="start">スタート</button></div>
 <input type="range" id="slide" min="45" max="395" value="220" style="width:92%;height:44px">
-<div class="small">指で左右に動かして、てまり頭を跳ね返そう　ver 20261218-31</div>
+<div class="small">指で左右に動かして、てまり頭を跳ね返そう　ver 20261219-1</div>
 </div>
 <script>
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
@@ -59,7 +59,7 @@ var ended=false;function upd(){if(ehp<=0&&location.search.indexOf('from=temaritc
 function draw(){
  ctx.fillStyle=stage>=12?'#000':stage>=8?'#1a1a3e':stage>=4?'#2e1a3e':'#14301e';ctx.fillRect(0,0,440,560);
  blocks.forEach(function(b){if(!b.on)return;ctx.fillStyle=b.c;ctx.beginPath();ctx.roundRect(b.x,b.y,b.w,b.h,5);ctx.fill();if(b.chest){ctx.font='20px sans-serif';ctx.textAlign='center';ctx.fillText('🪎',b.x+26,b.y+20)}});
- if(imE.complete)ctx.drawImage(imE,175,82,90,110);
+ ctx.strokeStyle='#ffd54f';ctx.lineWidth=4;ctx.strokeRect(168,75,104,124);ctx.strokeStyle='rgba(255,213,79,.4)';ctx.lineWidth=2;ctx.strokeRect(162,69,116,136);if(imE.complete)ctx.drawImage(imE,175,82,90,110);
  shots.forEach(function(s){ctx.fillStyle='#ff0';ctx.fillRect(s.x-2,s.y-10,4,14)});
  eshots.forEach(function(s){ctx.font='20px sans-serif';ctx.textAlign='center';ctx.fillText('💣',s.x,s.y)});
  items.forEach(function(it){ctx.font='26px sans-serif';ctx.textAlign='center';ctx.fillText({pierce:'🔥',multi:'✨',wide:'↔️',life:'❤️',laser:'🔫'}[it.t],it.x,it.y)});
