@@ -13,6 +13,7 @@
 *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;box-sizing:border-box}
 body{margin:0;background:#222;font-family:sans-serif;text-align:center;color:#fff;overflow-x:hidden}
 input,textarea{-webkit-user-select:text;user-select:text}
+input[type=range]{touch-action:auto}
 #wrap{max-width:480px;margin:0 auto;padding:8px}
 h1{font-size:22px;margin:4px}#score{font-size:18px;font-weight:bold;margin:4px}
 canvas{width:100%;max-height:62vh;background:#111;border-radius:12px;touch-action:none}
@@ -26,7 +27,7 @@ button{font-size:20px;padding:14px 36px;margin:8px;border:none;border-radius:14p
 <input type="range" id="slide" min="45" max="395" value="220" style="width:92%;height:44px">
 <div><button id="boardBtn" style="font-size:16px;padding:10px 22px;background:#2471a3;color:#fff">🌍 みんなの記録</button> <button id="cardBtn" style="font-size:16px;padding:10px 22px;background:#7d3c98;color:#fff">📸 記録カード</button></div>
 <div id="board" style="display:none;background:#fff;color:#222;border-radius:12px;padding:12px;margin:8px;text-align:left;font-size:15px"></div>
-<div class="small">指で左右に動かして、てまり頭を跳ね返そう　ver 20261218-16</div>
+<div class="small">指で左右に動かして、てまり頭を跳ね返そう　ver 20261218-17</div>
 </div>
 <script>
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
@@ -43,7 +44,7 @@ initBlocks();
 function move(e){var r=cv.getBoundingClientRect();var x=(e.touches?e.touches[0].clientX:e.clientX);px=(x-r.left)/r.width*440;document.getElementById('slide').value=px}
 cv.addEventListener('touchmove',function(e){e.preventDefault();move(e)},{passive:false});
 cv.addEventListener('mousemove',move);
-document.getElementById('slide').addEventListener('input',function(){px=+this.value});
+var _sl=document.getElementById('slide');_sl.addEventListener('input',function(){px=+this.value});_sl.addEventListener('touchmove',function(e){e.stopPropagation()},{passive:true});
 var btn=document.getElementById('start');
 btn.onclick=function(){
  ended=false;bgm.loop=true;if(state==='over'){if(ehp<=0&&stage<STAGES.length-1){stage++}else if(ehp<=0){score=0;lives=3;stage=0}else{lives=3}initBlocks()}
