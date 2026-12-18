@@ -67,7 +67,7 @@
 </div>
 <script>
 "use strict";
-var APP_VERSION = "20261218-1";
+var APP_VERSION = "20261219-1";
 var $ = function(id){ return document.getElementById(id); };
 $("verLabel").textContent = APP_VERSION;
 
@@ -109,6 +109,7 @@ var HEAD_X = 150;
 var imgHead = new Image(); imgHead.src = "tem-ball.webp";
 var imgYunomi = new Image(); imgYunomi.src = "koro-yunomi.webp";
 var imgPole = new Image(); imgPole.src = "koro-pole.webp";
+var imgRun1=new Image();imgRun1.src="koro-runner1.webp";var imgRun2=new Image();imgRun2.src="koro-runner2.webp";var runner=null,runnerTimer=900;
 var imgZabuton = new Image(); imgZabuton.src = "koro-zabuton.webp";
 var imgYarn = new Image(); imgYarn.src = "koro-itodama.webp";
 var imgOugi = new Image(); imgOugi.src = "tem-acc-ougi.webp";
@@ -468,6 +469,7 @@ function draw(){
     else { ctx.fillStyle = "#c0392b"; ctx.beginPath(); ctx.arc(y.x, y.y, y.r, 0, Math.PI * 2); ctx.fill(); }
   });
   /* obstacles */
+  (function(){if(runner){runner.x-=7;var rim=(Math.floor(frame/7)%2)?imgRun1:imgRun2;if(rim.complete)ctx.drawImage(rim,runner.x,GROUND_Y-150-Math.abs(Math.sin(frame/5))*6,176,150);if(runner.x<-200)runner=null}else if(--runnerTimer<=0){runner={x:W+60};runnerTimer=1200+Math.random()*1200}})();
   obstacles.forEach(function(o){
     var img = o.kind === "pole" ? imgPole : o.kind === "yunomi" ? imgYunomi : o.kind === "kyusu" ? imgKyusu : o.kind === "sunglasses" ? (HELL_IMGS[o.pose || 0] || imgSunglasses) : imgZabuton;
     if (img.complete && img.naturalWidth) ctx.drawImage(img, o.x, obstacleTop(o), o.w, o.h);
