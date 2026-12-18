@@ -17,7 +17,7 @@ button{font-size:20px;padding:14px 36px;margin:8px;border:none;border-radius:14p
 <canvas id="cv" width="440" height="560"></canvas>
 <div><button id="start">スタート</button></div>
 <input type="range" id="slide" min="45" max="395" value="220" style="width:92%;height:44px">
-<div class="small">指で左右に動かして、てまり頭を跳ね返そう　ver 20261218-5</div>
+<div class="small">指で左右に動かして、てまり頭を跳ね返そう　ver 20261218-6</div>
 </div>
 <script>
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
@@ -25,10 +25,10 @@ var imB=new Image();imB.src='https://meganemegane03.github.io/tem-ball.webp';
 var imE=new Image();imE.src='https://meganemegane03.github.io/tem-guest-kokeshi.webp';
 var px=220,score=0,lives=3,state='ready',blocks=[],balls=[],items=[],ehp=10,emax=10,cool=0,pierce=0;
 var colors=['#e74c3c','#e67e22','#f1c40f','#2ecc71','#3498db','#9b59b6'];
-var bgm=new Audio('https://meganemegane03.github.io/tq-battle.mp3');bgm.loop=true;bgm.volume=.35;
-var AC=null;function beep(f){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();var o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;g.gain.value=.12;o.connect(g);g.connect(AC.destination);o.start();g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+.12);o.stop(AC.currentTime+.13)}catch(e){}}
+var bgm=new Audio('https://meganemegane03.github.io/tq-battle.mp3');bgm.loop=true;bgm.volume=.12;
+var AC=null;function beep(f){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();var o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;g.gain.value=.25;o.connect(g);g.connect(AC.destination);o.start();g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+.12);o.stop(AC.currentTime+.13)}catch(e){}}
 document.addEventListener('visibilitychange',function(){if(document.hidden)bgm.pause();else if(state==='play')bgm.play().catch(function(){})});
-function initBlocks(){blocks=[];for(var r=0;r<6;r++)for(var c=0;c<7;c++){if(r>=1&&r<=3&&c>=2&&c<=4)continue;var hard=(r+c)%7===0,steel=(r===0&&(c===0||c===6));blocks.push({x:18+c*58,y:60+r*30,w:52,h:24,c:steel?'#888':hard?'#5d4037':colors[r],on:1,hp:steel?999:hard?3:1})}ehp=emax=10;items=[];pierce=0}
+function initBlocks(){blocks=[];for(var r=0;r<6;r++)for(var c=0;c<7;c++){if(r>=1&&r<=3&&c>=2&&c<=4)continue;var hard=(r+c)%7===0,steel=(r===0&&(c===0||c===6));var chest=!steel&&!hard&&(r*7+c)%9===4;blocks.push({x:18+c*58,y:60+r*30,w:52,h:24,c:steel?'#888':hard?'#5d4037':colors[r],on:1,hp:steel?999:hard?3:1,chest:chest})}ehp=emax=10;items=[];pierce=0}
 initBlocks();
 function move(e){var r=cv.getBoundingClientRect();var x=(e.touches?e.touches[0].clientX:e.clientX);px=(x-r.left)/r.width*440;document.getElementById('slide').value=px}
 cv.addEventListener('touchmove',function(e){e.preventDefault();move(e)},{passive:false});
@@ -43,7 +43,7 @@ btn.onclick=function(){
 function upd(){document.getElementById('score').textContent='スコア '+score+'　'+'❤️'.repeat(Math.max(0,lives));document.getElementById('ehp').textContent='こけしさん HP '+Math.max(0,ehp)+'/'+emax;document.getElementById('ehpbar').style.width=(Math.max(0,ehp)/emax*100)+'%'}
 function draw(){
  ctx.fillStyle='#111';ctx.fillRect(0,0,440,560);
- blocks.forEach(function(b){if(!b.on)return;ctx.fillStyle=b.c;ctx.beginPath();ctx.roundRect(b.x,b.y,b.w,b.h,5);ctx.fill()});
+ blocks.forEach(function(b){if(!b.on)return;ctx.fillStyle=b.c;ctx.beginPath();ctx.roundRect(b.x,b.y,b.w,b.h,5);ctx.fill();if(b.chest){ctx.font='20px sans-serif';ctx.textAlign='center';ctx.fillText('🪎',b.x+26,b.y+20)}});
  if(imE.complete)ctx.drawImage(imE,175,82,90,110);
  items.forEach(function(it){ctx.font='26px sans-serif';ctx.textAlign='center';ctx.fillText(it.t==='pierce'?'🔥':'✨',it.x,it.y)});
  ctx.fillStyle=pierce>0?'#e74c3c':'#f5c542';ctx.beginPath();ctx.roundRect(px-45,515,90,14,7);ctx.fill();
@@ -68,7 +68,7 @@ function loop(){
    if(b.vy>0&&b.y>498&&b.y<530&&Math.abs(b.x-px)<55){b.vy=-Math.abs(b.vy);b.vx=(b.x-px)/9;if(Math.abs(b.vx)<1)b.vx=b.vx<0?-1:1;beep(660)}
    blocks.forEach(function(bl){if(bl.on&&b.x>bl.x-10&&b.x<bl.x+bl.w+10&&b.y>bl.y-10&&b.y<bl.y+bl.h+10){
      bl.hp--;beep(740);
-     if(bl.hp<=0){bl.on=0;score+=10;if(Math.random()<.18)items.push({x:bl.x+26,y:bl.y,t:Math.random()<.5?'pierce':'multi'})}
+     if(bl.hp<=0){bl.on=0;score+=10;if(bl.chest)items.push({x:bl.x+26,y:bl.y,t:Math.random()<.5?'pierce':'multi'})}
      else if(bl.hp===2)bl.c='#8d6e63';else if(bl.hp===1)bl.c=colors[2];
      if(pierce<=0)b.vy=-b.vy;upd()}});
    if(cool===0&&b.x>175&&b.x<265&&b.y>82&&b.y<192){ehp--;score+=50;cool=30;beep(440);if(pierce<=0)b.vy=b.vy<0?-b.vy:b.vy;upd();if(ehp<=0){state='over';btn.style.display='';btn.textContent='もう一回';bgm.pause()}}
