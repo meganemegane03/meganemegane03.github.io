@@ -132,7 +132,7 @@
 <div id="toast"></div>
 <script>
 "use strict";
-var APP_VERSION = "20261216-5";
+var APP_VERSION = "20261218-1";
 var SAVE_KEY = "temaritchi_v1";
 var SET_KEY = "temaritchi_settings";
 
@@ -761,6 +761,7 @@ $("btnStatus").addEventListener("click", function(){
     "<button class='linkBtn' onclick='goSenryu()'>🍃 川柳スロットで詠む</button>" +
     "<button class='linkBtn' onclick='goKai()'>🕶️ hellっち合わせで遊ぶ</button>" +
     "<button class='linkBtn' onclick='goTq()'>⚔️ てまりクエストで遊ぶ</button>" +
+    "<button class='linkBtn' onclick='goTb()'>🧱 てまりブロック崩しで遊ぶ</button>" +
     "<button class='linkBtn' onclick='goPome()'>🐾 黒ポメちゃんのかくれんぼ</button>" +
     "<button class='linkBtn' onclick='goKoro()'>🧶 てまりの大冒険</button>" +
     "<button class='linkBtn' onclick='goHai()'>🚲 目指せ！配達完了！</button>");
@@ -885,6 +886,19 @@ function claimKaiawase(){
   save();
 }
 function goTq(){ location.href = "https://meganemegane03.github.io/temabattle.html?from=temaritchi"; }
+function goTb(){ location.href = "https://meganemegane03.github.io/temablock.html?from=temaritchi"; }
+function tbLink(){ try { return JSON.parse(localStorage.getItem("megane_temablock_link") || "null"); } catch(e){ return null; } }
+function claimTb(){
+  var L = tbLink(); if (!L) return;
+  if (L.date !== todayStr() || S.tbDay === L.date) return;
+  S.tbDay = L.date; S.tbCount = (S.tbCount || 0) + 1;
+  S.mood = Math.min(100, S.mood + 10);
+  pushDiary("てまりブロック崩しで" + L.boss + "を倒しました。てまりさんの頭、よく跳ねました。");
+  addBond(L.points || 3);
+  say("まあ、" + L.boss + "に勝ちましたの……。わたくしの頭、役に立ちましたわ");
+  toast("🧱 ブロック崩しの戦果が届きました");
+  save();
+}
 function tqLink(){ try { return JSON.parse(localStorage.getItem("megane_temabattle_link") || "null"); } catch(e){ return null; } }
 function tqStatus(){
   if (S.tqDay === todayStr()) return "今日は受け取り済みです";
@@ -1130,6 +1144,7 @@ claimOmikuji();
 claimSenryu();
 claimKaiawase();
 claimTq();
+  claimTb();
 claimPome();
 claimKoro();
 claimHai();
