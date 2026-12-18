@@ -132,7 +132,7 @@
 <div id="toast"></div>
 <script>
 "use strict";
-var APP_VERSION = "20261218-1";
+var APP_VERSION = "20261218-2";
 var SAVE_KEY = "temaritchi_v1";
 var SET_KEY = "temaritchi_settings";
 
@@ -757,6 +757,7 @@ $("btnStatus").addEventListener("click", function(){
     "<div class='statRow'><span>🧶 大冒険連動</span><b>" + koroStatus() + "</b></div>" +
     "<div class='statRow'><span>🚲 配達連動</span><b>" + haiStatus() + "</b></div>" +
     "<div class='statRow'><span>⚔️ てまりクエスト連動</span><b>" + tqStatus() + "</b></div>" +
+    "<div class='statRow'><span>🧱 ブロック崩し連動</span><b>" + tbStatus() + "</b></div>" +
     "<button class='linkBtn' onclick='goOmikuji()'>🔮 めがね神社のおみくじを引く</button>" +
     "<button class='linkBtn' onclick='goSenryu()'>🍃 川柳スロットで詠む</button>" +
     "<button class='linkBtn' onclick='goKai()'>🕶️ hellっち合わせで遊ぶ</button>" +
@@ -887,6 +888,12 @@ function claimKaiawase(){
 }
 function goTq(){ location.href = "https://meganemegane03.github.io/temabattle.html?from=temaritchi"; }
 function goTb(){ location.href = "https://meganemegane03.github.io/temablock.html?from=temaritchi"; }
+function tbStatus(){
+  if (S.tbDay === todayStr()) return "今日は受け取り済みです";
+  var L = tbLink();
+  if (L && L.date === todayStr()) return "戦果が届いています";
+  return "まだ倒していません";
+}
 function tbLink(){ try { return JSON.parse(localStorage.getItem("megane_temablock_link") || "null"); } catch(e){ return null; } }
 function claimTb(){
   var L = tbLink(); if (!L) return;

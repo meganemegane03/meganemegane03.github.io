@@ -1,6 +1,13 @@
 <!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>てまりブロック崩し</title>
+<meta name="description" content="てまりさんの頭を跳ね返してブロックを崩し、クエストの敵14体を倒すブロック崩し。宝箱アイテム・レーザー・みんなの記録掲示板つき。">
+<meta property="og:title" content="てまりブロック崩し">
+<meta property="og:description" content="てまり頭が玉！ブロックを崩して敵に当てて攻撃、悪ポメちゃんまで14体。">
+<meta property="og:image" content="https://meganemegane03.github.io/tb-ogp.jpg">
+<meta property="og:url" content="https://meganemegane03.github.io/temablock.html">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="てまりブロック">
 <style>
 *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;box-sizing:border-box}
@@ -19,7 +26,7 @@ button{font-size:20px;padding:14px 36px;margin:8px;border:none;border-radius:14p
 <input type="range" id="slide" min="45" max="395" value="220" style="width:92%;height:44px">
 <div><button id="boardBtn" style="font-size:16px;padding:10px 22px;background:#2471a3;color:#fff">🌍 みんなの記録</button> <button id="cardBtn" style="font-size:16px;padding:10px 22px;background:#7d3c98;color:#fff">📸 記録カード</button></div>
 <div id="board" style="display:none;background:#fff;color:#222;border-radius:12px;padding:12px;margin:8px;text-align:left;font-size:15px"></div>
-<div class="small">指で左右に動かして、てまり頭を跳ね返そう　ver 20261218-15</div>
+<div class="small">指で左右に動かして、てまり頭を跳ね返そう　ver 20261218-16</div>
 </div>
 <script>
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
@@ -63,7 +70,7 @@ function loop(){
   if(laser>0){laser--;if(laser%18===0){shots.push({x:px-pw/2+6,y:510});shots.push({x:px+pw/2-6,y:510});beep(1400)}}
   shots=shots.filter(function(s){s.y-=7;
    blocks.forEach(function(bl){if(bl.on&&s.x>bl.x&&s.x<bl.x+bl.w&&s.y>bl.y&&s.y<bl.y+bl.h){bl.hp--;s.y=-99;if(bl.hp<=0){bl.on=0;score+=10;if(bl.chest)items.push({x:bl.x+26,y:bl.y,t:['pierce','multi','wide','life','laser'][Math.floor(Math.random()*5)]})}upd()}});
-   if(s.x>175&&s.x<265&&s.y>82&&s.y<192&&cool===0){ehp--;score+=50;cool=20;s.y=-99;upd();if(ehp<=0){state='over';btn.style.display='';btn.textContent=stage<STAGES.length-1?'次の敵へ▶':'もう一回';bgm.pause()}}
+   if(s.x>175&&s.x<265&&s.y>82&&s.y<192&&cool===0){ehp--;score+=50;cool=20;s.y=-99;upd();if(ehp<=0){state='over';btn.style.display='';btn.textContent=stage<STAGES.length-1?'次の敵へ▶':'もう一回';if(stage<STAGES.length-1)bgm.pause();upd()}}
    return s.y>-50});
   etimer++;if(etimer>240){etimer=0;eshots.push({x:195+Math.random()*50,y:195})}
   eshots=eshots.filter(function(s){s.y+=3;
@@ -88,7 +95,7 @@ function loop(){
      if(bl.hp<=0){bl.on=0;score+=10;if(bl.chest)items.push({x:bl.x+26,y:bl.y,t:['pierce','multi','wide','life','laser'][Math.floor(Math.random()*5)]})}
      else if(bl.hp===2)bl.c='#8d6e63';else if(bl.hp===1)bl.c=colors[2];
      if(pierce<=0){b.y=b.vy>0?bl.y-11:bl.y+bl.h+11;b.vy=-b.vy}upd();break}}
-   if(cool===0&&b.x>175&&b.x<265&&b.y>82&&b.y<192){ehp--;score+=50;cool=30;beep(440);if(pierce<=0)b.vy=b.vy<0?-b.vy:b.vy;upd();if(ehp<=0){state='over';btn.style.display='';btn.textContent=stage<STAGES.length-1?'次の敵へ▶':'もう一回';bgm.pause()}}
+   if(cool===0&&b.x>175&&b.x<265&&b.y>82&&b.y<192){ehp--;score+=50;cool=30;beep(440);if(pierce<=0)b.vy=b.vy<0?-b.vy:b.vy;upd();if(ehp<=0){state='over';btn.style.display='';btn.textContent=stage<STAGES.length-1?'次の敵へ▶':'もう一回';if(stage<STAGES.length-1)bgm.pause();upd()}}
    return b.y<570});
   if(state==='play'&&balls.length===0){lives--;upd();bgm.pause();
    if(lives<=0){state='over';btn.style.display='';btn.textContent='もう一回'}
