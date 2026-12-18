@@ -16,7 +16,7 @@ button{font-size:20px;padding:14px 36px;margin:8px;border:none;border-radius:14p
 <canvas id="cv" width="440" height="560"></canvas>
 <div><button id="start">スタート</button></div>
 <input type="range" id="slide" min="45" max="395" value="220" style="width:92%;height:44px">
-<div class="small">指で左右に動かして、てまり頭を跳ね返そう　ver 20261218-9</div>
+<div class="small">指で左右に動かして、てまり頭を跳ね返そう　ver 20261218-10</div>
 </div>
 <script>
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
@@ -65,7 +65,7 @@ function loop(){
    return it.y<560});
   balls=balls.filter(function(b){
    b.x+=b.vx;b.y+=b.vy;
-   if(b.x<17||b.x>423){b.vx=-b.vx;beep(520)}
+   if(b.x<17){b.x=17;b.vx=Math.abs(b.vx);beep(520)}if(b.x>423){b.x=423;b.vx=-Math.abs(b.vx);beep(520)}
    if(b.y<17){b.vy=-b.vy;beep(520)}
    if(b.vy>0&&b.y>498&&b.y<530&&Math.abs(b.x-px)<pw/2+10){b.vy=-Math.abs(b.vy);b.vx=(b.x-px)/9;if(Math.abs(b.vx)<1)b.vx=b.vx<0?-1:1;beep(660)}
    blocks.forEach(function(bl){if(bl.on&&b.x>bl.x-10&&b.x<bl.x+bl.w+10&&b.y>bl.y-10&&b.y<bl.y+bl.h+10){
