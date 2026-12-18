@@ -25,20 +25,20 @@ button{font-size:20px;padding:14px 36px;margin:8px;border:none;border-radius:14p
 <canvas id="cv" width="440" height="560"></canvas>
 <div><button id="start">スタート</button></div>
 <input type="range" id="slide" min="45" max="395" value="220" style="width:92%;height:44px">
-<div class="small">指で左右に動かして、てまり頭を跳ね返そう　ver 20261218-23</div>
+<div class="small">指で左右に動かして、てまり頭を跳ね返そう　ver 20261218-24</div>
 </div>
 <script>
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var imB=new Image();imB.src='https://meganemegane03.github.io/tem-ball.webp';
 var imE=new Image();imE.src='https://meganemegane03.github.io/tem-guest-kokeshi.webp';
-var px=220,score=0,rollY=580,laser=0,pwtimer=0,shots=[],eshots=[],etimer=0,lives=3,state='ready',blocks=[],balls=[],items=[],ehp=10,emax=10,cool=0,pierce=0,stage=0,pw=90,basePw=90,frame=0;
+var px=220,score=0,rollY=580,laser=0,pwtimer=0,shots=[],eshots=[],etimer=0,lives=3,state='ready',blocks=[],balls=[],items=[],ehp=10,emax=10,cool=0,pierce=0,stage=0,pw=90,loopN=0,basePw=90,frame=0;
 var stageImgs=[];var STAGES=[['こけしさん','tem-guest-kokeshi.webp',10],['hellっち','hellt-stand.webp',11],['扇子さん','tem-guest-sensu.webp',12],['愛ちゃん','tem-guest-ai.webp',13],['怒ったアイス','tq-ice.webp',14],['ぽていとぽたあとさん','tem-potato.webp',15],['お鶴さん','tem-guest-otsuru.webp',16],['水引さん','tem-guest-mizuhiki.webp',18],['和紙さん','tem-guest-washi.webp',20],['覆面レスラー','tq-wrestler.webp',22],['一畳悟','tq-ichijo-boss.webp',24],['虎慈駒','tq-kojikoma.webp',26],['BOSSアゴボウ','tq-agobou-boss2.webp',28],['りゅうじん','tq-ryujin.webp',30],['ハンプティ・ダンプティ','tq-humpty.webp',32],['めがねのおっさん','tq-ossan-boss2.webp',36],['悪ポメちゃん','tq-warpome.webp',44]];
 STAGES.forEach(function(s){var im=new Image();im.src='https://meganemegane03.github.io/'+s[1];stageImgs.push(im)});
 var colors=['#e74c3c','#e67e22','#f1c40f','#2ecc71','#3498db','#9b59b6'];
 var bgm=new Audio('https://meganemegane03.github.io/tq-battle.mp3');bgm.loop=true;bgm.volume=.12;
 var AC=null;function beep(f){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();var o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;g.gain.value=.25;o.connect(g);g.connect(AC.destination);o.start();g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+.12);o.stop(AC.currentTime+.13)}catch(e){}}
 document.addEventListener('visibilitychange',function(){if(document.hidden)bgm.pause();else if(state==='play')bgm.play().catch(function(){})});
-function initBlocks(){blocks=[];imE.src='https://meganemegane03.github.io/'+STAGES[stage][1];for(var r=0;r<6;r++)for(var c=0;c<7;c++){if(r>=1&&r<=3&&c>=2&&c<=4)continue;if(stage%3===1&&(r+c)%2===0&&r>0)continue;if(stage%3===2&&r===5&&c%2===0)continue;var hard=(r+c)%7===0,steel=(r===0&&(c===0||c===6));var chest=!steel&&!hard&&(r*7+c)%9===4;blocks.push({x:18+c*58,y:60+r*30,w:52,h:24,c:steel?'#888':hard?'#5d4037':colors[r],on:1,hp:steel?999:hard?3:1,chest:chest})}ehp=emax=STAGES[stage][2];items=[];pierce=0;pw=90;basePw=90;pwtimer=0;laser=0;shots=[];eshots=[]}
+function initBlocks(){blocks=[];imE.src='https://meganemegane03.github.io/'+STAGES[stage][1];for(var r=0;r<6;r++)for(var c=0;c<7;c++){if(r>=1&&r<=3&&c>=2&&c<=4)continue;if(stage%3===1&&(r+c)%2===0&&r>0)continue;if(stage%3===2&&r===5&&c%2===0)continue;var hard=(r+c)%7===0,steel=(r===0&&(c===0||c===6));var chest=!steel&&!hard&&(r*7+c)%9===4;blocks.push({x:18+c*58,y:60+r*30,w:52,h:24,c:steel?'#888':hard?'#5d4037':colors[r],on:1,hp:steel?999:hard?3:1,chest:chest})}ehp=emax=Math.round(STAGES[stage][2]*(1+loopN*0.6));items=[];pierce=0;pw=90;basePw=90;pwtimer=0;laser=0;shots=[];eshots=[]}
 initBlocks();
 function move(e){var r=cv.getBoundingClientRect();var x=(e.touches?e.touches[0].clientX:e.clientX);px=(x-r.left)/r.width*440;document.getElementById('slide').value=px}
 cv.addEventListener('touchmove',function(e){e.preventDefault();move(e)},{passive:false});
@@ -46,11 +46,11 @@ cv.addEventListener('mousemove',move);
 var _sl=document.getElementById('slide');_sl.addEventListener('input',function(){px=+this.value});_sl.addEventListener('touchmove',function(e){e.stopPropagation()},{passive:true});
 var btn=document.getElementById('start');
 btn.onclick=function(){
- ended=false;rollY=580;bgm.loop=true;if(state==='over'){if(ehp<=0&&stage<STAGES.length-1){stage++}else if(ehp<=0){score=0;lives=3;stage=0}else{lives=3}initBlocks()}
- state='play';balls=[{x:px,y:480,vx:2.6*(Math.random()<.5?-1:1),vy:-3.6}];
+ ended=false;rollY=580;bgm.loop=true;if(state==='over'){if(ehp<=0&&stage<STAGES.length-1){stage++}else if(ehp<=0){loopN++;lives=3;stage=0}else{lives=3}initBlocks()}
+ state='play';balls=[{x:px,y:480,vx:(2.6+loopN*.5)*(Math.random()<.5?-1:1),vy:-(3.6+loopN*.6)}];
  btn.style.display='none';bgm.src='https://meganemegane03.github.io/'+(stage===STAGES.length-1?'tq-warpome.mp3':'tq-battle.mp3');bgm.play().catch(function(){});upd();
 };
-var ended=false;function upd(){if(ehp<=0&&location.search.indexOf('from=temaritchi')>=0){try{var d=new Date(),ds=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);localStorage.setItem('megane_temablock_link',JSON.stringify({date:ds,boss:STAGES[stage][0],points:3}))}catch(e){}}if(ehp<=0&&stage===STAGES.length-1&&state==='over'&&!ended){ended=true;bgm.src='https://meganemegane03.github.io/tq-ending.mp3';bgm.loop=false;bgm.play().catch(function(){})}document.getElementById('score').textContent='スコア '+score+'　'+'❤️'.repeat(Math.max(0,lives));document.getElementById('ehp').textContent=STAGES[stage][0]+' HP '+Math.max(0,ehp)+'/'+emax;document.getElementById('ehpbar').style.width=(Math.max(0,ehp)/emax*100)+'%'}
+var ended=false;function upd(){if(ehp<=0&&location.search.indexOf('from=temaritchi')>=0){try{var d=new Date(),ds=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);localStorage.setItem('megane_temablock_link',JSON.stringify({date:ds,boss:STAGES[stage][0],points:3}))}catch(e){}}if(ehp<=0&&stage===STAGES.length-1&&state==='over'&&!ended){ended=true;bgm.src='https://meganemegane03.github.io/tq-ending.mp3';bgm.loop=false;bgm.play().catch(function(){})}document.getElementById('score').textContent='スコア '+score+'　'+'❤️'.repeat(Math.max(0,lives));document.getElementById('ehp').textContent=(loopN>0?(loopN+1)+'周目 ':'')+STAGES[stage][0]+' HP '+Math.max(0,ehp)+'/'+emax;document.getElementById('ehpbar').style.width=(Math.max(0,ehp)/emax*100)+'%'}
 function draw(){
  ctx.fillStyle=stage>=12?'#000':stage>=8?'#1a1a3e':stage>=4?'#2e1a3e':'#14301e';ctx.fillRect(0,0,440,560);
  blocks.forEach(function(b){if(!b.on)return;ctx.fillStyle=b.c;ctx.beginPath();ctx.roundRect(b.x,b.y,b.w,b.h,5);ctx.fill();if(b.chest){ctx.font='20px sans-serif';ctx.textAlign='center';ctx.fillText('🪎',b.x+26,b.y+20)}});
