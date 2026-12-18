@@ -27,11 +27,12 @@ button{font-size:20px;padding:14px 36px;margin:8px;border:none;border-radius:14p
 <canvas id="cv" width="440" height="560"></canvas>
 <div><button id="start">スタート</button></div>
 <input type="range" id="slide" min="45" max="395" value="220" style="width:92%;height:44px">
-<div class="small">指で左右に動かして、てまり頭を跳ね返そう　ver 20261218-28</div>
+<div class="small">指で左右に動かして、てまり頭を跳ね返そう　ver 20261218-30</div>
 </div>
 <script>
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var imB=new Image();imB.src='https://meganemegane03.github.io/tem-ball.webp';
+var imPole=new Image();imPole.src='https://meganemegane03.github.io/koro-pole.webp';
 var imE=new Image();imE.src='https://meganemegane03.github.io/tem-guest-kokeshi.webp';
 var px=220,score=0,rollY=580,laser=0,pwtimer=0,shots=[],eshots=[],etimer=0,lives=3,state='ready',blocks=[],balls=[],items=[],ehp=10,emax=10,cool=0,pierce=0,stage=0,pw=90,loopN=0,basePw=90,frame=0;
 var stageImgs=[];var STAGES=[['こけしさん','tem-guest-kokeshi.webp',10],['hellっち','hellt-stand.webp',11],['扇子さん','tem-guest-sensu.webp',12],['愛ちゃん','tem-guest-ai.webp',13],['怒ったアイス','tq-ice.webp',14],['ぽていとぽたあとさん','tem-potato.webp',15],['お鶴さん','tem-guest-otsuru.webp',16],['水引さん','tem-guest-mizuhiki.webp',18],['和紙さん','tem-guest-washi.webp',20],['覆面レスラー','tq-wrestler.webp',22],['一畳悟','tq-ichijo-boss.webp',24],['虎慈駒','tq-kojikoma.webp',26],['BOSSアゴボウ','tq-agobou-boss2.webp',28],['りゅうじん','tq-ryujin.webp',30],['ハンプティ・ダンプティ','tq-humpty.webp',32],['めがねのおっさん','tq-ossan-boss2.webp',36],['悪ポメちゃん','tq-warpome.webp',44]];
@@ -62,7 +63,7 @@ function draw(){
  shots.forEach(function(s){ctx.fillStyle='#ff0';ctx.fillRect(s.x-2,s.y-10,4,14)});
  eshots.forEach(function(s){ctx.font='20px sans-serif';ctx.textAlign='center';ctx.fillText('💣',s.x,s.y)});
  items.forEach(function(it){ctx.font='26px sans-serif';ctx.textAlign='center';ctx.fillText({pierce:'🔥',multi:'✨',wide:'↔️',life:'❤️',laser:'🔫'}[it.t],it.x,it.y)});
- ctx.fillStyle=pierce>0?'#e74c3c':'#f5c542';ctx.beginPath();ctx.roundRect(px-pw/2,515,pw,14,7);ctx.fill();
+ if(imPole.complete){ctx.save();ctx.translate(px,522);ctx.rotate(Math.PI/2);ctx.drawImage(imPole,-pw/2,-14,pw,28);ctx.restore()}else{ctx.fillStyle='#f5c542';ctx.beginPath();ctx.roundRect(px-pw/2,515,pw,14,7);ctx.fill()}
  balls.forEach(function(b){if(imB.complete)ctx.drawImage(imB,b.x-17,b.y-17,34,34)});
  if(state==='ready'){ctx.fillStyle='#fff';ctx.font='bold 24px sans-serif';ctx.textAlign='center';ctx.fillText('スタートを押してね',220,340)}
  if(state==='over'&&ehp<=0&&stage===STAGES.length-1){rollY-=0.7;ctx.fillStyle='#fff';ctx.textAlign='center';
