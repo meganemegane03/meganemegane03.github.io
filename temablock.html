@@ -18,7 +18,7 @@ button{font-size:20px;padding:14px 36px;margin:8px;border:none;border-radius:14p
 <input type="range" id="slide" min="45" max="395" value="220" style="width:92%;height:44px">
 <div><button id="boardBtn" style="font-size:16px;padding:10px 22px;background:#2471a3;color:#fff">🌍 みんなの記録</button> <button id="cardBtn" style="font-size:16px;padding:10px 22px;background:#7d3c98;color:#fff">📸 記録カード</button></div>
 <div id="board" style="display:none;background:#fff;color:#222;border-radius:12px;padding:12px;margin:8px;text-align:left;font-size:15px"></div>
-<div class="small">指で左右に動かして、てまり頭を跳ね返そう　ver 20261218-12</div>
+<div class="small">指で左右に動かして、てまり頭を跳ね返そう　ver 20261218-13</div>
 </div>
 <script>
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
@@ -38,11 +38,11 @@ cv.addEventListener('mousemove',move);
 document.getElementById('slide').addEventListener('input',function(){px=+this.value});
 var btn=document.getElementById('start');
 btn.onclick=function(){
- if(state==='over'){if(ehp<=0&&stage<STAGES.length-1){stage++}else if(ehp<=0){score=0;lives=3;stage=0}else{lives=3}initBlocks()}
+ ended=false;bgm.loop=true;if(state==='over'){if(ehp<=0&&stage<STAGES.length-1){stage++}else if(ehp<=0){score=0;lives=3;stage=0}else{lives=3}initBlocks()}
  state='play';balls=[{x:px,y:480,vx:2.6*(Math.random()<.5?-1:1),vy:-3.6}];
- btn.style.display='none';bgm.play().catch(function(){});upd();
+ btn.style.display='none';bgm.src='https://meganemegane03.github.io/'+(stage===STAGES.length-1?'tq-warpome.mp3':'tq-battle.mp3');bgm.play().catch(function(){});upd();
 };
-function upd(){document.getElementById('score').textContent='スコア '+score+'　'+'❤️'.repeat(Math.max(0,lives));document.getElementById('ehp').textContent=STAGES[stage][0]+' HP '+Math.max(0,ehp)+'/'+emax;document.getElementById('ehpbar').style.width=(Math.max(0,ehp)/emax*100)+'%'}
+var ended=false;function upd(){if(ehp<=0&&stage===STAGES.length-1&&state==='over'&&!ended){ended=true;bgm.src='https://meganemegane03.github.io/tq-ending.mp3';bgm.loop=false;bgm.play().catch(function(){})}document.getElementById('score').textContent='スコア '+score+'　'+'❤️'.repeat(Math.max(0,lives));document.getElementById('ehp').textContent=STAGES[stage][0]+' HP '+Math.max(0,ehp)+'/'+emax;document.getElementById('ehpbar').style.width=(Math.max(0,ehp)/emax*100)+'%'}
 function draw(){
  ctx.fillStyle=stage>=12?'#000':stage>=8?'#1a1a3e':stage>=4?'#2e1a3e':'#14301e';ctx.fillRect(0,0,440,560);
  blocks.forEach(function(b){if(!b.on)return;ctx.fillStyle=b.c;ctx.beginPath();ctx.roundRect(b.x,b.y,b.w,b.h,5);ctx.fill();if(b.chest){ctx.font='20px sans-serif';ctx.textAlign='center';ctx.fillText('🪎',b.x+26,b.y+20)}});
@@ -53,7 +53,7 @@ function draw(){
  ctx.fillStyle=pierce>0?'#e74c3c':'#f5c542';ctx.beginPath();ctx.roundRect(px-pw/2,515,pw,14,7);ctx.fill();
  balls.forEach(function(b){if(imB.complete)ctx.drawImage(imB,b.x-17,b.y-17,34,34)});
  if(state==='ready'){ctx.fillStyle='#fff';ctx.font='bold 24px sans-serif';ctx.textAlign='center';ctx.fillText('スタートを押してね',220,340)}
- if(state==='over'){ctx.fillStyle='#fff';ctx.font='bold 28px sans-serif';ctx.textAlign='center';ctx.fillText(ehp<=0?STAGES[stage][0]+'撃破！🎉':'ゲームオーバー',220,340)}
+ if(state==='over'){ctx.fillStyle='#fff';ctx.font='bold 28px sans-serif';ctx.textAlign='center';ctx.fillText(ehp<=0&&stage===STAGES.length-1?'🎉 全クリア！':ehp<=0?STAGES[stage][0]+'撃破！🎉':'ゲームオーバー',220,320);if(ehp<=0&&stage===STAGES.length-1){ctx.font='20px sans-serif';ctx.fillText('悪ポメちゃんを倒した！',220,360);ctx.fillText('スコア '+score,220,395);ctx.fillText('あそんでくれて ありがとう♡',220,435)}}
  if(pierce>0){ctx.fillStyle='#ff9';ctx.font='bold 16px sans-serif';ctx.textAlign='center';ctx.fillText('🔥貫通中！',220,545)}
 }
 function loop(){
