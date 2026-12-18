@@ -67,7 +67,7 @@
 </div>
 <script>
 "use strict";
-var APP_VERSION = "20261217-1";
+var APP_VERSION = "20261218-1";
 var $ = function(id){ return document.getElementById(id); };
 $("verLabel").textContent = APP_VERSION;
 
@@ -108,6 +108,7 @@ var HEAD_X = 150;
 
 var imgHead = new Image(); imgHead.src = "tem-ball.webp";
 var imgYunomi = new Image(); imgYunomi.src = "koro-yunomi.webp";
+var imgPole = new Image(); imgPole.src = "koro-pole.webp";
 var imgZabuton = new Image(); imgZabuton.src = "koro-zabuton.webp";
 var imgYarn = new Image(); imgYarn.src = "koro-itodama.webp";
 var imgOugi = new Image(); imgOugi.src = "tem-acc-ougi.webp";
@@ -182,7 +183,8 @@ function spawn(){
   var kr = Math.random();
   if (kr < 0.34) obstacles.push({ kind:"yunomi", x:W + 60, w:58, h:74, baseY:GROUND_Y });
   else if (kr < 0.62) obstacles.push({ kind:"zabuton", x:W + 60, w:104, h:56, baseY:GROUND_Y });
-  else if (kr < 0.82) obstacles.push({ kind:"kyusu", x:W + 60, w:92, h:60, baseY:GROUND_Y, phase:Math.random() * 6.28 });
+  else if (kr < 0.72) obstacles.push({ kind:"pole", x:W + 60, w:34, h:120, baseY:GROUND_Y });
+  else if (kr < 0.88) obstacles.push({ kind:"kyusu", x:W + 60, w:92, h:60, baseY:GROUND_Y, phase:Math.random() * 6.28 });
   else { var hp = Math.floor(Math.random() * HELL_POSES.length); obstacles.push({ kind:"sunglasses", pose:hp, x:W + 60, w:HELL_POSES[hp] === "squat" ? 62 : 52, h:HELL_POSES[hp] === "squat" ? 78 : 110, baseY:GROUND_Y }); }
   var r = Math.random();
   if (r < 0.4) {
@@ -467,7 +469,7 @@ function draw(){
   });
   /* obstacles */
   obstacles.forEach(function(o){
-    var img = o.kind === "yunomi" ? imgYunomi : o.kind === "kyusu" ? imgKyusu : o.kind === "sunglasses" ? (HELL_IMGS[o.pose || 0] || imgSunglasses) : imgZabuton;
+    var img = o.kind === "pole" ? imgPole : o.kind === "yunomi" ? imgYunomi : o.kind === "kyusu" ? imgKyusu : o.kind === "sunglasses" ? (HELL_IMGS[o.pose || 0] || imgSunglasses) : imgZabuton;
     if (img.complete && img.naturalWidth) ctx.drawImage(img, o.x, obstacleTop(o), o.w, o.h);
     else { ctx.fillStyle = "#7a5c3d"; ctx.fillRect(o.x, obstacleTop(o), o.w, o.h); }
   });
