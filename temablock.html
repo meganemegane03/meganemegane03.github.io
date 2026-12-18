@@ -1,0 +1,56 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>てまりブロック崩し（試作）</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="てまりブロック">
+<style>
+*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;box-sizing:border-box}
+body{margin:0;background:#222;font-family:sans-serif;text-align:center;color:#fff;overflow:hidden}
+#wrap{max-width:480px;margin:0 auto;padding:8px}
+h1{font-size:22px;margin:4px}#score{font-size:18px;font-weight:bold;margin:4px}
+canvas{width:100%;background:#111;border-radius:12px;touch-action:none}
+button{font-size:20px;padding:14px 36px;margin:8px;border:none;border-radius:14px;background:#f5c542;font-weight:bold}
+.small{font-size:13px;opacity:.85}
+</style></head><body><div id="wrap">
+<h1>🧱 てまりブロック崩し（試作）</h1>
+<div id="score">スコア 0　❤️❤️❤️</div>
+<canvas id="cv" width="440" height="560"></canvas>
+<div><button id="start">スタート</button></div>
+<div class="small">指で左右に動かして、てまり頭を跳ね返そう　ver 20261218-1</div>
+</div>
+<script>
+var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+var imB=new Image();imB.src='https://meganemegane03.github.io/tem-ball.webp';
+var px=220,bx=220,by=480,vx=2.6,vy=-3.6,score=0,lives=3,state='ready',blocks=[];
+var colors=['#e74c3c','#e67e22','#f1c40f','#2ecc71','#3498db','#9b59b6'];
+function initBlocks(){blocks=[];for(var r=0;r<6;r++)for(var c=0;c<7;c++)blocks.push({x:18+c*58,y:60+r*30,w:52,h:24,c:colors[r],on:1})}
+initBlocks();
+function move(e){var r=cv.getBoundingClientRect();var x=(e.touches?e.touches[0].clientX:e.clientX);px=(x-r.left)/r.width*440}
+cv.addEventListener('touchmove',function(e){e.preventDefault();move(e)},{passive:false});
+cv.addEventListener('mousemove',move);
+document.getElementById('start').onclick=function(){
+ if(state==='ready'||state==='over'){if(state==='over'){score=0;lives=3;initBlocks()}state='play';bx=px;by=480;vx=2.6*(Math.random()<.5?-1:1);vy=-3.6;upd()}
+};
+function upd(){document.getElementById('score').textContent='スコア '+score+'　'+'❤️'.repeat(Math.max(0,lives))}
+function draw(){
+ ctx.fillStyle='#111';ctx.fillRect(0,0,440,560);
+ blocks.forEach(function(b){if(!b.on)return;ctx.fillStyle=b.c;ctx.beginPath();ctx.roundRect(b.x,b.y,b.w,b.h,5);ctx.fill()});
+ ctx.fillStyle='#f5c542';ctx.beginPath();ctx.roundRect(px-45,515,90,14,7);ctx.fill();
+ if(imB.complete)ctx.drawImage(imB,bx-17,by-17,34,34);
+ else{ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(bx,by,14,0,7);ctx.fill()}
+ if(state==='ready'){ctx.fillStyle='#fff';ctx.font='bold 24px sans-serif';ctx.textAlign='center';ctx.fillText('スタートを押してね',220,340)}
+ if(state==='over'){ctx.fillStyle='#fff';ctx.font='bold 28px sans-serif';ctx.textAlign='center';ctx.fillText(lives>0?'クリア！🎉':'ゲームオーバー',220,340)}
+}
+function loop(){
+ if(state==='play'){
+  bx+=vx;by+=vy;
+  if(bx<17||bx>423)vx=-vx;
+  if(by<17)vy=-vy;
+  if(vy>0&&by>498&&by<530&&Math.abs(bx-px)<55){vy=-Math.abs(vy);vx=(bx-px)/9;if(Math.abs(vx)<1)vx=vx<0?-1:1}
+  blocks.forEach(function(b){if(b.on&&bx>b.x-10&&bx<b.x+b.w+10&&by>b.y-10&&by<b.y+b.h+10){b.on=0;vy=-vy;score+=10;upd()}});
+  if(blocks.every(function(b){return !b.on})){state='over'}
+  if(by>570){lives--;upd();if(lives<=0)state='over';else{state='ready'}}
+ }
+ draw();requestAnimationFrame(loop);
+}
+loop();
+</script></body></html>
