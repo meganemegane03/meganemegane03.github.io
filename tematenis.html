@@ -1,0 +1,76 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>てまりテニス（試作）</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="てまりテニス">
+<style>
+*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;box-sizing:border-box}
+body{margin:0;background:#1a5c2e;font-family:sans-serif;text-align:center;color:#fff;overflow:hidden}
+#wrap{max-width:480px;margin:0 auto;padding:8px}
+h1{font-size:22px;margin:4px}
+#score{font-size:20px;font-weight:bold;margin:4px}
+canvas{width:100%;background:#2e8b57;border-radius:12px;touch-action:none}
+button{font-size:22px;padding:16px 40px;margin:8px;border:none;border-radius:14px;background:#f5c542;font-weight:bold}
+.small{font-size:13px;opacity:.85}
+</style></head><body><div id="wrap">
+<h1>🎾 てまりテニス（試作）</h1>
+<div id="score">おっさん 0 - 0 こけしさん</div>
+<canvas id="cv" width="440" height="560"></canvas>
+<div><button id="hit">打つ！</button></div>
+<div class="small">指で左右に動いて、てまり頭が来たら「打つ！」　先に5点で勝ち　ver 20261218-1</div>
+</div>
+<script>
+var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+var P='https://meganemegane03.github.io/';
+function img(s){var i=new Image();i.crossOrigin='anonymous';i.src=P+s;return i}
+var imO=img('tq-ossan-boss2.webp'),imE=img('tem-guest-kokeshi.webp'),imB=img('tem-ball.webp');
+var px=220,ex=220,bx=220,by=120,vx=0,vy=0,ps=0,es=0,state='serve',msg='タップでサーブ！',swing=0;
+function serve(toPlayer){bx=toPlayer?ex:px;by=toPlayer?110:470;vx=(Math.random()*2-1)*1.2;vy=toPlayer?3.4:-3.4;state='play'}
+cv.addEventListener('touchmove',function(e){e.preventDefault();var r=cv.getBoundingClientRect();px=(e.touches[0].clientX-r.left)/r.width*440},{passive:false});
+cv.addEventListener('mousemove',function(e){var r=cv.getBoundingClientRect();px=(e.clientX-r.left)/r.width*440});
+document.getElementById('hit').onclick=function(){
+ if(state==='serve'){serve(false);msg='';return}
+ if(state!=='play')return;
+ swing=10;
+ if(vy>0&&by>400&&Math.abs(bx-px)<70){vy=-4.2;vx=(bx-px)/18+(Math.random()*1.4-.7);msg='ナイス！'}
+ else msg='空振り…';
+};
+function point(player){if(player)ps++;else es++;
+ document.getElementById('score').textContent='おっさん '+ps+' - '+es+' こけしさん';
+ if(ps>=5||es>=5){msg=ps>=5?'おっさんの勝ち！🎉':'こけしさんの勝ち…';state='end';setTimeout(function(){ps=es=0;document.getElementById('score').textContent='おっさん 0 - 0 こけしさん';state='serve';msg='タップでサーブ！'},2500)}
+ else{state='serve';msg=player?'ポイント！タップでサーブ':'取られた…タップでサーブ'}
+ bx=220;by=280;vx=vy=0;
+}
+function draw(){
+ ctx.fillStyle='#2e8b57';ctx.fillRect(0,0,440,560);
+ ctx.strokeStyle='#fff';ctx.lineWidth=3;
+ ctx.beginPath();ctx.moveTo(70,60);ctx.lineTo(370,60);ctx.lineTo(420,500);ctx.lineTo(20,500);ctx.closePath();ctx.stroke();
+ ctx.beginPath();ctx.moveTo(45,280);ctx.lineTo(395,280);ctx.stroke();
+ ctx.fillStyle='rgba(0,0,0,.45)';ctx.fillRect(30,268,380,24);
+ ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=1;
+ for(var i=0;i<19;i++){ctx.beginPath();ctx.moveTo(30+i*20,268);ctx.lineTo(30+i*20,292);ctx.stroke()}
+ // enemy
+ if(imE.complete)ctx.drawImage(imE,ex-35,20,70,90);
+ // player
+ if(imO.complete)ctx.drawImage(imO,px-55,440+(swing>0?-6:0),110,110);
+ if(swing>0)swing--;
+ // ball (temari head) scale by y
+ var s=18+by/560*30;
+ ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(bx,by+s/2+6,s/2,6,0,0,7);ctx.fill();
+ if(imB.complete)ctx.drawImage(imB,bx-s/2,by-s/2,s,s);
+ else{ctx.fillStyle='#f5c542';ctx.beginPath();ctx.arc(bx,by,s/2,0,7);ctx.fill()}
+ if(msg){ctx.fillStyle='#fff';ctx.font='bold 24px sans-serif';ctx.textAlign='center';ctx.fillText(msg,220,240)}
+}
+function loop(){
+ if(state==='play'){
+  bx+=vx;by+=vy;
+  if(bx<30||bx>410)vx=-vx;
+  // enemy AI
+  if(vy<0){ex+=Math.sign(bx-ex)*Math.min(2.6,Math.abs(bx-ex));
+   if(by<120&&Math.abs(bx-ex)<55){vy=3.8+Math.random();vx=(Math.random()*2-1)*2.2;msg=''}}
+  if(by>540)point(false);
+  if(by<20)point(true);
+ }
+ draw();requestAnimationFrame(loop);
+}
+loop();
+</script></body></html>
