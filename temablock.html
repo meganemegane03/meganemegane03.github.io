@@ -27,7 +27,7 @@ button{font-size:20px;padding:14px 36px;margin:8px;border:none;border-radius:14p
 <canvas id="cv" width="440" height="560"></canvas>
 <div><button id="start">スタート</button></div>
 <div id="slide" style="width:92%;height:44px;margin:0 auto;position:relative;touch-action:none"><div style="position:absolute;left:0;right:0;top:20px;height:6px;background:#888;border-radius:3px"></div><div id="slideKnob" style="position:absolute;top:8px;width:34px;height:30px;margin-left:-17px;background:#fff;border-radius:15px;left:50%"></div></div>
-<div class="small">指で左右に動かして、てまり頭を跳ね返そう　ver 20261219-9</div>
+<div class="small">指で左右に動かして、てまり頭を跳ね返そう　ver 20261219-10</div>
 </div>
 <script>
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
@@ -109,7 +109,7 @@ function loop(){
      if(bl.hp<=0){bl.on=0;score+=10;if(bl.chest)items.push({x:bl.x+26,y:bl.y,t:['pierce','multi','wide','life','laser'][Math.floor(Math.random()*5)]})}
      else if(bl.hp===2)bl.c='#8d6e63';else if(bl.hp===1)bl.c=colors[2];
      if(pierce<=0){b.y=b.vy>0?bl.y-11:bl.y+bl.h+11;b.vy=-b.vy}upd();break}}
-   if(pierce<=0&&b.x>151&&b.x<289&&b.y>58&&b.y<216&&!(b.x>185&&b.x<255&&b.y>92&&b.y<182)){var dxl=Math.abs(b.x-151),dxr=Math.abs(b.x-289),dyt=Math.abs(b.y-58),dyb=Math.abs(b.y-216);var m=Math.min(dxl,dxr,dyt,dyb);if(m===dxl){b.x=151;b.vx=-Math.abs(b.vx)}else if(m===dxr){b.x=289;b.vx=Math.abs(b.vx)}else if(m===dyt){b.y=58;b.vy=-Math.abs(b.vy)}else{b.y=216;b.vy=Math.abs(b.vy)}beep(600)}
+   if(pierce<=0&&b.x>151&&b.x<289&&b.y>58&&b.y<216&&!(b.x>185&&b.x<255&&b.y>92&&b.y<182)){var dxl=Math.abs(b.x-151),dxr=Math.abs(b.x-289),dyt=Math.abs(b.y-58),dyb=Math.abs(b.y-216);var m=Math.min(dxl,dxr,dyt,dyb);if(m===dxl){b.x=151;b.vx=-Math.abs(b.vx)}else if(m===dxr){b.x=289;b.vx=Math.abs(b.vx)}else if(m===dyt){b.y=58;b.vy=-Math.abs(b.vy)}else{b.y=216;b.vy=Math.abs(b.vy)}beep(600);if(cool===0){ehp--;score+=50;cool=30;upd();if(ehp<=0){state='over';btn.style.display='';btn.textContent=stage<STAGES.length-1?'次の敵へ▶':'もう一回';if(stage<STAGES.length-1)bgm.pause();upd()}}}
    if(cool===0&&b.x>175&&b.x<265&&b.y>82&&b.y<192){ehp--;score+=50;cool=30;beep(440);if(pierce<=0)b.vy=b.vy<0?-b.vy:b.vy;upd();if(ehp<=0){state='over';btn.style.display='';btn.textContent=stage<STAGES.length-1?'次の敵へ▶':'もう一回';if(stage<STAGES.length-1)bgm.pause();upd()}}
    return b.y<570});
   if(state==='play'&&balls.length===0){lives--;upd();bgm.pause();
