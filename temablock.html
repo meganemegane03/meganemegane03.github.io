@@ -27,7 +27,7 @@ button{font-size:20px;padding:14px 36px;margin:8px;border:none;border-radius:14p
 <canvas id="cv" width="440" height="560"></canvas>
 <div><button id="start">スタート</button></div>
 <input type="range" id="slide" min="45" max="395" value="220" style="width:92%;height:44px">
-<div class="small">指で左右に動かして、てまり頭を跳ね返そう　ver 20261219-3</div>
+<div class="small">指で左右に動かして、てまり頭を跳ね返そう　ver 20261219-4</div>
 </div>
 <script>
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
@@ -35,7 +35,7 @@ var imB=new Image();imB.src='https://meganemegane03.github.io/tem-ball.webp';
 var imPole=new Image();imPole.src='https://meganemegane03.github.io/koro-pole.webp';
 var imE=new Image();imE.src='https://meganemegane03.github.io/tem-guest-kokeshi.webp';
 var px=220,score=0,rollY=580,laser=0,pwtimer=0,shots=[],eshots=[],etimer=0,lives=3,state='ready',blocks=[],balls=[],items=[],ehp=10,emax=10,cool=0,pierce=0,stage=0,pw=90,loopN=0,basePw=90,frame=0;
-var stageImgs=[];var STAGES=[['こけしさん','tem-guest-kokeshi.webp',10],['hellっち','hellt-stand.webp',11],['扇子さん','tem-guest-sensu.webp',12],['愛ちゃん','tem-guest-ai.webp',13],['怒ったアイス','tq-ice.webp',14],['ぽていとぽたあとさん','tem-potato.webp',15],['お鶴さん','tem-guest-otsuru.webp',16],['水引さん','tem-guest-mizuhiki.webp',18],['和紙さん','tem-guest-washi.webp',20],['覆面レスラー','tq-wrestler.webp',22],['一畳悟','tq-ichijo-boss.webp',24],['虎慈駒','tq-kojikoma.webp',26],['BOSSアゴボウ','tq-agobou-boss2.webp',28],['りゅうじん','tq-ryujin.webp',30],['ハンプティ・ダンプティ','tq-humpty.webp',32],['めがねのおっさん','tq-ossan-boss2.webp',36],['悪ポメちゃん','tq-warpome.webp',44]];
+var stageImgs=[];var STAGES=[['ポールミセスさん','tem-guest-pole.webp',9],['こけしさん','tem-guest-kokeshi.webp',10],['hellっち','hellt-stand.webp',11],['扇子さん','tem-guest-sensu.webp',12],['愛ちゃん','tem-guest-ai.webp',13],['怒ったアイス','tq-ice.webp',14],['ぽていとぽたあとさん','tem-potato.webp',15],['お鶴さん','tem-guest-otsuru.webp',16],['水引さん','tem-guest-mizuhiki.webp',18],['和紙さん','tem-guest-washi.webp',20],['覆面レスラー','tq-wrestler.webp',22],['一畳悟','tq-ichijo-boss.webp',24],['虎慈駒','tq-kojikoma.webp',26],['BOSSアゴボウ','tq-agobou-boss2.webp',28],['りゅうじん','tq-ryujin.webp',30],['ハンプティ・ダンプティ','tq-humpty.webp',32],['めがねのおっさん','tq-ossan-boss2.webp',36],['悪ポメちゃん','tq-warpome.webp',44]];
 STAGES.forEach(function(s){var im=new Image();im.src='https://meganemegane03.github.io/'+s[1];stageImgs.push(im)});
 var colors=['#e74c3c','#e67e22','#f1c40f','#2ecc71','#3498db','#9b59b6'];
 var bgm=new Audio('https://meganemegane03.github.io/tq-battle.mp3');bgm.loop=true;bgm.preload='auto';bgm.volume=.12;bgm.load();bgm.addEventListener('ended',function(){if(state==='play'){bgm.currentTime=0;bgm.play().catch(function(){})}});setInterval(function(){if(state==='play'&&bgm.paused&&!document.hidden)bgm.play().catch(function(){})},3000);
