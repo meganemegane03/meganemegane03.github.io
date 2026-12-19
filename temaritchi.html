@@ -132,7 +132,7 @@
 <div id="toast"></div>
 <script>
 "use strict";
-var APP_VERSION = "20261219-2";
+var APP_VERSION = "20261219-3";
 var SAVE_KEY = "temaritchi_v1";
 var SET_KEY = "temaritchi_settings";
 
@@ -888,7 +888,7 @@ function claimKaiawase(){
   save();
 }
 function goTq(){ location.href = "https://meganemegane03.github.io/temabattle.html?from=temaritchi"; }
-function goTb(){ location.href = "https://meganemegane03.github.io/temablock.html?from=temaritchi"; }
+function goTb(){ location.href = "https://meganemegane03.github.io/temablock.html?from=temaritchi&v="+Date.now(); }
 function tbStatus(){
   if (S.tbDay === todayStr()) return "今日は受け取り済みです";
   var L = tbLink();
