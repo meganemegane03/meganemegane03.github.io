@@ -223,6 +223,8 @@ function renderDetail(){
         + "<div class='chips'><span class='chip'>🎯 取りやすさ " + (s.avg_easy != null ? s.avg_easy.toFixed(1) : "-") + "</span><span class='chip'>🎁 景品 " + (s.avg_prize != null ? s.avg_prize.toFixed(1) : "-") + "</span><span class='chip'>😊 店員さん " + (s.avg_staff != null ? s.avg_staff.toFixed(1) : "-") + "</span></div>"
       : "<div class='meta' style='margin-top:8px;'>まだレビューがないで</div>")
     + "<a class='mapBtn' href='" + mapUrl + "' target='_blank' rel='noopener'>🗺️ マップで開く</a>"
+    + "<a class='mapBtn' href='https://www.google.com/search?q=" + encodeURIComponent(s.name) + "' target='_blank' rel='noopener'>🌐 ホームページを探す</a>"
+    + "<a class='mapBtn' href='https://www.google.com/search?q=" + encodeURIComponent(s.name + " Instagram") + "' target='_blank' rel='noopener'>📷 Instagramを探す</a>"
     + "</div>"
     + "<button class='writeBtn' id='btnWrite'>✏️ この店のレビューを書く</button>"
     + "<div id='reviewList'>"
