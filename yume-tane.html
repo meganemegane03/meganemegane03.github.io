@@ -35,6 +35,8 @@ h1{
   color:#f2f4ff;text-shadow:0 0 14px rgba(170,190,255,.85),0 0 38px rgba(140,160,255,.45);
 }
 .sub{font-size:14px;color:#aab6e8;letter-spacing:.08em;margin:0 0 18px;line-height:1.8}
+.toji{display:none;font-size:13px;color:#ffd9a0;letter-spacing:.06em;margin:-10px 0 16px;text-shadow:0 0 10px rgba(255,190,110,.45)}
+body.tojiNight .toji{display:block}
 .moon{font-size:44px;line-height:1;margin-top:6px;filter:drop-shadow(0 0 12px rgba(255,240,190,.7))}
 .card{
   max-width:420px;margin:0 auto 8px;padding:10px 14px;
@@ -95,13 +97,13 @@ h1{
 #circle.exhale{transform:scale(1);transition:transform 6s ease-in-out}
 #breathWord{font-size:18px;letter-spacing:.4em;color:#c6d0ff;min-height:28px;
   text-shadow:0 0 12px rgba(170,190,255,.7);transition:opacity 1.5s ease}
-body.done .moon,body.done .sub,body.done #gachaBtn{display:none}
+body.done .moon,body.done .sub,body.done .toji,body.done #gachaBtn{display:none}
 body.done h1{font-size:20px;margin:2px 0 10px}
 .ver{position:fixed;right:10px;bottom:8px;font-size:10px;color:rgba(160,175,230,.55);z-index:5}
 /* クリスマス背景（12/1〜12/25） */
 body.xmas{background:radial-gradient(ellipse at 50% -10%,#1a2a4a 0%,#101c38 45%,#0a1226 100%)}
 body.xmas .card,body.xmas .btn,body.xmas h1,body.xmas .sub,body.xmas .moon,
-body.xmas .note,body.xmas .today,body.xmas .breath,body.xmas .comment{position:relative;z-index:2}
+body.xmas .note,body.xmas .today,body.xmas .breath,body.xmas .comment,body.xmas .toji{position:relative;z-index:2}
 .snow{position:fixed;top:-4vh;border-radius:50%;background:#eef3ff;pointer-events:none;z-index:1;
   animation-name:snowfall;animation-timing-function:linear;animation-iteration-count:infinite}
 @keyframes snowfall{
@@ -123,6 +125,9 @@ body.xmas .xmasScene{display:block}
 (function(){
   var d=new Date();
   if(d.getMonth()===11&&d.getDate()<=25)document.body.classList.add("xmas");
+  // 冬至の夜だけ（2026-12-22の朝6時〜翌朝6時前、ガチャと同じ区切り）
+  var n=new Date(Date.now()-6*60*60*1000);
+  if(n.getFullYear()===2026&&n.getMonth()===11&&n.getDate()===22)document.body.classList.add("tojiNight");
 })();
 </script>
 <div class="xmasScene" aria-hidden="true">
@@ -163,6 +168,7 @@ body.xmas .xmasScene{display:block}
 <div class="moon">🌙</div>
 <h1>ゆめタネガチャ</h1>
 <p class="sub">寝る前に、夢のタネを3つ。<br>眺めながら、ゆっくりおやすみなさい。</p>
+<p class="toji">🍊 今夜は冬至。一年でいちばん夜が長い日やで</p>
 
 <div class="card">
   <div class="label">ばしょ</div>
@@ -194,7 +200,7 @@ body.xmas .xmasScene{display:block}
 
 <div id="veil"></div>
 <div id="veilMsg">おやすみなさい…</div>
-<div class="ver">ver 20261222-1</div>
+<div class="ver">ver 20261222-2</div>
 
 <script>
 var PLACES=[
