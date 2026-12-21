@@ -123,11 +123,11 @@ body.done h1{font-size:20px;margin:2px 0 10px}
 </div>
 
 <div class="today" id="todayMsg"></div>
-<p class="note">ガチャは1日1回まで。今夜のお題はこのスマホに保存されます。<br>※いい夢を見られることを保証するものではありません。<br>※眠れることを保証するものではありません。気分が悪くなったら中止してください。</p>
+<p class="note">ガチャは1晩1回まで（朝6時にリセット）。今夜のお題はこのスマホに保存されます。<br>※いい夢を見られることを保証するものではありません。<br>※眠れることを保証するものではありません。気分が悪くなったら中止してください。</p>
 
 <div id="veil"></div>
 <div id="veilMsg">おやすみなさい…</div>
-<div class="ver">ver 20261221-3</div>
+<div class="ver">ver 20261221-4</div>
 
 <script>
 var PLACES=[
@@ -154,7 +154,9 @@ var EVENTS=[
 
 var KEY="yume_tane_gacha_v1";
 function todayStr(){
-  var d=new Date();
+  // 「1晩」の区切りは朝6時。6:00〜翌5:59を1日分として扱う。
+  // 夜回したお題は翌朝6時まで見え、6時を過ぎたら次が回せる。
+  var d=new Date(Date.now()-6*60*60*1000);
   return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();
 }
 function load(){
