@@ -94,9 +94,68 @@ h1{
 body.done .moon,body.done .sub,body.done #gachaBtn{display:none}
 body.done h1{font-size:20px;margin:2px 0 10px}
 .ver{position:fixed;right:10px;bottom:8px;font-size:10px;color:rgba(160,175,230,.55);z-index:5}
+/* クリスマス背景（12/1〜12/25） */
+body.xmas{background:radial-gradient(ellipse at 50% -10%,#1a2a4a 0%,#101c38 45%,#0a1226 100%)}
+body.xmas .card,body.xmas .btn,body.xmas h1,body.xmas .sub,body.xmas .moon,
+body.xmas .note,body.xmas .today,body.xmas .breath{position:relative;z-index:2}
+.snow{position:fixed;top:-4vh;border-radius:50%;background:#eef3ff;pointer-events:none;z-index:1;
+  animation-name:snowfall;animation-timing-function:linear;animation-iteration-count:infinite}
+@keyframes snowfall{
+  0%{transform:translate(0,-4vh)}
+  25%{transform:translate(2.2vw,26vh)}
+  50%{transform:translate(-1.6vw,52vh)}
+  75%{transform:translate(1.8vw,78vh)}
+  100%{transform:translate(-.8vw,106vh)}
+}
+.xmasScene{position:fixed;left:0;right:0;bottom:0;height:150px;pointer-events:none;z-index:0;display:none}
+body.xmas .xmasScene{display:block}
+.xmasScene svg{position:absolute;bottom:0;width:100%;height:100%}
+@media (prefers-reduced-motion:reduce){.snow{animation:none;display:none}}
 </style>
 </head>
 <body>
+<script>
+// 季節背景: 12/1〜12/25はクリスマス仕様、12/26からは通常背景（毎年自動）
+(function(){
+  var d=new Date();
+  if(d.getMonth()===11&&d.getDate()<=25)document.body.classList.add("xmas");
+})();
+</script>
+<div class="xmasScene" aria-hidden="true">
+<svg viewBox="0 0 400 150" preserveAspectRatio="xMidYMax slice">
+  <defs>
+    <radialGradient id="glowWarm"><stop offset="0%" stop-color="#ffe9b0" stop-opacity=".9"/><stop offset="100%" stop-color="#ffe9b0" stop-opacity="0"/></radialGradient>
+    <radialGradient id="glowRose"><stop offset="0%" stop-color="#ffb7c9" stop-opacity=".85"/><stop offset="100%" stop-color="#ffb7c9" stop-opacity="0"/></radialGradient>
+    <radialGradient id="glowMint"><stop offset="0%" stop-color="#b7ecd4" stop-opacity=".85"/><stop offset="100%" stop-color="#b7ecd4" stop-opacity="0"/></radialGradient>
+  </defs>
+  <!-- 雪の丘 -->
+  <ellipse cx="70" cy="162" rx="190" ry="42" fill="#dfe8fa" opacity=".16"/>
+  <ellipse cx="340" cy="166" rx="200" ry="46" fill="#dfe8fa" opacity=".13"/>
+  <!-- 左のツリー -->
+  <g fill="#0e2a22">
+    <path d="M52 26 L76 78 L64 78 L86 118 L18 118 L40 78 L28 78 Z"/>
+    <rect x="47" y="118" width="10" height="14" fill="#12241e"/>
+  </g>
+  <!-- 右のツリー（少し小さく） -->
+  <g fill="#0c261f">
+    <path d="M352 52 L370 92 L361 92 L378 122 L326 122 L343 92 L334 92 Z"/>
+    <rect x="348" y="122" width="8" height="11" fill="#10221c"/>
+  </g>
+  <!-- 柔らかいイルミネーション（点滅なし） -->
+  <g>
+    <circle cx="52" cy="34" r="10" fill="url(#glowWarm)"/><circle cx="52" cy="34" r="2.2" fill="#ffe9b0"/>
+    <circle cx="42" cy="62" r="8" fill="url(#glowRose)"/><circle cx="42" cy="62" r="1.8" fill="#ffb7c9"/>
+    <circle cx="62" cy="70" r="8" fill="url(#glowMint)"/><circle cx="62" cy="70" r="1.8" fill="#b7ecd4"/>
+    <circle cx="36" cy="96" r="8" fill="url(#glowWarm)"/><circle cx="36" cy="96" r="1.8" fill="#ffe9b0"/>
+    <circle cx="68" cy="102" r="8" fill="url(#glowRose)"/><circle cx="68" cy="102" r="1.8" fill="#ffb7c9"/>
+    <circle cx="52" cy="112" r="8" fill="url(#glowMint)"/><circle cx="52" cy="112" r="1.8" fill="#b7ecd4"/>
+    <circle cx="352" cy="60" r="8" fill="url(#glowWarm)"/><circle cx="352" cy="60" r="1.8" fill="#ffe9b0"/>
+    <circle cx="344" cy="88" r="7" fill="url(#glowRose)"/><circle cx="344" cy="88" r="1.6" fill="#ffb7c9"/>
+    <circle cx="362" cy="104" r="7" fill="url(#glowMint)"/><circle cx="362" cy="104" r="1.6" fill="#b7ecd4"/>
+    <circle cx="350" cy="114" r="7" fill="url(#glowWarm)"/><circle cx="350" cy="114" r="1.6" fill="#ffe9b0"/>
+  </g>
+</svg>
+</div>
 <div class="moon">🌙</div>
 <h1>ゆめタネガチャ</h1>
 <p class="sub">寝る前に、夢のタネを3つ。<br>眺めながら、ゆっくりおやすみなさい。</p>
@@ -129,7 +188,7 @@ body.done h1{font-size:20px;margin:2px 0 10px}
 
 <div id="veil"></div>
 <div id="veilMsg">おやすみなさい…</div>
-<div class="ver">ver 20261221-5</div>
+<div class="ver">ver 20261221-6</div>
 
 <script>
 var PLACES=[
@@ -268,6 +327,21 @@ for(var i=0;i<70;i++){
   st.style.top=(Math.random()*100)+"vh";
   st.style.opacity=(Math.random()*.55+.15).toFixed(2);
   document.body.appendChild(st);
+}
+
+// クリスマス期間だけ、雪がゆっくり降る（点滅なし・穏やかに）
+if(document.body.classList.contains("xmas")){
+  for(var j=0;j<42;j++){
+    var sn=document.createElement("div");
+    sn.className="snow";
+    var ssz=(Math.random()*3.2+2).toFixed(1);
+    sn.style.width=ssz+"px";sn.style.height=ssz+"px";
+    sn.style.left=(Math.random()*100)+"vw";
+    sn.style.opacity=(Math.random()*.45+.25).toFixed(2);
+    sn.style.animationDuration=(Math.random()*14+14).toFixed(1)+"s";
+    sn.style.animationDelay=(-Math.random()*28).toFixed(1)+"s";
+    document.body.appendChild(sn);
+  }
 }
 </script>
 </body>
