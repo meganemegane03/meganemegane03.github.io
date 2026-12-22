@@ -103,7 +103,9 @@ body.done h1{font-size:20px;margin:2px 0 10px}
 /* クリスマス背景（12/1〜12/25） */
 body.xmas{background:radial-gradient(ellipse at 50% -10%,#1a2a4a 0%,#101c38 45%,#0a1226 100%)}
 body.xmas .card,body.xmas .btn,body.xmas h1,body.xmas .sub,body.xmas .moon,
-body.xmas .note,body.xmas .today,body.xmas .breath,body.xmas .comment,body.xmas .toji{position:relative;z-index:2}
+body.xmas .note,body.xmas .today,body.xmas .breath,body.xmas .comment,body.xmas .toji,
+body.newyear .card,body.newyear .btn,body.newyear h1,body.newyear .sub,body.newyear .moon,
+body.newyear .note,body.newyear .today,body.newyear .breath,body.newyear .comment,body.newyear .toji{position:relative;z-index:2}
 .snow{position:fixed;top:-4vh;border-radius:50%;background:#eef3ff;pointer-events:none;z-index:1;
   animation-name:snowfall;animation-timing-function:linear;animation-iteration-count:infinite}
 @keyframes snowfall{
@@ -116,15 +118,30 @@ body.xmas .note,body.xmas .today,body.xmas .breath,body.xmas .comment,body.xmas 
 .xmasScene{position:fixed;left:0;right:0;top:55vh;top:55dvh;height:150px;pointer-events:none;z-index:0;display:none}
 body.xmas .xmasScene{display:block}
 .xmasScene svg{position:absolute;bottom:0;width:100%;height:100%}
-@media (prefers-reduced-motion:reduce){.snow{animation:none;display:none}}
+/* 正月背景（12/26〜1/7） */
+body.newyear{background:radial-gradient(ellipse at 50% -10%,#23204a 0%,#141737 45%,#0b1026 100%)}
+.newyearScene{position:fixed;left:0;right:0;top:55vh;top:55dvh;height:150px;pointer-events:none;z-index:0;display:none}
+body.newyear .newyearScene{display:block}
+.newyearScene svg{position:absolute;bottom:0;width:100%;height:100%}
+.petal{position:fixed;top:-4vh;background:#f3c6d3;border-radius:70% 0 70% 0;pointer-events:none;z-index:1;
+  animation-name:petalfall;animation-timing-function:linear;animation-iteration-count:infinite}
+@keyframes petalfall{
+  0%{transform:translate(0,-4vh) rotate(0deg)}
+  25%{transform:translate(3vw,26vh) rotate(80deg)}
+  50%{transform:translate(-2vw,52vh) rotate(160deg)}
+  75%{transform:translate(2.4vw,78vh) rotate(240deg)}
+  100%{transform:translate(-1vw,106vh) rotate(320deg)}
+}
+@media (prefers-reduced-motion:reduce){.snow,.petal{animation:none;display:none}}
 </style>
 </head>
 <body>
 <script>
-// 季節背景: 12/1〜12/25はクリスマス仕様、12/26からは通常背景（毎年自動）
+// 季節背景: 12/1〜12/25はクリスマス仕様、12/26〜1/7は正月仕様、それ以外は通常背景（毎年自動）
 (function(){
   var d=new Date();
   if(d.getMonth()===11&&d.getDate()<=25)document.body.classList.add("xmas");
+  if((d.getMonth()===11&&d.getDate()>=26)||(d.getMonth()===0&&d.getDate()<=7))document.body.classList.add("newyear");
   // 冬至の夜だけ（2026-12-22の朝6時〜翌朝6時前、ガチャと同じ区切り）
   var n=new Date(Date.now()-6*60*60*1000);
   if(n.getFullYear()===2026&&n.getMonth()===11&&n.getDate()===22)document.body.classList.add("tojiNight");
@@ -165,6 +182,54 @@ body.xmas .xmasScene{display:block}
   </g>
 </svg>
 </div>
+<div class="newyearScene" aria-hidden="true">
+<svg viewBox="0 0 400 150" preserveAspectRatio="xMidYMax slice">
+  <defs>
+    <radialGradient id="glowDawn"><stop offset="0%" stop-color="#ffd9a8" stop-opacity=".55"/><stop offset="100%" stop-color="#ffd9a8" stop-opacity="0"/></radialGradient>
+    <radialGradient id="glowPlum"><stop offset="0%" stop-color="#f3c6d3" stop-opacity=".8"/><stop offset="100%" stop-color="#f3c6d3" stop-opacity="0"/></radialGradient>
+  </defs>
+  <!-- 初日の出前の薄明かり -->
+  <ellipse cx="200" cy="168" rx="230" ry="72" fill="url(#glowDawn)" opacity=".5"/>
+  <!-- 静かな丘 -->
+  <ellipse cx="60" cy="164" rx="190" ry="40" fill="#cfd6f2" opacity=".12"/>
+  <ellipse cx="350" cy="168" rx="200" ry="44" fill="#cfd6f2" opacity=".10"/>
+  <!-- 左の門松 -->
+  <g>
+    <path d="M18 128 Q34 96 52 128 Q34 114 18 128Z" fill="#123528"/>
+    <path d="M52 128 Q66 102 82 128 Q66 116 52 128Z" fill="#0f2e23"/>
+    <g fill="#1d5c3f">
+      <rect x="30" y="58" width="9" height="66" rx="3"/>
+      <rect x="43" y="44" width="9" height="80" rx="3"/>
+      <rect x="56" y="66" width="9" height="58" rx="3"/>
+    </g>
+    <g stroke="#0e2a1d" stroke-width="2">
+      <line x1="30" y1="82" x2="39" y2="78"/><line x1="43" y1="70" x2="52" y2="66"/><line x1="56" y1="88" x2="65" y2="84"/>
+    </g>
+    <rect x="24" y="122" width="48" height="12" rx="3" fill="#3a2c1c"/>
+    <rect x="24" y="126" width="48" height="3" fill="#8a6a3b" opacity=".7"/>
+    <circle cx="48" cy="108" r="7" fill="url(#glowPlum)"/><circle cx="48" cy="108" r="3.4" fill="#c94f6d" opacity=".85"/>
+  </g>
+  <!-- 右の鏡餅 -->
+  <g>
+    <rect x="322" y="124" width="58" height="7" rx="2" fill="#3a2c1c"/>
+    <rect x="332" y="131" width="7" height="9" fill="#2c2114"/>
+    <rect x="363" y="131" width="7" height="9" fill="#2c2114"/>
+    <ellipse cx="351" cy="116" rx="27" ry="13" fill="#e9e4d8" opacity=".92"/>
+    <ellipse cx="351" cy="100" rx="19" ry="10" fill="#f2ecdf" opacity=".95"/>
+    <circle cx="351" cy="86" r="11" fill="url(#glowDawn)"/>
+    <circle cx="351" cy="86" r="6" fill="#e8873a" opacity=".95"/>
+    <path d="M351 80 Q358 73 364 76 Q357 82 351 80Z" fill="#2e6b4f"/>
+    <path d="M338 108 L364 108 L358 118 L344 118Z" fill="#c94f6d" opacity=".55"/>
+  </g>
+  <!-- 梅の花のあかり（点滅なし） -->
+  <g>
+    <circle cx="96" cy="70" r="8" fill="url(#glowPlum)"/><circle cx="96" cy="70" r="2" fill="#f3c6d3"/>
+    <circle cx="306" cy="58" r="8" fill="url(#glowPlum)"/><circle cx="306" cy="58" r="2" fill="#f3c6d3"/>
+    <circle cx="120" cy="104" r="6" fill="url(#glowPlum)"/><circle cx="120" cy="104" r="1.6" fill="#f3c6d3"/>
+    <circle cx="286" cy="96" r="6" fill="url(#glowPlum)"/><circle cx="286" cy="96" r="1.6" fill="#f3c6d3"/>
+  </g>
+</svg>
+</div>
 <div class="moon">🌙</div>
 <h1>ゆめタネガチャ</h1>
 <p class="sub">寝る前に、夢のタネを3つ。<br>眺めながら、ゆっくりおやすみなさい。</p>
@@ -200,7 +265,7 @@ body.xmas .xmasScene{display:block}
 
 <div id="veil"></div>
 <div id="veilMsg">おやすみなさい…</div>
-<div class="ver">ver 20261222-2</div>
+<div class="ver">ver 20261222-3</div>
 
 <script>
 var PLACES=[
@@ -414,6 +479,21 @@ if(document.body.classList.contains("xmas")){
     sn.style.animationDuration=(Math.random()*14+14).toFixed(1)+"s";
     sn.style.animationDelay=(-Math.random()*28).toFixed(1)+"s";
     document.body.appendChild(sn);
+  }
+}
+
+// 正月期間だけ、梅の花びらがゆっくり舞う（点滅なし・穏やかに）
+if(document.body.classList.contains("newyear")){
+  for(var k=0;k<26;k++){
+    var pt=document.createElement("div");
+    pt.className="petal";
+    var pw=(Math.random()*5+6).toFixed(1);
+    pt.style.width=pw+"px";pt.style.height=(pw*.72).toFixed(1)+"px";
+    pt.style.left=(Math.random()*100)+"vw";
+    pt.style.opacity=(Math.random()*.4+.25).toFixed(2);
+    pt.style.animationDuration=(Math.random()*16+18).toFixed(1)+"s";
+    pt.style.animationDelay=(-Math.random()*34).toFixed(1)+"s";
+    document.body.appendChild(pt);
   }
 }
 </script>
