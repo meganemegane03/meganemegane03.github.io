@@ -317,6 +317,19 @@ var COMBO_END=[
 "こら、ええ夜になるで","布団の中でニヤニヤしそうやな","想像するだけで眠たなってきたわ",
 "ええ夢見れそうな予感しかせえへん","今夜は早めに布団入ろか"
 ];
+var XMAS_C=[
+"サンタさんも見てるかもな","トナカイの鈴、聞こえるかな","今夜は星がよう光ってるな",
+"プレゼントは夢の中でな","雪の音が子守唄やな"
+];
+var NEWYEAR_C=[
+"初夢は縁起ええやつ頼むで","鏡餅みたいに丸く収まろか","今年もええ夢から始めよか",
+"梅の香りがしそうやな","初日の出より先に寝よか"
+];
+function seasonalPhrase(){
+  if(document.body.classList.contains("xmas"))return pick(XMAS_C);
+  if(document.body.classList.contains("newyear"))return pick(NEWYEAR_C);
+  return "";
+}
 function makeComment(data){
   var pi=PLACES.indexOf(data.place),bi=BUDDIES.indexOf(data.buddy),ei=EVENTS.indexOf(data.event);
   var pc=pi>=0?PLACE_C[pi]:"ええ場所やな";
@@ -332,7 +345,10 @@ function makeComment(data){
     data.place+"で"+data.event+"…"+pc,
     data.place+"、"+data.buddy+"、"+data.event+"。"+ec
   ];
-  return pick(patterns);
+  var c=pick(patterns);
+  var sp=seasonalPhrase();
+  if(sp)c+=" "+sp;
+  return c;
 }
 
 var KEY="yume_tane_gacha_v1";
@@ -377,6 +393,12 @@ function showComment(text,delay){
 function ensureComment(data){
   // 古い保存データにコメントが無ければ生成して保存し、次から同じコメントが見えるようにする
   if(data&&!data.comment){data.comment=makeComment(data);save(data);}
+  else if(data&&data.comment){
+    var pool=document.body.classList.contains("xmas")?XMAS_C:(document.body.classList.contains("newyear")?NEWYEAR_C:null);
+    if(pool&&!pool.some(function(ph){return data.comment.indexOf(ph)>=0;})){
+      data.comment+=" "+pick(pool);save(data);
+    }
+  }
   return data;
 }
 function showAll(data,slow){
