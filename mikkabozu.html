@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MIKKABOZU（ミッカボウズ）／三日坊主カウンター</title>
+<meta name="description" content="「毎日続ける何か」を1つ登録して、30日間、毎日1タップで記録するアプリ。三日坊主を打破しよう。">
+<meta property="og:title" content="MIKKABOZU（ミッカボウズ）／三日坊主カウンター">
+<meta property="og:description" content="「毎日続ける何か」を1つ登録して、30日間、毎日1タップで記録するアプリ。三日坊主を打破しよう。">
+<meta property="og:url" content="https://meganemegane03.github.io/mikkabozu.html">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://meganemegane03.github.io/mikkabozu-ogp.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://meganemegane03.github.io/mikkabozu-ogp.jpg">
+<link rel="apple-touch-icon" href="normal-icon-192.JPG">
+<link rel="icon" href="normal-icon-192.JPG">
+<meta name="apple-mobile-web-app-title" content="MIKKABOZU">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#fff4e0">
+<style>
+*{box-sizing:border-box;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+input,textarea{-webkit-user-select:text;user-select:text}
+html,body{margin:0;padding:0;min-height:100%}
+body{
+  background:linear-gradient(180deg,#fff4e0 0%,#ffe8c2 55%,#ffd9a0 100%);
+  color:#4a3421;
+  font-family:"Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;
+  text-align:center;
+  padding:20px 16px 40px;
+  overflow-x:hidden;
+}
+.wrap{max-width:430px;margin:0 auto}
+h1{font-size:34px;letter-spacing:.14em;margin:8px 0 2px;color:#b3541e}
+.sub{font-size:14px;color:#8a6a4a;letter-spacing:.3em;margin:0 0 20px}
+.card{
+  background:rgba(255,255,255,.75);
+  border:2px solid #f0c98a;
+  border-radius:20px;
+  padding:20px 16px;
+  box-shadow:0 4px 14px rgba(180,110,40,.15);
+}
+.habitName{font-size:24px;font-weight:bold;margin:4px 0 2px;word-break:break-all}
+.dayLabel{font-size:15px;color:#b3541e;font-weight:bold;margin:6px 0}
+.comment{
+  font-size:17px;line-height:1.8;margin:14px 4px;
+  background:#fff8ec;border-radius:14px;padding:14px 12px;
+  border:1.5px dashed #e8b26a;
+}
+.comment .who{font-size:12px;color:#b3541e;letter-spacing:.2em;display:block;margin-bottom:4px}
+input[type=text]{
+  width:100%;font-size:19px;padding:14px 12px;text-align:center;
+  border:2px solid #e8b26a;border-radius:14px;background:#fffdf7;color:#4a3421;
+  outline:none;
+}
+input[type=text]:focus{border-color:#e07b2a}
+.smallNote{font-size:12px;color:#a07c55;margin:8px 0 16px}
+.bigBtn{
+  display:block;width:100%;font-size:22px;font-weight:bold;
+  padding:18px 10px;border:none;border-radius:999px;cursor:pointer;
+  background:linear-gradient(180deg,#f59a3c,#e07b2a);color:#fff;
+  box-shadow:0 5px 0 #b3541e,0 8px 16px rgba(180,110,40,.3);
+  font-family:inherit;letter-spacing:.1em;
+}
+.bigBtn:active{transform:translateY(3px);box-shadow:0 2px 0 #b3541e}
+.bigBtn:disabled{
+  background:linear-gradient(180deg,#a8c686,#7ba95c);
+  box-shadow:0 5px 0 #5c8443;cursor:default;
+}
+.grid{
+  display:grid;grid-template-columns:repeat(6,1fr);gap:8px;
+  margin:18px 2px 6px;
+}
+.cell{
+  aspect-ratio:1;border-radius:12px;font-size:14px;font-weight:bold;
+  display:flex;align-items:center;justify-content:center;flex-direction:column;
+  background:rgba(255,255,255,.55);color:#c4a276;border:2px solid #eed3a8;
+  line-height:1.15;
+}
+.cell .mark{font-size:16px}
+.cell.done{background:#f59a3c;color:#fff;border-color:#e07b2a}
+.cell.sabo{background:#d8cfc4;color:#8d8175;border-color:#c2b6a6}
+.cell.today{border-color:#b3541e;box-shadow:0 0 0 2px #fff,0 0 0 4.5px #b3541e}
+.counts{font-size:16px;margin:14px 0 4px;line-height:1.9}
+.counts b{font-size:21px;color:#b3541e}
+.legend{font-size:12px;color:#a07c55;margin:4px 0 0}
+.restartBtn{
+  margin-top:22px;background:none;border:none;color:#a07c55;
+  font-size:14px;text-decoration:underline;cursor:pointer;font-family:inherit;
+  padding:10px;
+}
+.gradEmoji{font-size:56px;line-height:1.2}
+.footer{font-size:11px;color:#b08d63;margin-top:26px;line-height:1.9}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>MIKKABOZU</h1>
+  <p class="sub">ミッカボウズ</p>
+  <div id="app"></div>
+  <div class="footer">
+    習慣が身につくことを保証するものではありません<br>
+    データはこのスマホの中だけに保存されます<br>
+    ver 20261223-1
+  </div>
+</div>
+
+<script>
+"use strict";
+var KEY = "mikkabozu_v1";
+
+// おっさんのコメント（1〜30日目）
+var COMMENTS = [
+  "記念すべき第一歩や！ここから始まるで",
+  "2日目や。もう昨日の自分に勝っとる",
+  "3日目、三日坊主を打破や！ここからが本番やで",
+  "4日目！おっさんの予想を超えてきたな",
+  "5日目。もう三日坊主のおっさんとは別人や",
+  "6日目。毎日押すのが、ちょっと楽しなってきたんちゃう？",
+  "1週間達成！ええペースや",
+  "8日目。2週目に突入や。気楽にいこな",
+  "9日目。続けとる自分、ちょっとカッコええで",
+  "10日目！3分の1や。ええ感じやな",
+  "11日目。「やった！」ボタン、もう指が覚えとるな",
+  "12日目。今日も押せた。それだけで十分や",
+  "13日目。数字は不吉でも、調子は絶好調や",
+  "2週間達成！おっさんなら、もう自慢しとるで",
+  "15日目。折り返しや！半分来たで",
+  "16日目。後半戦も、気楽にいこな",
+  "17日目。ここまで来たら、もう習慣の仲間入りや",
+  "18日目。おっさんは毎日ちょっと感動しとるで",
+  "19日目。続けるコツは「今日だけ頑張る」やで",
+  "20日目！あと10日や。ゴールが見えてきたな",
+  "3週間達成！ここまで来たら立派や",
+  "22日目。ぞろ目や。ええ日になりそうやな",
+  "23日目。眠い日も忙しい日も、押せたら勝ちや",
+  "24日目。一日一日の積み重ねが、ちゃんと形になっとるで",
+  "25日目。あと5日！おっさんのほうがソワソワしとるわ",
+  "26日目。ここまで続けた自分、ほめたってや",
+  "27日目。ゴールが近いで。最後まで気楽にな",
+  "4週間達成！もう三日坊主とは呼ばれへんな",
+  "29日目。明日はいよいよ卒業や。今日も押そな",
+  "30日目、達成や！"
+];
+var NEWYEAR_COMMENT = "新年早々の第一歩や！今年こそ続けたいこと、一緒に叩き込もな";
+var SABO_COMMENTS = [
+  "昨日はお休みやったな。大丈夫、人間そういう日もあるで",
+  "サボった日も、ちゃんと記録に残したで。今日からまた再開や",
+  "1回休んでも、続きはここからや。今日押せたら十分やで",
+  "サボった日があるのも、立派な記録や。気にせんでええで",
+  "おっさんも、よくサボるで。一緒にぼちぼちいこな"
+];
+var GRAD_COMMENT = "卒業や！30日、よう続けた。もう大丈夫や。おっさんは誇らしいで";
+
+// 1日の区切りは午前6時：今の時刻から6時間引いた日付を「今日」とする
+function todayDate(now) {
+  var d = new Date((now || new Date()).getTime() - 6 * 60 * 60 * 1000);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+}
+function dateKey(d) {
+  var m = d.getMonth() + 1, day = d.getDate();
+  return d.getFullYear() + "-" + (m < 10 ? "0" : "") + m + "-" + (day < 10 ? "0" : "") + day;
+}
+function parseKey(k) {
+  var p = k.split("-");
+  return new Date(+p[0], +p[1] - 1, +p[2]);
+}
+function addDays(d, n) {
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+}
+function diffDays(a, b) { // b - a（日数）
+  return Math.round((b - a) / 86400000);
+}
+function isNewYearPeriod(d) { // 1/1〜1/15（年は問わない）
+  return d.getMonth() === 0 && d.getDate() >= 1 && d.getDate() <= 15;
+}
+
+function load() {
+  try {
+    var s = localStorage.getItem(KEY);
+    return s ? JSON.parse(s) : null;
+  } catch (e) { return null; }
+}
+function save(data) {
+  try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {}
+}
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, function (c) {
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+
+var app = document.getElementById("app");
+
+function render() {
+  var data = load();
+  if (!data || !data.name || !data.start) { renderRegister(); return; }
+
+  var today = todayDate();
+  var start = parseKey(data.start);
+  var dayNum = diffDays(start, today) + 1; // 登録日が1日目
+
+  // 30マスの状態を決める（押さなかった過去の日は自動でサボった日）
+  var cells = [], doneCount = 0, saboCount = 0;
+  for (var i = 1; i <= 30; i++) {
+    var d = addDays(start, i - 1);
+    var state;
+    if (data.done && data.done[dateKey(d)]) { state = "done"; doneCount++; }
+    else if (d < today) { state = "sabo"; saboCount++; }
+    else { state = "future"; }
+    cells.push({ n: i, state: state, isToday: i === dayNum });
+  }
+
+  var gridHtml = '<div class="grid">' + cells.map(function (c) {
+    var mark = c.state === "done" ? "✓" : (c.state === "sabo" ? "✕" : "・");
+    return '<div class="cell ' + c.state + (c.isToday ? " today" : "") + '">' +
+      '<span class="mark">' + mark + "</span><span>" + c.n + "</span></div>";
+  }).join("") + "</div>";
+
+  var countsHtml =
+    '<div class="counts">続けた日数 <b>' + doneCount + '</b> 日 ／ サボった日数 <b>' + saboCount + "</b> 日</div>" +
+    '<p class="legend">✓ やった日　✕ サボった日　・ まだの日</p>';
+
+  if (dayNum > 30) {
+    // 卒業画面
+    app.innerHTML =
+      '<div class="card">' +
+      '<div class="gradEmoji">🎓</div>' +
+      '<div class="habitName">' + esc(data.name) + "</div>" +
+      '<div class="comment"><span class="who">おっさん</span>' + esc(GRAD_COMMENT) + "</div>" +
+      gridHtml + countsHtml +
+      '<button class="bigBtn" id="againBtn" style="margin-top:18px">新しく始める</button>' +
+      "</div>";
+    document.getElementById("againBtn").addEventListener("click", restart);
+    return;
+  }
+
+  var todayDone = !!(data.done && data.done[dateKey(today)]);
+  var yesterdayMissed = dayNum > 1 && !(data.done && data.done[dateKey(addDays(today, -1))]);
+
+  var comment;
+  if (yesterdayMissed && !todayDone) {
+    // サボった日のコメント（日付で決まるので開き直しても同じ）
+    var seed = today.getFullYear() * 372 + (today.getMonth() + 1) * 31 + today.getDate();
+    comment = SABO_COMMENTS[seed % SABO_COMMENTS.length];
+  } else if (dayNum === 1 && data.newYear) {
+    comment = NEWYEAR_COMMENT;
+  } else {
+    comment = COMMENTS[dayNum - 1];
+  }
+
+  app.innerHTML =
+    '<div class="card">' +
+    '<div class="habitName">' + esc(data.name) + "</div>" +
+    '<div class="dayLabel">' + dayNum + "日目 ／ 30日</div>" +
+    '<div class="comment"><span class="who">おっさん</span>' + esc(comment) + "</div>" +
+    (todayDone
+      ? '<button class="bigBtn" disabled>今日はやった！✓</button>'
+      : '<button class="bigBtn" id="doneBtn">やった！</button>') +
+    gridHtml + countsHtml +
+    "</div>" +
+    '<button class="restartBtn" id="restartBtn">やり直す</button>';
+
+  if (!todayDone) {
+    document.getElementById("doneBtn").addEventListener("click", function () {
+      var d2 = load();
+      if (!d2) return;
+      d2.done = d2.done || {};
+      d2.done[dateKey(todayDate())] = true;
+      save(d2);
+      render();
+    });
+  }
+  document.getElementById("restartBtn").addEventListener("click", restart);
+}
+
+function renderRegister() {
+  app.innerHTML =
+    '<div class="card">' +
+    '<div style="font-size:17px;line-height:1.8;margin-bottom:14px">毎日続ける何かを、1つだけ登録してな。<br>30日間、毎日1タップで記録するで。</div>' +
+    '<input type="text" id="habitInput" maxlength="30" placeholder="例：腕立て、日記、水を飲む">' +
+    '<div class="smallNote">今年こそ続けたいこと</div>' +
+    '<button class="bigBtn" id="startBtn">今日から始める</button>' +
+    "</div>";
+  var input = document.getElementById("habitInput");
+  document.getElementById("startBtn").addEventListener("click", function () {
+    var name = input.value.trim();
+    if (!name) { alert("毎日続ける何かを入れてな"); input.focus(); return; }
+    var today = todayDate();
+    save({
+      name: name,
+      start: dateKey(today),
+      done: {},
+      newYear: isNewYearPeriod(today)
+    });
+    render();
+  });
+}
+
+function restart() {
+  if (!confirm("ほんまにやり直す？今の記録は消えるで")) return;
+  try { localStorage.removeItem(KEY); } catch (e) {}
+  render();
+}
+
+render();
+</script>
+</body>
+</html>
