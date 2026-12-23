@@ -119,7 +119,7 @@ input[type=text]:focus{border-color:#e07b2a}
   <div class="footer">
     習慣が身につくことを保証するものではありません<br>
     データはこのスマホの中だけに保存されます<br>
-    ver 20261223-3
+    ver 20261223-4
   </div>
 </div>
 
@@ -171,9 +171,9 @@ var SABO_COMMENTS = [
 ];
 var GRAD_COMMENT = "卒業や！30日、よう続けた。もう大丈夫や。おっさんは誇らしいで";
 
-// 1日の区切りは午前6時：今の時刻から6時間引いた日付を「今日」とする
+// 1日の区切りは午前0時：カレンダーの日付そのままを「今日」とする
 function todayDate(now) {
-  var d = new Date((now || new Date()).getTime() - 6 * 60 * 60 * 1000);
+  var d = now || new Date();
   return new Date(d.getFullYear(), d.getMonth(), d.getDate());
 }
 function dateKey(d) {
