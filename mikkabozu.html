@@ -88,6 +88,22 @@ input[type=text]:focus{border-color:#e07b2a}
   font-size:14px;text-decoration:underline;cursor:pointer;font-family:inherit;
   padding:10px;
 }
+.confirmBox{
+  margin-top:22px;background:#fff8ec;border:2px dashed #e8b26a;
+  border-radius:16px;padding:16px 12px;
+}
+.confirmText{font-size:16px;line-height:1.7;margin-bottom:12px}
+.confirmBtns{display:flex;gap:10px}
+.confirmYes,.confirmNo{
+  flex:1;font-size:16px;font-weight:bold;padding:14px 6px;
+  border-radius:999px;cursor:pointer;font-family:inherit;
+}
+.confirmYes{
+  background:linear-gradient(180deg,#f59a3c,#e07b2a);color:#fff;border:none;
+  box-shadow:0 4px 0 #b3541e;
+}
+.confirmYes:active{transform:translateY(2px);box-shadow:0 2px 0 #b3541e}
+.confirmNo{background:#fff;color:#8a6a4a;border:2px solid #e8b26a}
 .gradEmoji{font-size:56px;line-height:1.2}
 .footer{font-size:11px;color:#b08d63;margin-top:26px;line-height:1.9}
 </style>
@@ -100,7 +116,7 @@ input[type=text]:focus{border-color:#e07b2a}
   <div class="footer">
     習慣が身につくことを保証するものではありません<br>
     データはこのスマホの中だけに保存されます<br>
-    ver 20261223-1
+    ver 20261223-2
   </div>
 </div>
 
@@ -230,7 +246,7 @@ function render() {
       gridHtml + countsHtml +
       '<button class="bigBtn" id="againBtn" style="margin-top:18px">新しく始める</button>' +
       "</div>";
-    document.getElementById("againBtn").addEventListener("click", restart);
+    document.getElementById("againBtn").addEventListener("click", function () { showRestartConfirm(this); });
     return;
   }
 
@@ -270,7 +286,7 @@ function render() {
       render();
     });
   }
-  document.getElementById("restartBtn").addEventListener("click", restart);
+  document.getElementById("restartBtn").addEventListener("click", function () { showRestartConfirm(this); });
 }
 
 function renderRegister() {
@@ -278,13 +294,20 @@ function renderRegister() {
     '<div class="card">' +
     '<div style="font-size:17px;line-height:1.8;margin-bottom:14px">毎日続ける何かを、1つだけ登録してな。<br>30日間、毎日1タップで記録するで。</div>' +
     '<input type="text" id="habitInput" maxlength="30" placeholder="例：腕立て、日記、水を飲む">' +
-    '<div class="smallNote">今年こそ続けたいこと</div>' +
+    '<div class="smallNote" id="inputNote">今年こそ続けたいこと</div>' +
     '<button class="bigBtn" id="startBtn">今日から始める</button>' +
     "</div>";
   var input = document.getElementById("habitInput");
   document.getElementById("startBtn").addEventListener("click", function () {
     var name = input.value.trim();
-    if (!name) { alert("毎日続ける何かを入れてな"); input.focus(); return; }
+    if (!name) {
+      var note = document.getElementById("inputNote");
+      note.textContent = "毎日続ける何かを入れてな";
+      note.style.color = "#c0392b";
+      note.style.fontWeight = "bold";
+      input.focus();
+      return;
+    }
     var today = todayDate();
     save({
       name: name,
@@ -296,10 +319,25 @@ function renderRegister() {
   });
 }
 
-function restart() {
-  if (!confirm("ほんまにやり直す？今の記録は消えるで")) return;
-  try { localStorage.removeItem(KEY); } catch (e) {}
-  render();
+// confirm()はiOSのアプリ内ブラウザ等で表示されず無反応になることがあるため、
+// 画面内の確認UI（はい／やめる）を使う
+function showRestartConfirm(btn) {
+  var box = document.createElement("div");
+  box.className = "confirmBox";
+  box.innerHTML =
+    '<div class="confirmText">ほんまにやり直す？<br>今の記録は消えるで</div>' +
+    '<div class="confirmBtns">' +
+    '<button class="confirmYes" id="restartYes">はい、やり直す</button>' +
+    '<button class="confirmNo" id="restartNo">やめる</button>' +
+    "</div>";
+  btn.parentNode.replaceChild(box, btn);
+  document.getElementById("restartYes").addEventListener("click", function () {
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    render();
+  });
+  document.getElementById("restartNo").addEventListener("click", function () {
+    render();
+  });
 }
 
 render();
