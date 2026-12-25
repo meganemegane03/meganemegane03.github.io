@@ -348,8 +348,8 @@ footer .fLogo{background:linear-gradient(90deg,#e8e4ff,#ffb347,#ff5f9e,#e8e4ff);
 }
 
 /* ===== tap the ossan: jump + speech bubble (CSS only) ===== */
-.heroImgWrap{cursor:pointer}
-.heroImgWrap:active .heroImg{transform-origin:50% 100%;animation:heroJump .46s ease-in-out infinite}
+.heroImgWrap{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.heroImgWrap:active .heroImg,.heroImgWrap.jumping .heroImg{transform-origin:50% 100%;animation:heroJump .46s ease-in-out 2}
 @keyframes heroJump{
   0%,100%{transform:translateY(10px) scale(1.13,.83) rotate(0deg)}
   28%{transform:translateY(-58px) scale(.93,1.11) rotate(-5deg)}
@@ -357,7 +357,7 @@ footer .fLogo{background:linear-gradient(90deg,#e8e4ff,#ffb347,#ff5f9e,#e8e4ff);
   68%{transform:translateY(-24px) scale(.98,1.02) rotate(-2deg)}
   84%{transform:translateY(8px) scale(1.11,.87) rotate(0deg)}
 }
-.heroImgWrap:active::before{animation:heroShadowJump .46s ease-in-out infinite}
+.heroImgWrap:active::before,.heroImgWrap.jumping::before{animation:heroShadowJump .46s ease-in-out 2}
 @keyframes heroShadowJump{
   0%,84%,100%{transform:scale(1.20,1.05);opacity:1}
   35%,55%{transform:scale(.56,.66);opacity:.32}
@@ -369,7 +369,7 @@ footer .fLogo{background:linear-gradient(90deg,#e8e4ff,#ffb347,#ff5f9e,#e8e4ff);
   transition:opacity .12s ease,transform .16s cubic-bezier(.2,1.7,.3,1)}
 .heroSpeech::after{content:"";position:absolute;left:22px;bottom:-8px;width:18px;height:18px;
   background:#fff;border-radius:4px;transform:rotate(45deg)}
-.heroImgWrap:active .heroSpeech{opacity:1;transform:translateY(-10px) scale(1.18) rotate(-6deg)}
+.heroImgWrap:active .heroSpeech,.heroImgWrap.jumping .heroSpeech{opacity:1;transform:translateY(-10px) scale(1.18) rotate(-6deg)}
 
 /* ===== works count ===== */
 .worksCount{display:flex;align-items:baseline;gap:12px;margin:-4px 0 14px}
@@ -594,6 +594,28 @@ body.season-summer .aurora::after{background:radial-gradient(circle,rgba(45,225,
     else if (md >= 320 && md <= 415) season = "season-sakura";
     else if (md >= 701 && md <= 831) season = "season-summer";
     if (season) document.body.classList.add(season);
+  });
+
+  /* tap the ossan: jump + speech bubble.
+     iOS Safari does not reliably fire :active on a plain div, so drive it
+     with a JS class instead (CSS :active rules kept as a fallback). */
+  safe("heroTap", function(){
+    var wrap = document.querySelector(".heroImgWrap");
+    if (!wrap) return;
+    var timer = null;
+    function jump(){
+      wrap.classList.remove("jumping");
+      void wrap.offsetWidth; /* reflow so rapid taps restart the animation */
+      wrap.classList.add("jumping");
+      clearTimeout(timer);
+      timer = setTimeout(function(){ wrap.classList.remove("jumping"); }, 920);
+    }
+    if (window.PointerEvent) {
+      wrap.addEventListener("pointerdown", jump);
+    } else {
+      wrap.addEventListener("touchstart", jump, { passive: true });
+      wrap.addEventListener("click", jump);
+    }
   });
 
   /* hero title: letters are static spans with CSS animation-delay (no JS needed) */
