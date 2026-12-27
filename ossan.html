@@ -55,10 +55,10 @@ nav{position:fixed;top:0;left:0;right:0;z-index:50;display:flex;justify-content:
 .hero h1{font-size:clamp(44px,13.5vw,110px);line-height:1.04;font-weight:900;letter-spacing:.01em;margin:0 0 4px}
 .hero h1 .split{display:inline-block;white-space:pre}
 .hero h1 .ch{display:inline-block;
-  background:linear-gradient(180deg,#fff 30%,#b9aaff 75%,#7c5cff);
+  background:linear-gradient(90deg,#fff,#b9aaff,#7c5cff,#b9aaff,#fff);background-size:200% 100%;
   -webkit-background-clip:text;background-clip:text;color:transparent;
-  animation:chIn 1s cubic-bezier(.2,1.4,.3,1) both}
-.hero h1 .accent .ch{background:linear-gradient(180deg,#ffd9a8,#ff5f9e 70%,#ff2e7e);
+  animation:chIn 1s cubic-bezier(.2,1.4,.3,1) both,gradSlide 5s linear infinite}
+.hero h1 .accent .ch{background:linear-gradient(90deg,#ffd9a8,#ff5f9e,#ff2e7e,#ff5f9e,#ffd9a8);background-size:200% 100%;
   -webkit-background-clip:text;background-clip:text}
 @keyframes chIn{0%{opacity:0;transform:translateY(60px) rotate(8deg) scale(.6)}60%{opacity:1;transform:translateY(-8px) rotate(-2deg) scale(1.05)}100%{opacity:1;transform:none}}
 @keyframes fadeDown{from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:none}}
@@ -255,7 +255,7 @@ footer{padding:70px 20px 46px;text-align:center;color:#9a93cc;font-size:12.5px}
 footer .fLogo{font-weight:900;letter-spacing:.2em;color:#e8e4ff;font-size:15px;margin-bottom:8px}
 
 /* prefers-reduced-motion でもアニメーションは止めない（おっさんの明示要望） */
-.hero h1.done .ch{opacity:1;transform:none;animation:none}
+.hero h1.done .ch{opacity:1;transform:none;animation:gradSlide 5s linear infinite !important}
 
 /* ===== opening curtain (CSS only; base state hidden so no-animation envs never block) ===== */
 .opening{position:fixed;inset:0;z-index:200;display:grid;place-items:center;pointer-events:none;
