@@ -90,7 +90,7 @@ button.ghost{background:rgba(255,255,255,.12);color:#f5eedd;box-shadow:none;bord
     <button class="ghost" id="soundBtn">音 ON</button>
     <button class="ghost" id="resetBtn">リセット</button>
   </div>
-  <div class="ver">ver 20261229-6</div>
+  <div class="ver">ver 20261229-7</div>
   <div class="credit">鐘の音は合成音です／BGM：日本一フリーBGM「【正月】おせち箱の蓋を開けて」</div>
 </div>
 
@@ -146,9 +146,17 @@ var BONNO=[
   "歩数足りない","水分不足","姿勢が悪い","ため息","イライラ","せっかち",
   "心配しすぎ","考えすぎ","過去を悔やむ","先のことが不安","まだまだ欲しい","煩悩そのもの"
 ];
+var TSUKKOMI=[
+  "何回たたくねん","叩き過ぎや","煩悩もう無いねん","108で終わりやったやろ","鐘が可哀想や",
+  "近所迷惑やで","まだ叩くんかい","耳、大丈夫か？","どんだけ煩悩あるねん","もう知らんで…"
+];
 var bonnoLayer=document.getElementById("bonnoLayer"),bonnoMsg=document.getElementById("bonnoMsg");
 function showBonno(n){
-  var text=BONNO[(n-1)%BONNO.length];
+  if(n>108){
+    bonnoMsg.textContent=n+"回目：「"+TSUKKOMI[(n-109)%TSUKKOMI.length]+"」";
+    return;
+  }
+  var text=BONNO[n-1];
   var box=document.createElement("div");box.className="bonno";
   box.style.left=(50+((n%3)-1)*4)+"%";
   box.style.top=(70+(n%3)*6)+"%";
@@ -165,7 +173,7 @@ function showBonno(n){
   });
   bonnoLayer.appendChild(box);
   setTimeout(function(){if(box.parentNode)box.parentNode.removeChild(box);},1550);
-  bonnoMsg.textContent=n<=108?n+"回目：煩悩「"+text+"」を祓った":"おまけで煩悩「"+text+"」も祓った";
+  bonnoMsg.textContent=n+"回目：煩悩「"+text+"」を祓った";
 }
 function message(c){
   if(c===0)return "心を込めて、ひとつき目から。";
