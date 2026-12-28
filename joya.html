@@ -90,8 +90,8 @@ button.ghost{background:rgba(255,255,255,.12);color:#f5eedd;box-shadow:none;bord
     <button class="ghost" id="soundBtn">音 ON</button>
     <button class="ghost" id="resetBtn">リセット</button>
   </div>
-  <div class="ver">ver 20261229-5</div>
-  <div class="credit">鐘の音は合成音です</div>
+  <div class="ver">ver 20261229-6</div>
+  <div class="credit">鐘の音は合成音です／BGM：日本一フリーBGM「【正月】おせち箱の蓋を開けて」</div>
 </div>
 
 <div class="modal" id="doneModal">
@@ -222,6 +222,37 @@ function playBell(){
   }
 }
 
+/* ---- celebration BGM: starts after the final bell has rung a while ---- */
+var bgm=new Audio("joya-bgm.mp3?v=20261229-6");
+bgm.loop=true;bgm.preload="none";bgm.volume=0;
+var bgmTimer=null,bgmFade=null,bgmWarmed=false;
+function warmBgm(){
+  if(bgmWarmed)return;bgmWarmed=true;
+  try{bgm.load();}catch(e){}
+}
+function stopBgm(){
+  if(bgmTimer){clearTimeout(bgmTimer);bgmTimer=null;}
+  if(bgmFade){clearInterval(bgmFade);bgmFade=null;}
+  try{bgm.pause();bgm.currentTime=0;}catch(e){}
+  bgm.volume=0;
+}
+function startBgm(delay){
+  if(!soundOn)return;
+  stopBgm();warmBgm();
+  bgmTimer=setTimeout(function(){
+    bgmTimer=null;
+    if(!soundOn||!document.getElementById("doneModal").classList.contains("show"))return;
+    bgm.volume=0;
+    var p;
+    try{p=bgm.play();}catch(e){}
+    if(p&&p.catch)p.catch(function(){});
+    bgmFade=setInterval(function(){
+      bgm.volume=Math.min(0.45,bgm.volume+0.05);
+      if(bgm.volume>=0.45){clearInterval(bgmFade);bgmFade=null;}
+    },120);
+  },delay);
+}
+
 function celebrate(){
   var box=document.getElementById("confetti"),colors=["#ffd98a","#ff5f9e","#7dd6ff","#9dffb0","#ffffff"];
   for(var i=0;i<90;i++){var p=document.createElement("i");
@@ -232,6 +263,7 @@ function celebrate(){
     box.appendChild(p);}
   setTimeout(function(){box.innerHTML="";},5600);
   document.getElementById("doneModal").classList.add("show");
+  startBgm(1800);
 }
 
 function strike(){
@@ -239,6 +271,7 @@ function strike(){
   if(now-lastHit<320)return;
   lastHit=now;
   count++;save();render();showBonno(count);playBell();
+  if(count>=100)warmBgm();
   scene.classList.remove("strike");void scene.offsetWidth;scene.classList.add("strike");
   if(navigator.vibrate)navigator.vibrate(18);
   if(count===108)setTimeout(celebrate,650);
@@ -250,7 +283,12 @@ var soundBtn=document.getElementById("soundBtn");
 soundBtn.addEventListener("click",function(){
   soundOn=!soundOn;
   soundBtn.textContent=soundOn?"音 ON":"音 OFF";
-  if(soundOn)ensureAudio();
+  if(soundOn){
+    ensureAudio();
+    if(document.getElementById("doneModal").classList.contains("show"))startBgm(0);
+  }else{
+    stopBgm();
+  }
 });
 document.getElementById("resetBtn").addEventListener("click",function(){
   document.getElementById("resetModal").classList.add("show");
@@ -259,13 +297,16 @@ document.getElementById("resetNo").addEventListener("click",function(){
   document.getElementById("resetModal").classList.remove("show");
 });
 document.getElementById("resetYes").addEventListener("click",function(){
+  stopBgm();
   count=0;save();render();
   bonnoLayer.innerHTML="";bonnoMsg.textContent="打つたび、煩悩がひとつ消えるで。";
   document.getElementById("resetModal").classList.remove("show");
 });
 document.getElementById("doneClose").addEventListener("click",function(){
+  stopBgm();
   document.getElementById("doneModal").classList.remove("show");
 });
+window.addEventListener("pagehide",stopBgm);
 render();
 })();
 </script>
