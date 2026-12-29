@@ -12,8 +12,11 @@
 <meta property="og:image" content="https://meganemegane03.github.io/joya-ogp.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://meganemegane03.github.io/joya-ogp.jpg">
-<link rel="apple-touch-icon" href="joya-icon.png">
+<link rel="apple-touch-icon" href="https://meganemegane03.github.io/joya-icon.png">
 <meta name="apple-mobile-web-app-title" content="除夜の鐘">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0b1026">
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -60,7 +63,6 @@ button{font-family:inherit;border:none;cursor:pointer;border-radius:99px;padding
 button:active{transform:scale(.96)}
 button.ghost{background:rgba(255,255,255,.12);color:#f5eedd;box-shadow:none;border:1px solid rgba(255,255,255,.28)}
 .ver{margin-top:20px;font-size:11px;color:#8b93b8}
-.credit{margin-top:4px;font-size:11px;color:#8b93b8}
 .modal{position:fixed;inset:0;background:rgba(3,5,14,.72);display:none;place-items:center;z-index:50;padding:20px}
 .modal.show{display:grid}
 .card{background:#171e3d;border:1px solid rgba(255,214,140,.35);border-radius:20px;padding:26px 22px;max-width:360px;width:100%;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.6)}
@@ -90,7 +92,7 @@ button.ghost{background:rgba(255,255,255,.12);color:#f5eedd;box-shadow:none;bord
     <div class="goon">ゴーン…</div>
     <div class="bonnoLayer" id="bonnoLayer" aria-hidden="true"></div>
   </div>
-  <div class="tapHint">鐘をタップして打とう</div>
+  <div class="tapHint">「鐘を打つ」ボタンを押そう</div>
   <div class="count"><span id="count">0</span> <small>/ 108</small></div>
   <div class="bar"><i id="barFill"></i></div>
   <div class="msg" id="msg">心を込めて、ひとつき目から。</div>
@@ -100,8 +102,7 @@ button.ghost{background:rgba(255,255,255,.12);color:#f5eedd;box-shadow:none;bord
     <button class="ghost" id="soundBtn">音 ON</button>
     <button class="ghost" id="resetBtn">リセット</button>
   </div>
-  <div class="ver">ver 20261229-9</div>
-  <div class="credit">鐘の音は合成音です／BGM：日本一フリーBGM「【正月】おせち箱の蓋を開けて」</div>
+  <div class="ver">ver 20261229-10</div>
 </div>
 
 <div class="modal" id="doneModal">
@@ -204,47 +205,79 @@ function render(){
 }
 function save(){try{localStorage.setItem(KEY,String(count));}catch(e){}}
 
-/* ---- sound: mp3 (joya-bell.mp3) with WebAudio synth fallback ---- */
-var actx=null,bellBuf=null,bellLoading=false;
-function ensureAudio(){
+/* ---- sound: bell via HTMLAudio (WebAudio is muted by the iPhone silent
+   switch / home-screen standalone, media elements are not). Synth fallback. ---- */
+var BELL_URL="https://meganemegane03.github.io/joya-bell.mp3?v=20261229-5";
+var BGM_URL="https://meganemegane03.github.io/joya-bgm.mp3?v=20261229-6";
+var actx=null;
+var bellPool=[],bellIdx=0,audioPrimed=false;
+for(var bi=0;bi<4;bi++){
+  var bel=new Audio(BELL_URL);
+  bel.preload="auto";bel.setAttribute("playsinline","");
+  bellPool.push(bel);
+}
+function unlockCtx(){
   if(!actx){try{actx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}
-  if(actx&&actx.state==="suspended")actx.resume();
-  if(actx&&!bellBuf&&!bellLoading){
-    bellLoading=true;
-    fetch("joya-bell.mp3?v=20261229-5").then(function(r){if(!r.ok)throw 0;return r.arrayBuffer();})
-      .then(function(ab){return actx.decodeAudioData(ab);})
-      .then(function(buf){bellBuf=buf;})
-      .catch(function(){bellLoading=false;});
+  if(actx&&actx.state!=="running"){
+    try{
+      var b=actx.createBuffer(1,1,22050),bs=actx.createBufferSource();
+      bs.buffer=b;bs.connect(actx.destination);bs.start(0);
+    }catch(e){}
+    var rp;try{rp=actx.resume();}catch(e){}
+    if(rp&&rp.catch)rp.catch(function(){});
   }
 }
+function primeElement(el){
+  if(!el||!el.paused||el._priming)return;
+  el._priming=true;el.muted=true;
+  var p;try{p=el.play();}catch(e){el._priming=false;el.muted=false;return;}
+  var done=function(){
+    if(!el._priming)return;
+    el._priming=false;
+    try{el.pause();el.currentTime=0;}catch(e){}
+    el.muted=false;
+  };
+  if(p&&p.then)p.then(done).catch(done);else done();
+}
+/* Must run synchronously inside a tap handler so iOS unlocks playback,
+   including the delayed BGM start after the 108th strike. */
+function primeAudio(exceptEl){
+  unlockCtx();
+  if(audioPrimed)return;audioPrimed=true;
+  bellPool.forEach(function(el){if(el!==exceptEl)primeElement(el);});
+  if(!bgmReason&&!bgmTimer)primeElement(bgm);
+}
 function synthBell(){
+  unlockCtx();
   if(!actx)return;
-  var t=actx.currentTime;
-  var partials=[[82,.30,13],[165,.42,12],[195,.20,8],[248,.16,7],[330,.30,10],[439,.10,4],[496,.08,3.5],[646,.05,2.4]];
-  partials.forEach(function(p){
-    var o=actx.createOscillator(),g=actx.createGain();
-    o.type="sine";o.frequency.value=p[0];
-    g.gain.setValueAtTime(0,t);
-    g.gain.linearRampToValueAtTime(p[1],t+0.012);
-    g.gain.exponentialRampToValueAtTime(0.0001,t+p[2]);
-    o.connect(g).connect(actx.destination);o.start(t);o.stop(t+p[2]+0.1);
-  });
+  var start=function(){
+    var t=actx.currentTime;
+    var partials=[[82,.30,13],[165,.42,12],[195,.20,8],[248,.16,7],[330,.30,10],[439,.10,4],[496,.08,3.5],[646,.05,2.4]];
+    partials.forEach(function(p){
+      var o=actx.createOscillator(),g=actx.createGain();
+      o.type="sine";o.frequency.value=p[0];
+      g.gain.setValueAtTime(0,t);
+      g.gain.linearRampToValueAtTime(p[1],t+0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001,t+p[2]);
+      o.connect(g).connect(actx.destination);o.start(t);o.stop(t+p[2]+0.1);
+    });
+  };
+  if(actx.state==="running")start();
+  else{var rp;try{rp=actx.resume();}catch(e){}if(rp&&rp.then)rp.then(start).catch(start);else start();}
 }
 function playBell(){
   if(!soundOn)return;
-  ensureAudio();
-  if(actx&&bellBuf){
-    var src=actx.createBufferSource(),g=actx.createGain();
-    src.buffer=bellBuf;g.gain.value=0.95;
-    src.connect(g).connect(actx.destination);src.start();
-  }else{
-    synthBell();
-  }
+  var el=bellPool[bellIdx%bellPool.length];bellIdx++;
+  primeAudio(el);
+  el._priming=false;el.muted=false;
+  try{el.currentTime=0;}catch(e){}
+  var p;try{p=el.play();}catch(e){synthBell();return;}
+  if(p&&p.catch)p.catch(function(){synthBell();});
 }
 
 /* ---- celebration BGM: starts after the final bell has rung a while ---- */
-var bgm=new Audio("joya-bgm.mp3?v=20261229-6");
-bgm.loop=true;bgm.preload="none";bgm.volume=0;
+var bgm=new Audio(BGM_URL);
+bgm.loop=true;bgm.preload="none";bgm.volume=0;bgm.setAttribute("playsinline","");
 var bgmTimer=null,bgmFade=null,bgmWarmed=false,bgmReason=null,newYearShowing=false;
 function warmBgm(){
   if(bgmWarmed)return;bgmWarmed=true;
@@ -265,7 +298,7 @@ function startBgm(delay,reason){
     if(!soundOn)return;
     if(bgmReason==="done"&&!document.getElementById("doneModal").classList.contains("show"))return;
     if(bgmReason==="newyear"&&!newYearShowing)return;
-    bgm.volume=0;
+    bgm.volume=0;bgm._priming=false;bgm.muted=false;
     var p;
     try{p=bgm.play();}catch(e){}
     if(p&&p.catch)p.catch(function(){});
@@ -306,7 +339,7 @@ soundBtn.addEventListener("click",function(){
   soundOn=!soundOn;
   soundBtn.textContent=soundOn?"音 ON":"音 OFF";
   if(soundOn){
-    ensureAudio();
+    primeAudio();
     if(document.getElementById("doneModal").classList.contains("show"))startBgm(0,"done");
     else if(newYearShowing)startBgm(0,"newyear");
   }else{
@@ -334,7 +367,7 @@ window.addEventListener("pagehide",stopBgm);
 var cdBox=document.getElementById("countdown"),cdText=document.getElementById("cdText"),
     fwBtn=document.getElementById("fwBtn"),newYearEl=document.getElementById("newYear");
 var userInteracted=false,celebratedYear=0,lastTickMs=Date.now(),nyBannerTimer=null;
-document.addEventListener("pointerdown",function(){userInteracted=true;});
+document.addEventListener("pointerdown",function(){userInteracted=true;primeAudio();});
 
 var fwCanvas=document.getElementById("fwCanvas"),fwCtx=null;
 try{fwCtx=fwCanvas.getContext("2d");}catch(e){}
