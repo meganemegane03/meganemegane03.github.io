@@ -102,7 +102,7 @@ button.ghost{background:rgba(255,255,255,.12);color:#f5eedd;box-shadow:none;bord
     <button class="ghost" id="soundBtn">音 ON</button>
     <button class="ghost" id="resetBtn">リセット</button>
   </div>
-  <div class="ver">ver 20261229-10</div>
+  <div class="ver">ver 20261230-1</div>
 </div>
 
 <div class="modal" id="doneModal">
@@ -288,14 +288,27 @@ function stopBgm(){
   if(bgmTimer){clearTimeout(bgmTimer);bgmTimer=null;}
   if(bgmFade){clearInterval(bgmFade);bgmFade=null;}
   try{bgm.pause();bgm.currentTime=0;}catch(e){}
-  bgm.volume=0;
+  bgm.volume=0;bgm._priming=false;bgm.muted=false;
+}
+/* Stop every sound when the page is hidden/closed (home-screen swipe-up
+   etc.). Nothing resumes on return; the next tap starts sound again. */
+function stopAllAudio(){
+  bellPool.forEach(function(el){
+    el._priming=false;
+    try{el.pause();el.currentTime=0;}catch(e){}
+    el.muted=false;
+  });
+  stopBgm();
+  if(actx&&actx.state==="running"){
+    try{var sp=actx.suspend();if(sp&&sp.catch)sp.catch(function(){});}catch(e){}
+  }
 }
 function startBgm(delay,reason){
   if(!soundOn)return;
   stopBgm();warmBgm();bgmReason=reason||"done";
   bgmTimer=setTimeout(function(){
     bgmTimer=null;
-    if(!soundOn)return;
+    if(!soundOn||document.hidden){stopBgm();return;}
     if(bgmReason==="done"&&!document.getElementById("doneModal").classList.contains("show"))return;
     if(bgmReason==="newyear"&&!newYearShowing)return;
     bgm.volume=0;bgm._priming=false;bgm.muted=false;
@@ -362,7 +375,10 @@ document.getElementById("doneClose").addEventListener("click",function(){
   if(bgmReason!=="newyear")stopBgm();
   document.getElementById("doneModal").classList.remove("show");
 });
-window.addEventListener("pagehide",stopBgm);
+window.addEventListener("pagehide",stopAllAudio);
+document.addEventListener("visibilitychange",function(){
+  if(document.hidden)stopAllAudio();
+});
 /* ---- new year countdown + fireworks ---- */
 var cdBox=document.getElementById("countdown"),cdText=document.getElementById("cdText"),
     fwBtn=document.getElementById("fwBtn"),newYearEl=document.getElementById("newYear");
